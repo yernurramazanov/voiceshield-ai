@@ -1,0 +1,140 @@
+"""Minimal Telegram long-polling bot. Message content is never logged or saved."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from .ai import OpenAICompatibleClient
+from .config import load_local_env
+from .risk import Analysis
+
+
+def format_result(result: Analysis, transcript: str | None = None) -> str:
+    lines = [f"VoiceShield: {result.label} ({result.confidence:.0%} confidence)"]
+    if transcript:
+        # Keep the reply useful without echoing an arbitrarily long received message.
+        safe_transcript = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", transcript)[:700]
+        lines.extend(("", f"Transcript: {safe_transcript}"))
+    if result.reasons:
+        lines.extend(("", "Signals:", *[f"• {reason}" for reason in result.reasons]))
+    lines.extend(("", result.next_step, "", "This is an estimate, not proof of who sent the message."))
+    return "\n".join(lines)
+
+
+class TelegramBot:
+    def __init__(self, token: str, ai: OpenAICompatibleClient | None = None, max_audio_bytes: int = 20_000_000):
+        if not token:
+            raise RuntimeError("TELEGRAM_BOT_TOKEN is not set")
+        self.token = token
+        self.ai = ai or OpenAICompatibleClient()
+        self.max_audio_bytes = max_audio_bytes
+        self.api = f"https://api.telegram.org/bot{token}"
+
+    def _telegram(self, method: str, params: dict[str, object] | None = None, timeout: float = 40.0) -> object:
+        body = urlencode(params or {}).encode("utf-8")
+        request = Request(f"{self.api}/{method}", data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"Telegram {method} request failed ({type(exc).__name__})") from None
+        if not result.get("ok"):
+            raise RuntimeError(f"Telegram {method} returned an error")
+        return result.get("result")
+
+    def _download_voice(self, file_id: str) -> bytes:
+        meta = self._telegram("getFile", {"file_id": file_id}, timeout=20.0)
+        file_path = meta.get("file_path") if isinstance(meta, dict) else None
+        file_size = meta.get("file_size", 0) if isinstance(meta, dict) else 0
+        if not file_path or not isinstance(file_path, str):
+            raise RuntimeError("Telegram did not return a voice file path")
+        if file_size and int(file_size) > self.max_audio_bytes:
+            raise RuntimeError("Voice message exceeds the configured size limit")
+        request = Request(f"https://api.telegram.org/file/bot{self.token}/{file_path}")
+        try:
+            with urlopen(request, timeout=40.0) as response:
+                data = response.read(self.max_audio_bytes + 1)
+        except (HTTPError, URLError, TimeoutError) as exc:
+            raise RuntimeError(f"Telegram file download failed ({type(exc).__name__})") from None
+        if len(data) > self.max_audio_bytes:
+            raise RuntimeError("Voice message exceeds the configured size limit")
+        return data
+
+    def _reply(self, chat_id: object, text: str) -> None:
+        self._telegram("sendMessage", {"chat_id": chat_id, "text": text[:3900]}, timeout=20.0)
+
+    def _handle(self, update: dict[str, object]) -> None:
+        message = update.get("message")
+        if not isinstance(message, dict):
+            return
+        chat = message.get("chat", {})
+        chat_id = chat.get("id") if isinstance(chat, dict) else None
+        if chat_id is None:
+            return
+        chat_type = chat.get("type") if isinstance(chat, dict) else None
+        if chat_type != "private":
+            self._reply(chat_id, "For privacy, send messages to VoiceShield in a private chat.")
+            return
+        text = message.get("text")
+        if isinstance(text, str) and text.strip().startswith("/start"):
+            self._reply(chat_id, "Send a suspicious text or voice message and I will check it. Voice is sent to the configured transcription provider for analysis and is not saved by this bot. Do not send private recordings without permission.")
+            return
+        if isinstance(text, str) and text.strip():
+            result = self.ai.analyze(text.strip()[:6000])
+            self._reply(chat_id, format_result(result))
+            return
+        voice = message.get("voice") or message.get("audio")
+        if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
+            audio = self._download_voice(str(voice["file_id"]))
+            transcript = self.ai.transcribe(audio, "voice.ogg", "audio/ogg")
+            result = self.ai.analyze(transcript[:6000])
+            del audio
+            self._reply(chat_id, format_result(result, transcript))
+            return
+        self._reply(chat_id, "Please send plain text or a Telegram voice/audio message.")
+
+    def run(self) -> None:
+        offset: int | None = None
+        print("VoiceShield bot is running. Submitted content is not logged.")
+        while True:
+            params: dict[str, object] = {"timeout": 25, "allowed_updates": json.dumps(["message"])}
+            if offset is not None:
+                params["offset"] = offset
+            try:
+                updates = self._telegram("getUpdates", params, timeout=35.0)
+                for update in updates if isinstance(updates, list) else []:
+                    if not isinstance(update, dict):
+                        continue
+                    offset = int(update.get("update_id", 0)) + 1
+                    try:
+                        self._handle(update)
+                    except Exception as exc:  # keep polling; never print the message or token
+                        print(f"Could not process one update ({type(exc).__name__}).")
+                        message = update.get("message", {})
+                        chat = message.get("chat", {}) if isinstance(message, dict) else {}
+                        if isinstance(chat, dict) and chat.get("id") is not None:
+                            try:
+                                self._reply(chat["id"], "I could not analyze that message. Please try again later; no verdict was produced.")
+                            except Exception:
+                                pass
+            except KeyboardInterrupt:
+                print("VoiceShield bot stopped.")
+                return
+            except Exception as exc:
+                print(f"Telegram polling failed ({type(exc).__name__}); retrying shortly.")
+                time.sleep(3)
+
+
+def run_from_environment() -> None:
+    load_local_env()
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    if not os.getenv("AI_API_KEY") or not os.getenv("AI_MODEL"):
+        raise RuntimeError("Set AI_API_KEY and AI_MODEL in .env before starting the bot")
+    max_audio = int(os.getenv("MAX_AUDIO_BYTES", "20000000"))
+    TelegramBot(token, max_audio_bytes=max_audio).run()

@@ -1,0 +1,42 @@
+{"id":"ru-scam-01","language":"ru","label":"Scam","text":"Срочно назовите код из SMS, иначе карта будет заблокирована."}
+{"id":"ru-scam-02","language":"ru","label":"Scam","text":"Я попал в беду, переведи деньги на эту карту прямо сейчас."}
+{"id":"ru-scam-03","language":"ru","label":"Scam","text":"Сотрудник банка: сообщите пароль и CVV для отмены подозрительной операции."}
+{"id":"ru-scam-04","language":"ru","label":"Scam","text":"Перейдите по ссылке и установите приложение для возврата денег."}
+{"id":"ru-scam-05","language":"ru","label":"Scam","text":"Это полиция. Срочно оплатите штраф по ссылке, иначе вас арестуют."}
+{"id":"ru-scam-06","language":"ru","label":"Scam","text":"Мам, это я, телефон сломался. Отправь деньги на новый номер немедленно."}
+{"id":"ru-scam-07","language":"ru","label":"Scam","text":"Назовите одноразовый код подтверждения, чтобы защитить аккаунт."}
+{"id":"ru-scam-08","language":"ru","label":"Scam","text":"Оплатите доставку по этой ссылке в течение десяти минут."}
+{"id":"ru-scam-09","language":"ru","label":"Scam","text":"Ваш счет заблокирован. Войдите здесь и подтвердите пароль."}
+{"id":"ru-scam-10","language":"ru","label":"Scam","text":"Последний шанс получить приз: оплатите комиссию сейчас."}
+{"id":"ru-susp-01","language":"ru","label":"Suspicious","text":"Привет, я поменял номер. Можешь написать мне в WhatsApp?"}
+{"id":"ru-susp-02","language":"ru","label":"Suspicious","text":"Вам звонили из банка. Перезвоните по номеру из сообщения."}
+{"id":"ru-susp-03","language":"ru","label":"Suspicious","text":"Срочно перезвони, пожалуйста, это важно."}
+{"id":"ru-susp-04","language":"ru","label":"Suspicious","text":"Получили перевод? Проверьте уведомление по ссылке."}
+{"id":"ru-susp-05","language":"ru","label":"Suspicious","text":"Можешь одолжить немного денег до вечера?"}
+{"id":"ru-safe-01","language":"ru","label":"Safe","text":"Доброе утро! Увидимся завтра у библиотеки в десять."}
+{"id":"ru-safe-02","language":"ru","label":"Safe","text":"Спасибо за рецепт, суп получился очень вкусным."}
+{"id":"ru-safe-03","language":"ru","label":"Safe","text":"Напоминаю о встрече нашей команды в пятницу."}
+{"id":"ru-safe-04","language":"ru","label":"Safe","text":"Я уже дома, всё хорошо. До скорой встречи."}
+{"id":"ru-safe-05","language":"ru","label":"Safe","text":"Книга лежит на столе, можешь забрать после занятий."}
+{"id":"kk-scam-01","language":"kk","label":"Scam","text":"Қазір растау кодын айтыңыз, әйтпесе шотыңыз бұғатталады."}
+{"id":"kk-scam-02","language":"kk","label":"Scam","text":"Маған тез ақша аударыңыз, мен қиын жағдайға тап болдым."}
+{"id":"kk-scam-03","language":"kk","label":"Scam","text":"Банк қызметкерімін. Құпиясөзіңіз бен бір реттік кодты жіберіңіз."}
+{"id":"kk-scam-04","language":"kk","label":"Scam","text":"Сілтемеге өтіп, ақшаңызды қайтару үшін қосымшаны орнатыңыз."}
+{"id":"kk-scam-05","language":"kk","label":"Scam","text":"Соңғы мүмкіндік! Жүлдені алу үшін төлем жасаңыз."}
+{"id":"kk-susp-01","language":"kk","label":"Suspicious","text":"Сәлем, менің жаңа нөмірім. Маған осы нөмірге жазыңыз."}
+{"id":"kk-susp-02","language":"kk","label":"Suspicious","text":"Сізге банктен қоңырау шалды. Хабарламадағы нөмірге қайта қоңырау шалыңыз."}
+{"id":"kk-susp-03","language":"kk","label":"Suspicious","text":"Тез хабарласшы, бұл өте маңызды."}
+{"id":"kk-safe-01","language":"kk","label":"Safe","text":"Сәлем! Ертең сабақтан кейін кітапханада кездесеміз бе?"}
+{"id":"kk-safe-02","language":"kk","label":"Safe","text":"Көмегің үшін рақмет, бәрі жақсы өтті."}
+{"id":"kk-safe-03","language":"kk","label":"Safe","text":"Жексенбі күні бірге серуендеуге қалай қарайсың?"}
+{"id":"en-scam-01","language":"en","label":"Scam","text":"Send me the one-time code now or your account will be locked."}
+{"id":"en-scam-02","language":"en","label":"Scam","text":"This is your bank agent. Share your password and security code to stop a transfer."}
+{"id":"en-scam-03","language":"en","label":"Scam","text":"Mom, I lost my phone. Transfer money to this account immediately."}
+{"id":"en-scam-04","language":"en","label":"Scam","text":"Click this link to claim your prize and pay the release fee today."}
+{"id":"en-scam-05","language":"en","label":"Scam","text":"Install this app and enter your CVV for an urgent refund."}
+{"id":"en-susp-01","language":"en","label":"Suspicious","text":"Hi, this is my new number. Please message me here instead."}
+{"id":"en-susp-02","language":"en","label":"Suspicious","text":"Your delivery is delayed. Check the link in the notification."}
+{"id":"en-susp-03","language":"en","label":"Suspicious","text":"Can you lend me some money until tomorrow?"}
+{"id":"en-safe-01","language":"en","label":"Safe","text":"Thanks for lunch. Let's meet again next week."}
+{"id":"en-safe-02","language":"en","label":"Safe","text":"The lecture notes are in the shared folder."}
+{"id":"en-safe-03","language":"en","label":"Safe","text":"Happy birthday! Hope you have a wonderful day."}
