@@ -32,6 +32,7 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Implement Telegram long polling and in-memory voice transcription path.
 - [x] Add an opt-in experimental local voice-model hook with checksum-pinned weights and a clear unavailable fallback.
 - [x] Add a local-only audio evaluation harness that reports aggregate metrics without exposing sample paths or IDs.
+- [x] Add a manifest audit for required provenance fields and speaker/source split leakage.
 - [x] Add a labeled synthetic pilot set, evaluation script, and unit tests.
 - [x] Run the complete test suite in the available Python environment.
 - [x] Run the development-pilot baseline and record its initial metrics and limitations.

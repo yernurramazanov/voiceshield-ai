@@ -44,3 +44,9 @@
 - Audio files, manifest contents, paths, and sample identifiers are not included in the report or committed by this change. Only locally approved audio is accepted; the evaluator caps encoded files at 20 MB.
 - No audio dataset was present or obtained in this session. No detector accuracy claim is made; the next blocker is a licensed/consented, frozen, speaker/source-separated dataset and team review of the split and labels.
 - The public repository was cloned to the current workspace because the original local project folder from the shared chat was not present here. After the user authorized publication, the changes were pushed on `codex/audio-evaluation-harness` and opened as draft PR #1; `main` was not changed.
+
+## 2026-12-07 — Audio manifest audit and dataset selection
+
+- Added a path-free manifest audit that checks labels, split names, required provenance fields, file availability/size, and whether declared speaker/source groups cross splits. The audit cannot prove that the metadata is truthful; the team still needs to review source licensing, labels, and split construction.
+- Identified the official ASVspoof 2021 DF evaluation data as a candidate. Its maintainers publish it under ODC-By, but its four archives total 34.5 GB. The data was not downloaded. The team must check source/speaker overlap with the LCNN's ASVspoof 2019 training data before treating a score as independent evidence.
+- Added no audio files, private sample manifest, keys, or generated voices. No audio evaluation was run.
