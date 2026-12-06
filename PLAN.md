@@ -17,7 +17,7 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 | Proposal item | Current state | Next evidence needed |
 | --- | --- | --- |
 | Telegram text and voice intake | Implemented; private chats only | Run once with a real bot token and record a short demo |
-| LLM scam-content check | Implemented behind an OpenAI-compatible endpoint | Configure a provider/model; run and save the fixed-set AI comparison |
+| LLM scam-content check | Implemented; initial 42-item comparison run recorded | Run a controlled comparison on the larger frozen held-out set |
 | Voice authenticity model | Not implemented; audio is transcribed for content analysis only | Confirm permitted model/data and whether the team will train or fine-tune its own model |
 | About 300 labeled RU/KK/EN messages | Current set is a small synthetic development pilot | Build and independently review a larger held-out set; document labeling and split procedure |
 | About 15-second response target | Not measured | Measure text and voice paths separately, with provider/model and sample count |
@@ -33,7 +33,8 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Add a labeled synthetic pilot set, evaluation script, and unit tests.
 - [x] Run the complete test suite in the available Python environment.
 - [x] Run the development-pilot baseline and record its initial metrics and limitations.
-- [ ] Run AI evaluation; record model/provider, date, metrics, and errors.
+- [x] Run the initial AI evaluation; record provider, returned model IDs, date, metrics, and errors.
+- [ ] Run a controlled AI evaluation on the larger frozen held-out set with a fixed model or a clearly defined routing policy.
 - [ ] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split; otherwise document the revised scope and instructor decision.
 - [ ] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
 - [ ] Measure end-to-end latency against the proposal's 15-second target.

@@ -11,7 +11,8 @@ This is a concise note from the actual Codex session, not a verbatim transcript.
 - Added actual served-model reporting so a routed evaluation identifies which model IDs returned the answers.
 - Updated setup/evaluation notes with the current free request cap, variability of router-selected models, and the fact that free transcription is not assumed.
 - Re-ran the offline test suite: 17 tests passed.
+- After the user added an API key locally, ran one full 42-example compare. It completed successfully and returned eight distinct model IDs. AI accuracy/macro-F1 were 0.857/0.853; baseline metrics were 0.667/0.684. The complete metric summary is in `evaluation/openrouter-free-2026-12-07.json`.
 
 ## Blocker
 
-The OpenRouter API key must be created from a student-owned account and entered locally in `.env`. No account session or API key was available in this session, so no API request was made and no AI score is claimed.
+The OpenRouter key stayed in local `.env` and was not committed. The dynamic router means the recorded AI result mixes multiple model IDs, so final evaluation still needs a larger held-out set and a fixed model or documented routing policy.
