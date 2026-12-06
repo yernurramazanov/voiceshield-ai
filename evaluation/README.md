@@ -15,13 +15,13 @@ The rules were changed after inspecting examples from this pilot, so this result
 
 ## AI model evaluation — pending
 
-The API-backed model has not been evaluated because no provider/model configuration was available in this environment. Once configured, run:
+The API-backed model has not been evaluated because no API key was available in this environment. `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.
 
 ```powershell
 $env:PYTHONPATH = "src"
 python scripts/evaluate.py --mode ai
 ```
 
-To compare both runs directly on the same dataset, use `--mode compare` (one model request per example).
+To compare both runs directly on the same dataset, use `--mode compare` (one model request per example). First try `--limit 2` to confirm the key and endpoint; successful and failed attempts may count toward the daily limit.
 
 Record provider, exact model ID, date, full output, and errors. Compare against the baseline on the same frozen test set. The proposal's target of about 300 labeled messages and the voice detector metrics remain outstanding.

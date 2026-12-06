@@ -28,7 +28,10 @@ class EvaluationTests(unittest.TestCase):
             {"text": "message two", "label": "Scam"},
         ]
         baseline = [Analysis("Safe", 0.9, (), "verify"), Analysis("Suspicious", 0.6, (), "verify")]
-        ai = [Analysis("Safe", 0.8, (), "verify"), Analysis("Scam", 0.9, (), "verify")]
+        ai = [
+            Analysis("Safe", 0.8, (), "verify", source="llm+rules", model="free-model-a"),
+            Analysis("Scam", 0.9, (), "verify", source="llm+rules", model="free-model-b"),
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "examples.jsonl"
             data.write_text("".join(json.dumps(row) + "\n" for row in examples), encoding="utf-8")
@@ -44,6 +47,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["baseline"]["accuracy"], 0.5)
         self.assertEqual(report["ai"]["accuracy"], 1.0)
         self.assertEqual(report["delta_ai_minus_baseline"]["accuracy"], 0.5)
+        self.assertEqual(report["ai_models"], ["free-model-a", "free-model-b"])
 
 
 if __name__ == "__main__":

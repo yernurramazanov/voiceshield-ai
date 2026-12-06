@@ -22,3 +22,10 @@
 - Considered an external compact LCNN/ONNX detector as a possible research prototype. Its model card says research-only, that its training data is ASVspoof 2019 LA, and that newer generators/noise/phone audio can lower accuracy. It is not selected as the team's model; ownership, license scope, language/generalization, and evaluation must be reviewed first.
 - The official ASVspoof 2021 deepfake evaluation set is 34.5 GB, so downloading the entire set is not an appropriate default for this student MVP. Prefer a documented, reproducible subset and a separate split if the team proceeds.
 - No provider credential, real Telegram token, labeled 300-message corpus, audio dataset, or student reflection was available in this session. Those items remain genuinely pending; no score or personal contribution is fabricated.
+
+## 2026-12-07 — Free API setup
+
+- Switched `.env.example` to OpenRouter's OpenAI-compatible endpoint with the `openrouter/free` router so students can start without purchasing model credits. An account API key is still required and must be created/stored by the team, never committed.
+- The router can choose different free models across requests. Added the actual served model ID to `Analysis` and the evaluation report so results show which model(s) produced them. These routed results are an initial smoke/evaluation run, not perfectly controlled model research.
+- The documented free-variant cap is currently 50 requests/day. A full 42-item comparison fits one run under that cap; run the two-item smoke check first only if the team accepts that it also consumes request quota.
+- OpenRouter free transcription availability is not assumed. Voice transcription stays optional and needs its own compatible free service/model or a local transcription implementation.

@@ -16,6 +16,7 @@ class Analysis:
     reasons: tuple[str, ...]
     next_step: str
     source: str = "rules"
+    model: str | None = None
 
 
 _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (

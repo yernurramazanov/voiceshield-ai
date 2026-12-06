@@ -82,6 +82,7 @@ class OpenAICompatibleClient:
             if isinstance(content, list):
                 content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
             label, confidence, reasons, next_step = parse_model_result(str(content))
+            served_model = str(result.get("model") or self.model)
         except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"Could not parse model result: {exc}") from None
 
@@ -93,7 +94,7 @@ class OpenAICompatibleClient:
         baseline_overrode = severity[baseline.label] > severity[label]
         final_confidence = max(confidence, baseline.confidence) if baseline_overrode else confidence
         final_next_step = baseline.next_step if baseline_overrode else next_step
-        return Analysis(final_label, final_confidence, final_reasons or baseline.reasons, final_next_step, source="llm+rules")
+        return Analysis(final_label, final_confidence, final_reasons or baseline.reasons, final_next_step, source="llm+rules", model=served_model)
 
     def transcribe(self, audio: bytes, filename: str, content_type: str = "audio/ogg") -> str:
         if not self.api_key:

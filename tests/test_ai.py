@@ -28,7 +28,7 @@ class ModelOutputTests(unittest.TestCase):
             parse_model_result('{"label":"Scam","confidence":5,"reasons":[],"next_step":"Stop."}')
 
     def test_client_sends_untrusted_text_as_data_and_merges_baseline(self):
-        response = {"choices": [{"message": {"content": '{"label":"Suspicious","confidence":0.4,"reasons":["Asks for a code"],"next_step":"Verify."}'}}]}
+        response = {"model": "test-model", "choices": [{"message": {"content": '{"label":"Suspicious","confidence":0.4,"reasons":["Asks for a code"],"next_step":"Verify."}'}}]}
         class FakeResponse:
             def __enter__(self):
                 return self
@@ -41,6 +41,7 @@ class ModelOutputTests(unittest.TestCase):
         with patch("voiceshield.ai.urlopen", return_value=FakeResponse()) as mocked:
             result = client.analyze("Send the verification code immediately or your account will be locked")
         self.assertEqual(result.label, "Scam")
+        self.assertEqual(result.model, "test-model")
         self.assertGreaterEqual(result.confidence, 0.7)
         payload = json.loads(mocked.call_args.args[0].data.decode())
         self.assertEqual(payload["messages"][1]["role"], "user")

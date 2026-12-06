@@ -56,6 +56,7 @@ def main() -> int:
         examples = examples[: args.limit]
     baseline_results: list[tuple[str, str]] = []
     ai_results: list[tuple[str, str]] = []
+    ai_models: set[str] = set()
     for index, example in enumerate(examples, start=1):
         expected = example.get("label")
         text = example.get("text")
@@ -66,6 +67,8 @@ def main() -> int:
         if args.mode in ("ai", "compare"):
             ai_result = analyze(text, use_ai=True)
             ai_results.append((expected, ai_result.label))
+            if ai_result.model:
+                ai_models.add(ai_result.model)
         print(f"[{index}/{len(examples)}] complete", file=sys.stderr)
     report: dict[str, object] = {
         "mode": args.mode,
@@ -75,11 +78,13 @@ def main() -> int:
         report.update(score(baseline_results))
     elif args.mode == "ai":
         report.update(score(ai_results))
+        report["ai_models"] = sorted(ai_models)
     else:
         baseline_metrics = score(baseline_results)
         ai_metrics = score(ai_results)
         report["baseline"] = baseline_metrics
         report["ai"] = ai_metrics
+        report["ai_models"] = sorted(ai_models)
         report["delta_ai_minus_baseline"] = {
             metric: round(float(ai_metrics[metric]) - float(baseline_metrics[metric]), 3)
             for metric in ("accuracy", "macro_precision", "macro_recall", "macro_f1")

@@ -20,7 +20,9 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Edit `.env` locally and set `AI_API_KEY`, `AI_MODEL`, and (for voice) `AI_TRANSCRIPTION_MODEL`. The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat.
+The example defaults to OpenRouter's free-model router. Create an API key in your OpenRouter account, then set `AI_API_KEY` in `.env`; the router currently selects a compatible free model for each request, so evaluation output records the actual model IDs returned. The free-model route is rate limited (currently up to 50 requests/day on a free account); a full 42-message comparison uses up to 42 requests, so avoid repeating it in the same day. Free model availability and quotas can change. See [OpenRouter free models](https://openrouter.ai/collections/free-models).
+
+The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat. `AI_TRANSCRIPTION_MODEL` is optional for the text evaluation and needs a transcription-capable endpoint/model for Telegram voice messages.
 
 Analyze a message with the local baseline:
 
@@ -54,7 +56,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, and AI-minus-baseline deltas. It may incur provider charges. This pilot is not the final ~300-message evaluation described in the proposal; create a separate held-out set and hand-check it before claiming final performance.
+The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. This pilot is not the final ~300-message evaluation described in the proposal; create a separate held-out set and hand-check it before claiming final performance.
 
 ## Project files
 
