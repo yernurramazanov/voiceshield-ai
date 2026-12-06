@@ -12,6 +12,19 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 4. Keep the voice-clone detector separate until the team selects a permitted model/dataset and documents how its labels were obtained. Do not clone an identifiable real person's voice.
 5. Measure the baseline and model on the same held-out, synthetic multilingual pilot set; expand to at least the proposal's planned ~300 labeled messages before final claims.
 
+## Proposal trace and current state (2026-12-07)
+
+| Proposal item | Current state | Next evidence needed |
+| --- | --- | --- |
+| Telegram text and voice intake | Implemented; private chats only | Run once with a real bot token and record a short demo |
+| LLM scam-content check | Implemented behind an OpenAI-compatible endpoint | Configure a provider/model; run and save the fixed-set AI comparison |
+| Voice authenticity model | Not implemented; audio is transcribed for content analysis only | Confirm permitted model/data and whether the team will train or fine-tune its own model |
+| About 300 labeled RU/KK/EN messages | Current set is a small synthetic development pilot | Build and independently review a larger held-out set; document labeling and split procedure |
+| About 15-second response target | Not measured | Measure text and voice paths separately, with provider/model and sample count |
+| Google Safe Browsing and family mode | Stretch goals; not started | Keep out of MVP until core evaluation and voice scope are resolved |
+
+The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to Arnur, and voice model/transcription/evaluation to Yernur. Those are proposed responsibilities, not evidence that each part or any member's contribution is complete; members must confirm their actual work and commits.
+
 ## Milestones
 
 - [x] Bootstrap repository documentation and safe configuration.
@@ -21,9 +34,11 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 - [x] Run the complete test suite in the available Python environment.
 - [x] Run the development-pilot baseline and record its initial metrics and limitations.
 - [ ] Run AI evaluation; record model/provider, date, metrics, and errors.
-- [ ] Add the selected voice authenticity model and its evaluation, or explicitly revise the proposal scope with instructors.
+- [ ] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split; otherwise document the revised scope and instructor decision.
+- [ ] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
+- [ ] Measure end-to-end latency against the proposal's 15-second target.
 - [ ] Complete the student reflection, add remaining agent session logs, README screenshots/demo video, and verify a clean setup.
-- [ ] Create the reviewed `v1.0` commit/tag in the canonical GitHub repository.
+- [ ] Create the reviewed `v1.0` commit/tag in the canonical GitHub repository after the above evidence exists.
 
 ## Freeze acceptance checklist
 

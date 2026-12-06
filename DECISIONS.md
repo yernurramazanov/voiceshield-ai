@@ -13,3 +13,12 @@
 - The proposal's 15-second response goal has not been measured. The MVP makes sequential API calls for voice transcription and text analysis, so latency depends on Telegram and the selected providers; measure it before claiming the target.
 - Added `--mode compare` to the evaluation runner so the AI and baseline are scored on identical examples and macro-metric deltas are printed together. Running it requires the team's configured API and may incur provider charges.
 - This session is documented as a summary, not a verbatim agent transcript. Future team members should add genuine exports/notes for their own sessions.
+
+## 2026-12-07 — Proposal review and evaluation harness check
+
+- Read the submitted one-page proposal. The main scope gap is the voice-authenticity classifier: current voice support only transcribes Telegram audio and analyzes the transcript for scam content. Do not describe transcription as deepfake detection.
+- Kept Google Safe Browsing and automatic family-group checking as stretch goals; neither is needed to close the current MVP gap.
+- Added an integration-style unit test for `scripts/evaluate.py --mode compare`: it checks both systems run against each input example and verifies the reported accuracy delta. The first test draft assumed batch ordering; the script actually calls baseline then AI per example, so the fixture order was corrected after the failing test exposed it.
+- Considered an external compact LCNN/ONNX detector as a possible research prototype. Its model card says research-only, that its training data is ASVspoof 2019 LA, and that newer generators/noise/phone audio can lower accuracy. It is not selected as the team's model; ownership, license scope, language/generalization, and evaluation must be reviewed first.
+- The official ASVspoof 2021 deepfake evaluation set is 34.5 GB, so downloading the entire set is not an appropriate default for this student MVP. Prefer a documented, reproducible subset and a separate split if the team proceeds.
+- No provider credential, real Telegram token, labeled 300-message corpus, audio dataset, or student reflection was available in this session. Those items remain genuinely pending; no score or personal contribution is fabricated.

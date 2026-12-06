@@ -1,11 +1,18 @@
 import sys
+import json
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import evaluate  # noqa: E402
 from evaluate import score  # noqa: E402
+from voiceshield.risk import Analysis  # noqa: E402
 
 
 class EvaluationTests(unittest.TestCase):
@@ -14,6 +21,29 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(metrics["accuracy"], 0.667)
         self.assertEqual(metrics["per_class"]["Suspicious"]["recall"], 0.0)
         self.assertEqual(metrics["examples"], 3)
+
+    def test_compare_mode_scores_both_systems_on_the_same_examples(self):
+        examples = [
+            {"text": "message one", "label": "Safe"},
+            {"text": "message two", "label": "Scam"},
+        ]
+        baseline = [Analysis("Safe", 0.9, (), "verify"), Analysis("Suspicious", 0.6, (), "verify")]
+        ai = [Analysis("Safe", 0.8, (), "verify"), Analysis("Scam", 0.9, (), "verify")]
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "examples.jsonl"
+            data.write_text("".join(json.dumps(row) + "\n" for row in examples), encoding="utf-8")
+            output = StringIO()
+            errors = StringIO()
+            with patch.object(sys, "argv", ["evaluate.py", "--mode", "compare", "--data", str(data)]), \
+                    patch.object(evaluate, "analyze", side_effect=[baseline[0], ai[0], baseline[1], ai[1]]) as analyze_mock, \
+                    redirect_stdout(output), redirect_stderr(errors):
+                self.assertEqual(evaluate.main(), 0)
+
+        report = json.loads(output.getvalue())
+        self.assertEqual(analyze_mock.call_count, 4)
+        self.assertEqual(report["baseline"]["accuracy"], 0.5)
+        self.assertEqual(report["ai"]["accuracy"], 1.0)
+        self.assertEqual(report["delta_ai_minus_baseline"]["accuracy"], 0.5)
 
 
 if __name__ == "__main__":
