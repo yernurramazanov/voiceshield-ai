@@ -68,6 +68,17 @@ python scripts/evaluate.py --mode compare
 
 The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. This pilot is not the final ~300-message evaluation described in the proposal; create a separate held-out set and hand-check it before claiming final performance.
 
+### Optional audio-model evaluation
+
+The repository does not include audio or a manifest. After assembling a locally stored, licensed/consented test set and creating `evaluation/audio/manifest.jsonl`, follow [the audio evaluation instructions](evaluation/audio/README.md) and run:
+
+```powershell
+python -m pip install -r requirements-audio.txt
+python scripts/evaluate_audio.py --manifest evaluation/audio/manifest.jsonl --split test --output evaluation/audio/test-report.json
+```
+
+The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The current third-party research model is not the team's own trained model.
+
 ## Project files
 
 - `PLAN.md`: implementation plan and milestones.
@@ -76,6 +87,7 @@ The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request p
 - `agent-logs/`: concise record of this bootstrap session; add 2–4 more real session exports/notes.
 - `REFLECTION.md`: student-owned draft prompts. Each member must replace the prompts with their own honest account before submission.
 - `tests/`: unit tests for the offline behavior.
+- `evaluation/audio/README.md`: local audio-evaluation protocol; the dataset and manifest are team-supplied and stay out of Git.
 
 ## Privacy and limits
 

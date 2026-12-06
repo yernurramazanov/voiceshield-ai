@@ -9,3 +9,5 @@ dist/
 build/
 *.egg-info/
 models/
+evaluation/audio/manifest.jsonl
+evaluation/audio/samples/
