@@ -23,6 +23,7 @@ python scripts/audit_audio_manifest.py --manifest evaluation/audio/manifest.json
 python scripts/evaluate_audio.py --manifest evaluation/audio/manifest.jsonl --split test --output evaluation/audio/test-report.json
 ```
 
-The audit exits nonzero until both speaker and source-group IDs are complete and disjoint across splits. The first evaluation run may download the checksum-pinned model from its documented Hugging Face revision. The command requires a local approved dataset. No metric is claimed until it has been run on a frozen, labeled test split.
+The audit exits nonzero until applicable speaker, source-group, and synthetic-generator IDs are complete and disjoint across splits. The first evaluation run may download the checksum-pinned model from its documented Hugging Face revision. The command requires a local approved dataset. No metric is claimed until it has been run on a frozen, labeled test split.
 
 The reported EER is a discrete finite-sample estimate: it selects the observed threshold whose false-positive and false-negative rates are closest. Accuracy, precision, recall, F1, confusion matrix, and EER describe this supplied split only. The included third-party LCNN is research-only and is neither the team's own trained model nor a speaker-identity check.
+
