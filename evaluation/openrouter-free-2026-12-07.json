@@ -2,9 +2,16 @@
   "date": "2026-12-07",
   "provider": "OpenRouter free-model router",
   "requested_model": "openrouter/free",
+  "code_commit": "babe2b961b1a3a04a472fc859b6d8b033f66ecd6",
+  "environment": "Windows, Python 3.12.14",
+  "commands": {
+    "tests": "python -m unittest discover -s tests -v",
+    "evaluation": "python scripts/evaluate.py --mode compare"
+  },
   "dataset": "data/evaluation.jsonl",
   "examples": 42,
   "dataset_status": "synthetic development pilot; not held out",
+  "ai_system": "LLM classification with conservative rules-baseline severity override (hybrid)",
   "ai_models_returned": [
     "baidu/ernie-5.5-flash-preview:free",
     "liquid/lfm-3-1.7b:free",

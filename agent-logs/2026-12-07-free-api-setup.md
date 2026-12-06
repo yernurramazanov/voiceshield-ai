@@ -11,7 +11,7 @@ This is a concise note from the actual Codex session, not a verbatim transcript.
 - Added actual served-model reporting so a routed evaluation identifies which model IDs returned the answers.
 - Updated setup/evaluation notes with the current free request cap, variability of router-selected models, and the fact that free transcription is not assumed.
 - Re-ran the offline test suite: 17 tests passed.
-- After the user added an API key locally, ran one full 42-example compare. It completed successfully and returned eight distinct model IDs. AI accuracy/macro-F1 were 0.857/0.853; baseline metrics were 0.667/0.684. The complete metric summary is in `evaluation/openrouter-free-2026-12-07.json`.
+- After the user added an API key locally, ran one full 42-example compare on Windows/Python 3.12.14 at code commit `babe2b961b1a3a04a472fc859b6d8b033f66ecd6`. It completed successfully and returned eight distinct model IDs. The LLM+rules hybrid accuracy/macro-F1 were 0.857/0.853; baseline metrics were 0.667/0.684. The complete metric summary and commands to reproduce are in `evaluation/`.
 
 ## Blocker
 
