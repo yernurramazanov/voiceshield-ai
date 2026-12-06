@@ -47,6 +47,6 @@
 
 ## 2026-12-07 — Audio manifest audit and dataset selection
 
-- Added a path-free manifest audit that checks labels, split names, required provenance fields, file availability/size, and whether declared speaker/source groups cross splits. The audit cannot prove that the metadata is truthful; the team still needs to review source licensing, labels, and split construction.
+- Added a path-free manifest audit that checks labels, split names, required provenance fields, file availability/size, and whether declared speaker/source/generator groups cross splits. The audit cannot prove that the metadata is truthful; the team still needs to review source licensing, labels, and split construction.
 - Identified the official ASVspoof 2021 DF evaluation data as a candidate. Its maintainers publish it under ODC-By, but its four archives total 34.5 GB. The data was not downloaded. The team must check source/speaker overlap with the LCNN's ASVspoof 2019 training data before treating a score as independent evidence.
 - Added no audio files, private sample manifest, keys, or generated voices. No audio evaluation was run.

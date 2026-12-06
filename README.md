@@ -78,7 +78,7 @@ python scripts/audit_audio_manifest.py --manifest evaluation/audio/manifest.json
 python scripts/evaluate_audio.py --manifest evaluation/audio/manifest.jsonl --split test --output evaluation/audio/test-report.json
 ```
 
-The manifest audit checks that declared speaker and source groups do not cross splits. The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The current third-party research model is not the team's own trained model.
+The manifest audit checks that declared speaker, source-recording, and (for synthetic clips) generator groups do not cross splits. The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The current third-party research model is not the team's own trained model.
 
 ## Project files
 

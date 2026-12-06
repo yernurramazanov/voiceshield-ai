@@ -11,7 +11,12 @@ LABELS = {"real", "synthetic"}
 SPLITS = {"train", "dev", "test"}
 MAX_ENCODED_BYTES = 20_000_000
 REQUIRED_FIELDS = ("sample_id", "path", "label", "split", "source", "condition", "consent_basis")
-GROUP_FIELDS = ("speaker_group_id", "source_group_id")
+GROUP_FIELDS = ("speaker_group_id", "source_group_id", "generator_group_id")
+GROUP_APPLIES_TO = {
+    "speaker_group_id": LABELS,
+    "source_group_id": LABELS,
+    "generator_group_id": {"synthetic"},
+}
 
 
 def audit_manifest(path: Path) -> tuple[dict[str, object], list[str]]:
@@ -23,6 +28,7 @@ def audit_manifest(path: Path) -> tuple[dict[str, object], list[str]]:
         name: defaultdict(set) for name in GROUP_FIELDS
     }
     group_present: Counter[str] = Counter()
+    group_applicable: Counter[str] = Counter()
     total = 0
 
     try:
@@ -74,8 +80,10 @@ def audit_manifest(path: Path) -> tuple[dict[str, object], list[str]]:
 
         if split in SPLITS:
             for field in GROUP_FIELDS:
+                if label in GROUP_APPLIES_TO[field]:
+                    group_applicable[field] += 1
                 group_id = row.get(field)
-                if isinstance(group_id, str) and group_id.strip():
+                if label in GROUP_APPLIES_TO[field] and isinstance(group_id, str) and group_id.strip():
                     group_present[field] += 1
                     group_splits[field][group_id].add(split)
 
@@ -90,7 +98,11 @@ def audit_manifest(path: Path) -> tuple[dict[str, object], list[str]]:
         for field, groups in group_splits.items()
     }
     completeness = {
-        field: {"rows_with_value": group_present[field], "complete": group_present[field] == total and total > 0}
+        field: {
+            "rows_with_value": group_present[field],
+            "applicable_rows": group_applicable[field],
+            "complete": group_applicable[field] > 0 and group_present[field] == group_applicable[field],
+        }
         for field in GROUP_FIELDS
     }
     disjoint = {

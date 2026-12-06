@@ -6,9 +6,10 @@ Create `evaluation/audio/manifest.jsonl` locally. Each line must be a JSON objec
 
 ```json
 {"sample_id":"opaque-001","path":"samples/opaque-001.ogg","label":"real","split":"test","source":"dataset-name","condition":"codec-or-channel","consent_basis":"license-or-permission-reference","speaker_group_id":"opaque-speaker-01","source_group_id":"opaque-source-01"}
+{"sample_id":"opaque-002","path":"samples/opaque-002.ogg","label":"synthetic","split":"test","source":"dataset-name","condition":"codec-or-channel","consent_basis":"license-or-permission-reference","speaker_group_id":"opaque-speaker-02","source_group_id":"opaque-source-02","generator_group_id":"opaque-generator-01"}
 ```
 
-`label` is `real` or `synthetic`. `split` should be `train`, `dev`, or `test`. Paths are resolved relative to the manifest. Keep identifiers opaque and avoid names, usernames, or other personal data. The evaluator reads only the requested split, accepts files up to 20 MB, and writes aggregate metrics without paths or sample IDs. `speaker_group_id` and `source_group_id` should be stable opaque IDs; they let the audit detect groups shared across splits without printing the IDs.
+`label` is `real` or `synthetic`. `split` should be `train`, `dev`, or `test`. Paths are resolved relative to the manifest. Keep identifiers opaque and avoid names, usernames, or other personal data. The evaluator reads only the requested split, accepts files up to 20 MB, and writes aggregate metrics without paths or sample IDs. `speaker_group_id` and `source_group_id` should be stable opaque IDs on every row; `generator_group_id` is required on synthetic rows. These let the audit detect groups shared across splits without printing the IDs.
 
 Before reporting a test score, freeze the model revision, threshold, and test manifest. Split by speaker and original source recording; for synthetic samples, also avoid placing outputs from the same source voice or generator configuration in both development and test splits. Record the dataset version, license, labeling protocol, class balance, languages, codec/channel conditions, and limitations in a separate team-owned note. The manifest audit checks declared group IDs only; it cannot verify that the labels or IDs match the audio.
 
