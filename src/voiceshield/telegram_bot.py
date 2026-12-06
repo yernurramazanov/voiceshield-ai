@@ -15,7 +15,7 @@ from .config import load_local_env
 from .risk import Analysis
 
 
-def format_result(result: Analysis, transcript: str | None = None) -> str:
+def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None) -> str:
     lines = [f"VoiceShield: {result.label} ({result.confidence:.0%} confidence)"]
     if transcript:
         # Keep the reply useful without echoing an arbitrarily long received message.
@@ -23,17 +23,30 @@ def format_result(result: Analysis, transcript: str | None = None) -> str:
         lines.extend(("", f"Transcript: {safe_transcript}"))
     if result.reasons:
         lines.extend(("", "Signals:", *[f"• {reason}" for reason in result.reasons]))
+    if voice_signal is not None:
+        label = voice_signal.get("label")
+        score = voice_signal.get("score")
+        if label == "possible_synthetic" and isinstance(score, (float, int)):
+            lines.extend(("", f"Experimental audio model: synthetic-like signal (score {score:.0%}). This does not verify identity."))
+        elif label == "more_likely_bona_fide" and isinstance(score, (float, int)):
+            lines.extend(("", f"Experimental audio model: more human-like signal (score {score:.0%} synthetic). This does not verify identity."))
+        elif label == "uncertain":
+            lines.extend(("", "Experimental audio model: uncertain (no clear speech signal)."))
+        else:
+            lines.extend(("", "Experimental audio model: unavailable; transcript content was checked only."))
     lines.extend(("", result.next_step, "", "This is an estimate, not proof of who sent the message."))
     return "\n".join(lines)
 
 
 class TelegramBot:
-    def __init__(self, token: str, ai: OpenAICompatibleClient | None = None, max_audio_bytes: int = 20_000_000):
+    def __init__(self, token: str, ai: OpenAICompatibleClient | None = None, max_audio_bytes: int = 20_000_000, voice_detector=None):
         if not token:
             raise RuntimeError("TELEGRAM_BOT_TOKEN is not set")
         self.token = token
         self.ai = ai or OpenAICompatibleClient()
         self.max_audio_bytes = max_audio_bytes
+        self.voice_detector = voice_detector
+        self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "").casefold() in {"1", "true", "yes"}
         self.api = f"https://api.telegram.org/bot{token}"
 
     def _telegram(self, method: str, params: dict[str, object] | None = None, timeout: float = 40.0) -> object:
@@ -92,10 +105,19 @@ class TelegramBot:
         voice = message.get("voice") or message.get("audio")
         if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
             audio = self._download_voice(str(voice["file_id"]))
+            voice_signal = None
+            if self.voice_detection_enabled:
+                try:
+                    if self.voice_detector is None:
+                        from .voice_detector import VoiceAuthenticityDetector
+                        self.voice_detector = VoiceAuthenticityDetector()
+                    voice_signal = self.voice_detector.analyze_telegram_audio(audio)
+                except Exception:
+                    voice_signal = {"label": "unavailable", "score": None}
             transcript = self.ai.transcribe(audio, "voice.ogg", "audio/ogg")
             result = self.ai.analyze(transcript[:6000])
             del audio
-            self._reply(chat_id, format_result(result, transcript))
+            self._reply(chat_id, format_result(result, transcript, voice_signal))
             return
         self._reply(chat_id, "Please send plain text or a Telegram voice/audio message.")
 

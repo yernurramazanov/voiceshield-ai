@@ -16,6 +16,24 @@ class FakeAI:
         self.calls.append(text)
         return Analysis("Suspicious", 0.7, ("Example signal",), "Verify independently.")
 
+    def transcribe(self, audio, filename, content_type):
+        self.transcription = (audio, filename, content_type)
+        return "Transcript text"
+
+
+class FakeVoiceDetector:
+    def __init__(self):
+        self.audio = None
+
+    def analyze_telegram_audio(self, audio):
+        self.audio = audio
+        return {"label": "possible_synthetic", "score": 0.91, "windows": 1}
+
+
+class BrokenVoiceDetector:
+    def analyze_telegram_audio(self, audio):
+        raise RuntimeError("optional model unavailable")
+
 
 class TelegramPrivacyTests(unittest.TestCase):
     def bot(self):
@@ -36,6 +54,28 @@ class TelegramPrivacyTests(unittest.TestCase):
         self.assertEqual(bot.ai.calls, ["hello"])
         self.assertEqual(bot.replies[0][0], 7)
         self.assertIn("Suspicious", bot.replies[0][1])
+
+    def test_voice_detector_runs_before_transcription_and_explains_limit(self):
+        detector = FakeVoiceDetector()
+        bot = TelegramBot("test-token", ai=FakeAI(), voice_detector=detector)
+        bot.replies = []
+        bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
+        bot._download_voice = lambda file_id: b"in-memory-audio"
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "voice": {"file_id": "voice-id"}}})
+        reply = bot.replies[0][1]
+        self.assertEqual(detector.audio, b"in-memory-audio")
+        self.assertEqual(bot.ai.transcription, (b"in-memory-audio", "voice.ogg", "audio/ogg"))
+        self.assertIn("synthetic-like signal", reply)
+        self.assertIn("does not verify identity", reply)
+
+    def test_voice_detector_failure_does_not_block_transcript_analysis(self):
+        bot = TelegramBot("test-token", ai=FakeAI(), voice_detector=BrokenVoiceDetector())
+        bot.replies = []
+        bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
+        bot._download_voice = lambda file_id: b"in-memory-audio"
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "voice": {"file_id": "voice-id"}}})
+        self.assertEqual(bot.ai.calls, ["Transcript text"])
+        self.assertIn("unavailable; transcript content was checked only", bot.replies[0][1])
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@
 - Read the submitted one-page proposal. The main scope gap is the voice-authenticity classifier: current voice support only transcribes Telegram audio and analyzes the transcript for scam content. Do not describe transcription as deepfake detection.
 - Kept Google Safe Browsing and automatic family-group checking as stretch goals; neither is needed to close the current MVP gap.
 - Added an integration-style unit test for `scripts/evaluate.py --mode compare`: it checks both systems run against each input example and verifies the reported accuracy delta. The first test draft assumed batch ordering; the script actually calls baseline then AI per example, so the fixture order was corrected after the failing test exposed it.
-- Considered an external compact LCNN/ONNX detector as a possible research prototype. Its model card says research-only, that its training data is ASVspoof 2019 LA, and that newer generators/noise/phone audio can lower accuracy. It is not selected as the team's model; ownership, license scope, language/generalization, and evaluation must be reviewed first.
+- Integrated the compact LCNN/ONNX detector as an opt-in research prototype, not the team's model. Its model card says research-only, its training data is ASVspoof 2019 LA, and newer generators/noise/phone audio can lower accuracy. Weights are fetched from a pinned revision and SHA-256 checked, kept out of Git, and run locally in memory. No audio benchmark was available, so no authenticity metric is claimed.
 - The official ASVspoof 2021 deepfake evaluation set is 34.5 GB, so downloading the entire set is not an appropriate default for this student MVP. Prefer a documented, reproducible subset and a separate split if the team proceeds.
 - No provider credential, real Telegram token, labeled 300-message corpus, audio dataset, or student reflection was available in this session. Those items remain genuinely pending; no score or personal contribution is fabricated.
 
@@ -30,3 +30,10 @@
 - The documented free-variant cap is currently 50 requests/day. A full 42-item comparison fits one run under that cap; run the two-item smoke check first only if the team accepts that it also consumes request quota.
 - OpenRouter free transcription availability is not assumed. Voice transcription stays optional and needs its own compatible free service/model or a local transcription implementation.
 - Ran one full 42-example compare on 2026-12-07. The LLM+rules hybrid scored accuracy 0.857 / macro F1 0.853; baseline scored 0.667 / 0.684. Eight distinct free model IDs served the run. This is a useful pilot signal, not a fixed-model benchmark or held-out result; the JSON summary and limits are in `evaluation/openrouter-free-2026-12-07.json`.
+
+## 2026-12-07 — Experimental voice-signal integration
+
+- Added an opt-in local LCNN audio signal for Telegram voice, using FFmpeg pipes so submitted audio is not written to disk. The detector is disabled by default and transcription/content analysis still runs if the optional model cannot load.
+- Added in-memory PCM parsing, 3-second windows, capped 60-second analysis, a pinned model revision/checksum, optional dependencies, privacy-oriented ignore rules, and tests for the adapter and Telegram response.
+- Ran the suite: 22 tests passed. Tests use a fake ONNX session; they do not prove the third-party model's accuracy or a real Telegram/audio end-to-end result.
+- The pretrained model is research-only and is not a team-trained model. It is a prototype until the students obtain permitted data, train/fine-tune a model, and report held-out metrics or obtain an instructor-approved scope change.

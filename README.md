@@ -8,7 +8,7 @@ VoiceShield checks a suspicious message before you act on it. The first local MV
 - Telegram long-polling bot for text and voice messages.
 - Audio is held in memory for transcription and is not written to disk.
 - The rules baseline runs without an API key. LLM analysis and voice transcription use an OpenAI-compatible API endpoint.
-- The voice-clone detector from the proposal is not implemented yet. No real person's voice is cloned or included in the sample set.
+- Optional experimental audio-authenticity signal using a small third-party LCNN model; it is not the team's own trained model and is not proof of identity.
 
 ## Run locally
 
@@ -45,6 +45,16 @@ python -m voiceshield bot
 
 Telegram voice messages are transcribed through `AI_TRANSCRIPTION_MODEL`. The bot accepts analysis requests only in private chats, sends the received message/audio to the configured API, and does not persist the media. Telegram itself receives the message and may retain pending bot updates for up to 24 hours; the configured AI provider also processes the content under its own current terms.
 
+### Optional experimental voice check
+
+The Telegram bot can run a local voice-authenticity model on voice clips before transcription. It is off by default. To try it:
+
+1. Install FFmpeg and make sure `ffmpeg` is available on `PATH`.
+2. Install the optional Python dependencies: `python -m pip install -r requirements-audio.txt`.
+3. Set `VOICE_DETECTOR_ENABLED=1` in `.env` and start the bot. On first use, the bot downloads the pinned 3 MB LCNN ONNX weights into `models/voice/`; the model is not committed to Git.
+
+This is a borrowed research prototype based on ASVspoof 2019 LA. Its model card marks the weights research-only and warns that newer generators, noise, and phone audio can reduce accuracy. It has not been evaluated by this team on a held-out audio set or validated for Kazakh/Russian Telegram recordings. Treat the score as an experimental signal only; a human-like score does not identify the speaker or prove authenticity. The prototype does not satisfy the proposal's “our own model” requirement by itself; the team still needs to train/fine-tune and evaluate its model or agree a scope change with instructors. [Model card](https://huggingface.co/FTIMSDeepFake/deepfake-audio-detector).
+
 ## Evaluation
 
 The repository includes a small synthetic multilingual development pilot set in `data/evaluation.jsonl`. It contains no real names, phone numbers, audio, or personal messages. Because the baseline rules were adjusted while reviewing this pilot, it is not a held-out test set; see `evaluation/README.md` for the initial baseline result and limitations.
@@ -73,6 +83,6 @@ VoiceShield is a warning aid, not proof that a message or voice is authentic. Us
 
 ## Dependencies and credits
 
-The first MVP uses Python's standard library. The LLM and transcription services are external APIs configured by the user; no provider is included or paid for by this repository. The evaluation examples are synthetic and written for this project.
+The core MVP uses Python's standard library. The optional voice detector needs NumPy, ONNX Runtime, and FFmpeg. The LLM and transcription services are external APIs configured by the user; no provider is included or paid for by this repository. The evaluation examples are synthetic and written for this project.
 
 API references: [Telegram Bot API](https://core.telegram.org/bots/api), [OpenAI-compatible chat completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), and [audio transcription endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create).
