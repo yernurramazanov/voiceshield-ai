@@ -73,12 +73,16 @@ def _decode_wav_pcm16(wav_bytes: bytes) -> list[float]:
             channels = wav.getnchannels()
             width = wav.getsampwidth()
             rate = wav.getframerate()
-            frames = wav.getnframes()
             if channels != 1 or width != 2 or rate != SAMPLE_RATE:
                 raise ValueError("Decoded audio must be mono, 16-bit, 16 kHz PCM")
-            if frames <= 0 or frames > MAX_AUDIO_SECONDS * SAMPLE_RATE:
-                raise ValueError("Voice clip is empty or exceeds the 60-second detector limit")
-            samples = array("h", wav.readframes(frames))
+            # FFmpeg writing WAV to a pipe cannot seek back to fill in the length, so the
+            # header says 2^31-1 frames. Count the frames actually present instead.
+            # Longer clips are capped: only the first 60 seconds are analyzed.
+            data = wav.readframes(MAX_AUDIO_SECONDS * SAMPLE_RATE)
+            frames = len(data) // width
+            if frames <= 0:
+                raise ValueError("Voice clip has no decoded audio")
+            samples = array("h", data[: frames * width])
     except (wave.Error, EOFError) as exc:
         raise ValueError("Could not read decoded PCM audio") from exc
     if sys.byteorder != "little":
@@ -108,11 +112,12 @@ class VoiceAuthenticityDetector:
         self._input_name = session.get_inputs()[0].name
 
     def _decode_telegram_audio(self, audio: bytes) -> list[float]:
-        if not shutil.which("ffmpeg"):
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
             raise RuntimeError("Install ffmpeg to enable the optional voice-authenticity check")
         try:
             result = subprocess.run(
-                ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-t", str(MAX_AUDIO_SECONDS + 1), "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", "-f", "wav", "pipe:1"],
+                [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", str(MAX_AUDIO_SECONDS + 1), "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", "-f", "wav", "pipe:1"],
                 input=audio,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

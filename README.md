@@ -7,7 +7,8 @@ VoiceShield checks a suspicious message before you act on it. The first local MV
 - Text analysis in Russian, Kazakh, and English.
 - Telegram long-polling bot for text and voice messages.
 - Audio is held in memory for transcription and is not written to disk.
-- The rules baseline runs without an API key. LLM analysis and voice transcription use an OpenAI-compatible API endpoint.
+- The rules baseline runs without an API key. LLM analysis uses an OpenAI-compatible API endpoint.
+- Voice messages are transcribed locally with Whisper (faster-whisper, CPU) by default, so audio does not leave the machine; an OpenAI-compatible transcription API is an option.
 - Optional experimental audio-authenticity signal using a small third-party LCNN model; it is not the team's own trained model and is not proof of identity.
 
 ## Run locally
@@ -22,7 +23,7 @@ Copy-Item .env.example .env
 
 The example defaults to OpenRouter's free-model router. Create an API key in your OpenRouter account, then set `AI_API_KEY` in `.env`; the router currently selects a compatible free model for each request, so evaluation output records the actual model IDs returned. The free-model route is rate limited (currently up to 50 requests/day on a free account); a full 42-message comparison uses up to 42 requests, so avoid repeating it in the same day. Free model availability and quotas can change. See [OpenRouter free models](https://openrouter.ai/collections/free-models).
 
-The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat. `AI_TRANSCRIPTION_MODEL` is optional for the text evaluation and needs a transcription-capable endpoint/model for Telegram voice messages.
+The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat. `AI_TRANSCRIPTION_MODEL` is only needed when `TRANSCRIPTION_BACKEND=api`.
 
 Analyze a message with the local baseline:
 
@@ -43,7 +44,11 @@ Start the Telegram bot after setting `TELEGRAM_BOT_TOKEN`, `AI_API_KEY`, and `AI
 python -m voiceshield bot
 ```
 
-Telegram voice messages are transcribed through `AI_TRANSCRIPTION_MODEL`. The bot accepts analysis requests only in private chats, sends the received message/audio to the configured API, and does not persist the media. Telegram itself receives the message and may retain pending bot updates for up to 24 hours; the configured AI provider also processes the content under its own current terms.
+### Voice transcription
+
+Voice messages need FFmpeg on `PATH` and the optional dependencies (`python -m pip install -r requirements-audio.txt`). With the default `TRANSCRIPTION_BACKEND=local`, the bot decodes audio through FFmpeg pipes and runs Whisper `small` (int8, CPU) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper). The model (~480 MB) is downloaded once into `models/whisper/` (ignored by Git) when the bot starts; set `WHISPER_MODEL_DIR` to keep it elsewhere. Language detection is restricted to Russian, Kazakh, and English. On an 8-thread laptop CPU a 9-second clip took about 14 s (6 s language detection + 8 s decoding); `WHISPER_MODEL_SIZE=base` is roughly 3x faster but weaker, especially for Kazakh. Set `TRANSCRIPTION_BACKEND=api` and `AI_TRANSCRIPTION_MODEL` to use a remote transcription endpoint instead.
+
+The bot accepts analysis requests only in private chats. Voice bytes stay in memory; the transcript (not the audio) is sent to the configured LLM API, and the media is not persisted. Telegram itself receives the message and may retain pending bot updates for up to 24 hours; the configured AI provider also processes the content under its own current terms.
 
 ### Optional experimental voice check
 
@@ -96,6 +101,6 @@ VoiceShield is a warning aid, not proof that a message or voice is authentic. Us
 
 ## Dependencies and credits
 
-The core MVP uses Python's standard library. The optional voice detector needs NumPy, ONNX Runtime, and FFmpeg. The LLM and transcription services are external APIs configured by the user; no provider is included or paid for by this repository. The evaluation examples are synthetic and written for this project.
+The core MVP uses Python's standard library. The optional voice features need NumPy, ONNX Runtime, faster-whisper (OpenAI Whisper weights, MIT license), and FFmpeg. The LLM service (and optional transcription API) is an external API configured by the user; no provider is included or paid for by this repository. The evaluation examples are synthetic and written for this project.
 
 API references: [Telegram Bot API](https://core.telegram.org/bots/api), [OpenAI-compatible chat completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), and [audio transcription endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create).

@@ -37,7 +37,8 @@ class BrokenVoiceDetector:
 
 class TelegramPrivacyTests(unittest.TestCase):
     def bot(self):
-        bot = TelegramBot("test-token", ai=FakeAI())
+        ai = FakeAI()
+        bot = TelegramBot("test-token", ai=ai, transcriber=ai)
         bot.replies = []
         bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
         return bot
@@ -57,7 +58,8 @@ class TelegramPrivacyTests(unittest.TestCase):
 
     def test_voice_detector_runs_before_transcription_and_explains_limit(self):
         detector = FakeVoiceDetector()
-        bot = TelegramBot("test-token", ai=FakeAI(), voice_detector=detector)
+        ai = FakeAI()
+        bot = TelegramBot("test-token", ai=ai, voice_detector=detector, transcriber=ai)
         bot.replies = []
         bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
         bot._download_voice = lambda file_id: b"in-memory-audio"
@@ -69,7 +71,8 @@ class TelegramPrivacyTests(unittest.TestCase):
         self.assertIn("does not verify identity", reply)
 
     def test_voice_detector_failure_does_not_block_transcript_analysis(self):
-        bot = TelegramBot("test-token", ai=FakeAI(), voice_detector=BrokenVoiceDetector())
+        ai = FakeAI()
+        bot = TelegramBot("test-token", ai=ai, voice_detector=BrokenVoiceDetector(), transcriber=ai)
         bot.replies = []
         bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
         bot._download_voice = lambda file_id: b"in-memory-audio"

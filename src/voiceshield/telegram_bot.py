@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 from .ai import OpenAICompatibleClient
 from .config import load_local_env
 from .risk import Analysis
+from .transcription import Transcriber, create_transcriber
 
 
 def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None) -> str:
@@ -39,15 +40,22 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
 
 
 class TelegramBot:
-    def __init__(self, token: str, ai: OpenAICompatibleClient | None = None, max_audio_bytes: int = 20_000_000, voice_detector=None):
+    def __init__(self, token: str, ai: OpenAICompatibleClient | None = None, max_audio_bytes: int = 20_000_000, voice_detector=None, transcriber: Transcriber | None = None):
         if not token:
             raise RuntimeError("TELEGRAM_BOT_TOKEN is not set")
         self.token = token
         self.ai = ai or OpenAICompatibleClient()
+        self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
         self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "").casefold() in {"1", "true", "yes"}
         self.api = f"https://api.telegram.org/bot{token}"
+
+    @property
+    def transcriber(self) -> Transcriber:
+        if self._transcriber is None:
+            self._transcriber = create_transcriber(self.ai)
+        return self._transcriber
 
     def _telegram(self, method: str, params: dict[str, object] | None = None, timeout: float = 40.0) -> object:
         body = urlencode(params or {}).encode("utf-8")
@@ -96,7 +104,7 @@ class TelegramBot:
             return
         text = message.get("text")
         if isinstance(text, str) and text.strip().startswith("/start"):
-            self._reply(chat_id, "Send a suspicious text or voice message and I will check it. Voice is sent to the configured transcription provider for analysis and is not saved by this bot. Do not send private recordings without permission.")
+            self._reply(chat_id, "Send a suspicious text or voice message and I will check it. Voice is transcribed on this server (or by the configured provider) and is not saved by this bot. Do not send private recordings without permission.")
             return
         if isinstance(text, str) and text.strip():
             result = self.ai.analyze(text.strip()[:6000])
@@ -114,9 +122,11 @@ class TelegramBot:
                     voice_signal = self.voice_detector.analyze_telegram_audio(audio)
                 except Exception:
                     voice_signal = {"label": "unavailable", "score": None}
-            transcript = self.ai.transcribe(audio, "voice.ogg", "audio/ogg")
+            try:
+                transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
+            finally:
+                del audio  # release the voice bytes before the slower LLM call
             result = self.ai.analyze(transcript[:6000])
-            del audio
             self._reply(chat_id, format_result(result, transcript, voice_signal))
             return
         self._reply(chat_id, "Please send plain text or a Telegram voice/audio message.")
@@ -159,4 +169,9 @@ def run_from_environment() -> None:
     if not os.getenv("AI_API_KEY") or not os.getenv("AI_MODEL"):
         raise RuntimeError("Set AI_API_KEY and AI_MODEL in .env before starting the bot")
     max_audio = int(os.getenv("MAX_AUDIO_BYTES", "20000000"))
-    TelegramBot(token, max_audio_bytes=max_audio).run()
+    bot = TelegramBot(token, max_audio_bytes=max_audio)
+    transcriber = bot.transcriber
+    if hasattr(transcriber, "_load"):
+        print("Loading the local Whisper model (first run downloads it)...")
+        transcriber._load()
+    bot.run()
