@@ -19,55 +19,91 @@ class Analysis:
     model: str | None = None
 
 
+_REQUEST_RU = r"(?:скаж|назов|сообщ|продикту|отправ|пришл|скин|перешл|введ|дай|напиш|подтверд|укаж)\w*"
+_REQUEST_KK = r"(?:айт|жібер|жаз|бер|енгіз|сал)\w*"
+_REQUEST_EN = r"(?:send|tell|share|give|read|forward|text|enter|type|confirm)"
+_SECRET_RU = r"(?:код\w*|парол\w*|пин-?код\w*|cvv|cvc)"
+_SECRET_KK = r"(?:код\w*|құпиясөз\w*|пин-?код\w*|cvv)"
+_SECRET_EN = r"(?:code|password|pin|otp|cvv|cvc)"
+
+# Weights: Scam at >= 5, Suspicious at >= 2. A single weak word never decides alone; a
+# request for a secret code or for a money transfer is strong evidence by itself.
 _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (
-    ("urgent_pressure", 2, (
-        r"\bсрочно\b", r"\bнемедленно\b", r"\bпрямо сейчас\b", r"\bпоследн(?:ий|яя) шанс\b",
-        r"\bтез арада\b", r"\bқазір\b", r"\bдереу\b", r"\bсоңғы мүмкіндік\b",
-        r"\burgent(?:ly)?\b", r"\bimmediately\b", r"\bright now\b", r"\blast chance\b",
+    ("secret_or_code_request", 5, (
+        _REQUEST_RU + r".{0,30}" + _SECRET_RU, _SECRET_RU + r".{0,25}(?:смс|sms|сообщени|подтвержд)",
+        r"\bсмс-?код\w*\b", r"\bcvv\b", r"\bcvc\b",
+        _SECRET_KK + r".{0,25}" + _REQUEST_KK, r"\b(?:смс|sms)\w*.{0,15}код\w*", r"\bрастау код\w*\b", r"\bбір реттік код\w*\b",
+        _REQUEST_EN + r"\b.{0,30}\b" + _SECRET_EN + r"\b", r"\bcode (?:from|in) (?:the |this |your )?(?:sms|text)\b",
+        r"\b(?:verification|one[- ]time|security|confirmation) code\b", r"\botp\b",
     )),
-    ("money_or_transfer", 2, (
-        r"\bперевед(?:и|ите|ите мне|и мне|ите деньги)\b", r"\bскинь(?:те)? деньги\b", r"\bоплат(?:и|ите)\b",
-        r"\bкарта\b", r"\bденьги\b", r"\bнеси[ң]? ақша\b", r"\bақша\b", r"\bаудар(?:ым|ыңыз|)\b", r"\bтөлем\b",
-        r"\btransfer (?:the )?money\b", r"\bsend (?:me )?money\b", r"\bwire transfer\b", r"\bpay now\b", r"\bbank account\b",
+    ("money_or_transfer", 3, (
+        r"\bпереве(?:д|ст|ди)\w*\b", r"\bперевод\w* на (?:карт|сч[её]т)", r"\bскин\w*.{0,20}(?:деньг|денег|тенге|тг|на карт)",
+        r"\bотправ\w*.{0,15}(?:деньг|денег)", r"\bоплат\w*.{0,20}(?:комисси|доставк|сбор|налог|штраф)", r"\bна (?:эту|мою|новую|этот|мой) (?:карт|сч[её]т|номер)",
+        r"\bпредоплат\w*", r"\bзайм[иу]\b", r"\bодолж\w*", r"\bоплат(?:ите|и)\b",
+        r"\bақша.{0,20}(?:жібер|аудар|сал)\w*", r"\bаудар(?:ып|ыңыз|ың|)\b", r"\bкартаға\b.{0,20}(?:сал|аудар|жібер)\w*", r"\bтөле(?:ңіз|п жібер)\w*", r"\bтөлем жаса\w*", r"\bқарыз\w*.{0,15}(?:бер|жібер)\w*",
+        r"\b(?:transfer|send|wire)\b.{0,20}\b(?:money|funds|\$|usd|tenge|kzt)", r"\bpay\b.{0,20}\b(?:fee|deposit|tax|fine|commission)\b", r"\b(?:to|on) (?:this|my|the new) (?:card|account)\b", r"\blend me\b", r"\bborrow\b",
     )),
-    ("secret_or_code_request", 3, (
-        r"\bкод(?: из смс| подтверждения| из сообщения)?\b", r"\bпарол[ья]\b", r"\bcvv\b", r"\bпин-код\b", r"\bсмс-код\b",
-        r"\bsms код\b", r"\bқұпиясөз\b", r"\bрастау код\w*\b", r"\bкод\w*\b", r"\bбір реттік код\b",
-        r"\bcode\b", r"\bone[- ]time code\b", r"\bverification code\b", r"\bpassword\b", r"\botp\b", r"\bsecurity code\b",
+    ("secrecy_request", 2, (
+        r"\bникому не (?:говор|рассказ)\w*", r"\bне говори\w* (?:маме|папе|никому|родител)", r"\bэто (?:секрет|между нами)",
+        r"\bешкімге айтпа\w*", r"\b(?:анаңа|әкеңе) айтпа\w*",
+        r"\bdon'?t tell (?:anyone|mom|dad|your parents)\b", r"\bkeep (?:it|this) (?:a )?secret\b", r"\bbetween us\b",
     )),
     ("threat_or_account_lock", 2, (
-        r"\bшот(?:ыңыз)? бұғатталады\b", r"\bкарта.{0,20}заблокир\w*\b", r"\bсч[её]т.{0,20}заблокир\w*\b",
-        r"\bаккаунт.{0,20}закро\w*\b", r"\bбұғаттал\w*\b", r"\bblock(?:ed)?\b.{0,20}\baccount\b",
-        r"\baccount.{0,20}\b(?:locked|suspended|closed)\b", r"\bverify now or\b",
+        r"\b(?:карт|сч[её]т|аккаунт)\w*.{0,25}(?:заблокир|закро|арестова)\w*", r"\bбұғатта\w*", r"\b(?:уголовн|суд|штраф)\w*.{0,30}(?:если|иначе)",
+        r"\bblock(?:ed)?\b.{0,20}\b(?:account|card)\b", r"\b(?:account|card).{0,20}\b(?:locked|suspended|closed|frozen)\b", r"\bverify now or\b",
     )),
-    ("impersonation_or_secret", 1, (
-        r"\bмама\b", r"\bсын(?:ым)?\b", r"\bдочь\b", r"\bвнук\b", r"\bбанк\b", r"\bполиция\b",
-        r"\bанам\b", r"\bбалам\b", r"\bбанк қызметкері\b", r"\bполиция\b", r"\bmom\b", r"\bmother\b", r"\bson\b", r"\bdaughter\b", r"\bbank agent\b",
+    ("authority_impersonation", 2, (
+        r"\bслужб\w* безопасности\b", r"\bсотрудник\w* банка\b", r"\bследовател\w*", r"\bнацбанк\w*", r"\bбезопасн\w* сч[её]т",
+        r"\bбанк қызметкер\w*", r"\bқауіпсіздік қызмет\w*", r"\bегов\b", r"\begov\b",
+        r"\bsecurity (?:team|department|service)\b", r"\bbank (?:agent|officer|employee)\b", r"\bsafe account\b",
+    )),
+    ("prize_or_investment", 2, (
+        r"\bвыигр\w*", r"\bприз\w*\b", r"\bгарантированн\w* (?:доход|прибыл)", r"\bинвестиц\w*", r"\bкрипт\w*",
+        r"\bұтыс\w*", r"\bұтып ал\w*", r"\bсыйлық\w*", r"\bжүлде\w*", r"\bкепілді табыс\b",
+        r"\byou(?:'ve| have)? won\b", r"\bprize\b", r"\bguaranteed (?:return|profit|income)\b", r"\bcrypto\w*\b",
     )),
     ("suspicious_link_or_install", 2, (
-        r"https?://", r"\bсілтем\w*\b", r"\bссылк\w*\b", r"\blink\b", r"\bустановите приложение\b",
-        r"\bclick (?:this )?link\b", r"\binstall (?:this )?app\b", r"\blog ?in here\b",
+        r"https?://", r"\b[\w-]+\.(?:example|top|xyz|online|site|click|info|link)\b", r"\bперейд\w* по ссылке\b", r"\bпо (?:этой |данной )?ссылке\b",
+        r"\bсілтеме\w*.{0,20}(?:өт|бас|кір)\w*", r"\b(?:check|click|open|follow|tap|use) (?:this|the)? ?link\b", r"\blog ?in here\b",
     )),
-    ("unusual_contact_or_loan_request", 2, (
-        r"\bнов(?:ый|ая) номер\b", r"\bпоменял номер\b", r"\bсменил номер\b", r"\bновый телефон\b",
-        r"\bжаңа нөмір\b", r"\bжаңа телефон\b", r"\bnew number\b", r"\bnew phone\b",
-        r"\bодолжи(?:те)?\b", r"\bодолжить\b", r"\bза[её]м\b", r"\blend me\b", r"\bborrow some money\b", r"\bloan me\b",
+    ("remote_access_or_install", 3, (
+        r"\bустанов\w* (?:приложени|программ)", r"\bскача\w* (?:приложени|программ)", r"\banydesk\b", r"\bteamviewer\b",
+        r"\bқосымша\w*.{0,20}(?:орнат|жүкте)\w*", r"\b(?:install|download) (?:this|the|an)? ?app\b", r"\bscreen ?shar\w*",
     )),
-    ("unverified_callback_request", 2, (
-        r"\bперезвоните?\b.{0,45}\bномеру?\b", r"\bпо номеру из сообщения\b", r"\bхабарламадағы нөмірге\b",
-        r"\bcall back\b.{0,40}\bnumber\b", r"\bphone the number in this message\b",
+    ("unusual_contact", 2, (
+        r"\bнов(?:ый|ая|ого) номер\w*", r"\b(?:поменял|сменил)\w* номер", r"\bэто мой новый\b",
+        r"\bжаңа нөмір\w*", r"\bнөмірім ауыс\w*", r"\bnew (?:number|phone)\b", r"\bchanged my number\b",
+        r"\b(?:потерял|разбил|сломал)\w* телефон", r"\bтелефон\w* (?:сломал|разбил|потерял)\w*", r"\bтелефоным\w* (?:сынып|жоғал)\w*", r"\blost my phone\b", r"\bbroke my phone\b",
+        r"\bперезвон\w*.{0,40}номер", r"\bхабарламадағы нөмір\w*", r"\bcall (?:back|me)\b.{0,40}\bnumber\b",
+    )),
+    ("urgent_pressure", 1, (
+        r"\bсрочно\b", r"\bнемедленно\b", r"\bпрямо сейчас\b", r"\bпоследн(?:ий|яя) шанс\b", r"\bв течение (?:часа|\d+ минут)",
+        r"\bтез\b", r"\bдереу\b", r"\bшұғыл\b", r"\bсоңғы мүмкіндік\b", r"\bв течение \w+ минут",
+        r"\burgent(?:ly)?\b", r"\bimmediately\b", r"\bright now\b", r"\blast chance\b", r"\bwithin (?:an hour|\d+ minutes)\b", r"\btoday only\b",
+    )),
+    ("callback_request", 1, (
+        r"\bперезвон\w*", r"\bсрочно (?:позвони|свяжись)\w*", r"\bхабарлас\w*", r"\bқоңырау шал\w*", r"\bcall me back\b",
+    )),
+    ("relative_in_trouble", 1, (
+        r"\b(?:мама|пап[аы]|сын\w*|доч\w*|внук\w*|бабушк\w*)\b.{0,60}\b(?:беда|авари|дтп|задерж|полици|больниц|попал)",
+        r"\b(?:попал|попала) в (?:беду|аварию|дтп)", r"\b(?:апат|ауруханада|ұсталды|қамау)\w*", r"\bқиын жағдай\w*",
+        r"\b(?:accident|arrested|in (?:the )?hospital|in trouble)\b",
     )),
 )
 
 _CUE_NAMES = {
+    "secret_or_code_request": {"ru": "просят код из SMS, пароль или данные карты", "kk": "SMS-кодты, құпиясөзді не карта деректерін сұрау", "en": "a request for an SMS code, password or card details"},
+    "money_or_transfer": {"ru": "просьба перевести деньги или заплатить", "kk": "ақша аударуды не төлеуді сұрау", "en": "a request to transfer money or pay"},
+    "secrecy_request": {"ru": "просят никому не говорить", "kk": "ешкімге айтпауды сұрау", "en": "a request to keep it secret"},
+    "threat_or_account_lock": {"ru": "угроза блокировкой или наказанием", "kk": "бұғаттаумен не жазамен қорқыту", "en": "a threat of blocking or punishment"},
+    "authority_impersonation": {"ru": "представляются банком, полицией или госорганом", "kk": "банк, полиция не мемлекеттік орган атынан жазу", "en": "claims to be a bank, police or government"},
+    "prize_or_investment": {"ru": "выигрыш, бонус или «гарантированный доход»", "kk": "ұтыс, сыйлық не «кепілді табыс»", "en": "a prize, bonus or 'guaranteed' return"},
+    "suspicious_link_or_install": {"ru": "подозрительная ссылка", "kk": "күдікті сілтеме", "en": "a suspicious link"},
+    "unusual_contact": {"ru": "новый номер или просьба перезвонить на незнакомый номер", "kk": "жаңа нөмір не бейтаныс нөмірге қоңырау шалу сұрауы", "en": "a new number or request to call an unfamiliar number"},
     "urgent_pressure": {"ru": "давление срочностью", "kk": "асығыстыққа қысым жасау", "en": "urgent pressure"},
-    "money_or_transfer": {"ru": "просьба о деньгах или переводе", "kk": "ақша аударуды сұрау", "en": "money or transfer request"},
-    "secret_or_code_request": {"ru": "запрос секретного кода или пароля", "kk": "құпия кодты немесе құпиясөзді сұрау", "en": "secret code or password request"},
-    "threat_or_account_lock": {"ru": "угроза или сообщение о блокировке аккаунта", "kk": "қорқыту немесе аккаунтты бұғаттау туралы хабарлама", "en": "threat or account-lock claim"},
-    "impersonation_or_secret": {"ru": "возможная имитация знакомого или организации", "kk": "таныс адам не ұйым атынан сөйлеу белгісі", "en": "possible impersonation"},
-    "suspicious_link_or_install": {"ru": "подозрительная ссылка или установка приложения", "kk": "күдікті сілтеме немесе қосымша орнату", "en": "suspicious link or app installation"},
-    "unusual_contact_or_loan_request": {"ru": "необычный контакт или просьба одолжить деньги", "kk": "бейтаныс нөмірден хабарласу немесе қарыз сұрау", "en": "unusual contact or loan request"},
-    "unverified_callback_request": {"ru": "просьба перезвонить по непроверенному номеру", "kk": "тексерілмеген нөмірге қайта қоңырау шалу сұрауы", "en": "request to call back an unverified number"},
+    "remote_access_or_install": {"ru": "просят установить приложение (удалённый доступ)", "kk": "қосымша орнатуды сұрау (қашықтан қол жеткізу)", "en": "a request to install an app (remote access)"},
+    "callback_request": {"ru": "просят срочно перезвонить", "kk": "тез хабарласуды сұрау", "en": "a request to call back"},
+    "relative_in_trouble": {"ru": "история о родственнике в беде", "kk": "туысы қиындыққа түсті деген әңгіме", "en": "a 'relative in trouble' story"},
 }
 _ADVICE = {
     "ru": {

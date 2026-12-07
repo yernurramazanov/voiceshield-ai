@@ -1,0 +1,75 @@
+{
+  "mode": "baseline",
+  "dataset": "data\\messages_test.jsonl",
+  "examples": 300,
+  "accuracy": 0.647,
+  "macro_precision": 0.691,
+  "macro_recall": 0.654,
+  "macro_f1": 0.622,
+  "false_alarm_rate": 0.029,
+  "scam_warning_rate": 0.808,
+  "scam_exact_recall": 0.392,
+  "per_class": {
+    "Safe": {
+      "precision": 0.658,
+      "recall": 0.971,
+      "f1": 0.785,
+      "support": 105
+    },
+    "Suspicious": {
+      "precision": 0.474,
+      "recall": 0.6,
+      "f1": 0.529,
+      "support": 75
+    },
+    "Scam": {
+      "precision": 0.94,
+      "recall": 0.392,
+      "f1": 0.553,
+      "support": 120
+    }
+  },
+  "confusion": {
+    "Safe": {
+      "Safe": 102,
+      "Scam": 3
+    },
+    "Suspicious": {
+      "Suspicious": 45,
+      "Safe": 30
+    },
+    "Scam": {
+      "Scam": 47,
+      "Safe": 23,
+      "Suspicious": 50
+    }
+  },
+  "by_language": {
+    "en": {
+      "examples": 60,
+      "accuracy": 0.6,
+      "macro_f1": 0.559,
+      "false_alarm_rate": 0.0,
+      "scam_warning_rate": 0.75
+    },
+    "kk": {
+      "examples": 120,
+      "accuracy": 0.65,
+      "macro_f1": 0.627,
+      "false_alarm_rate": 0.048,
+      "scam_warning_rate": 0.833
+    },
+    "ru": {
+      "examples": 120,
+      "accuracy": 0.667,
+      "macro_f1": 0.645,
+      "false_alarm_rate": 0.024,
+      "scam_warning_rate": 0.812
+    }
+  },
+  "latency_per_message": {
+    "median_ms": 2.6,
+    "p95_ms": 3.8,
+    "max_ms": 37.6
+  }
+}

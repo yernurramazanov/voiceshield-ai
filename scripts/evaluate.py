@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
+import statistics
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -39,9 +41,51 @@ def score(rows: list[tuple[str, str]]) -> dict[str, object]:
         "macro_precision": round(sum(precisions) / len(LABELS), 3),
         "macro_recall": round(sum(recalls) / len(LABELS), 3),
         "macro_f1": round(sum(f1s) / len(LABELS), 3),
+        **safety_rates(rows),
         "per_class": per_class,
         "confusion": {actual: dict(Counter(pred for expected, pred in rows if expected == actual)) for actual in LABELS},
     }
+
+
+def _rate(hits: int, total: int) -> float | None:
+    return round(hits / total, 3) if total else None
+
+
+def safety_rates(rows: list[tuple[str, str]]) -> dict[str, float | None]:
+    """User-facing rates: how often Safe messages raise any warning, and how often scams are caught."""
+    safe = [p for e, p in rows if e == "Safe"]
+    scam = [p for e, p in rows if e == "Scam"]
+    return {
+        "false_alarm_rate": _rate(sum(p != "Safe" for p in safe), len(safe)),
+        "scam_warning_rate": _rate(sum(p != "Safe" for p in scam), len(scam)),
+        "scam_exact_recall": _rate(sum(p == "Scam" for p in scam), len(scam)),
+    }
+
+
+def by_language(rows: list[tuple[str, str, str]]) -> dict[str, dict[str, object]]:
+    groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for language, expected, predicted in rows:
+        groups[language].append((expected, predicted))
+    result = {}
+    for language, items in sorted(groups.items()):
+        metrics = score(items)
+        result[language] = {k: metrics[k] for k in ("examples", "accuracy", "macro_f1", "false_alarm_rate", "scam_warning_rate")}
+    return result
+
+
+def latency(seconds: list[float]) -> dict[str, float]:
+    if not seconds:
+        return {}
+    ordered = sorted(seconds)
+    p95 = ordered[min(len(ordered) - 1, round(0.95 * (len(ordered) - 1)))]
+    return {"median_ms": round(statistics.median(ordered) * 1000, 1), "p95_ms": round(p95 * 1000, 1), "max_ms": round(ordered[-1] * 1000, 1)}
+
+
+def report_for(rows: list[tuple[str, str, str]], seconds: list[float]) -> dict[str, object]:
+    metrics = score([(e, p) for _, e, p in rows])
+    metrics["by_language"] = by_language(rows)
+    metrics["latency_per_message"] = latency(seconds)
+    return metrics
 
 
 def main() -> int:
@@ -54,19 +98,26 @@ def main() -> int:
     examples = [json.loads(line) for line in args.data.read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.limit:
         examples = examples[: args.limit]
-    baseline_results: list[tuple[str, str]] = []
-    ai_results: list[tuple[str, str]] = []
+    baseline_results: list[tuple[str, str, str]] = []
+    ai_results: list[tuple[str, str, str]] = []
+    baseline_seconds: list[float] = []
+    ai_seconds: list[float] = []
     ai_models: set[str] = set()
     for index, example in enumerate(examples, start=1):
         expected = example.get("label")
         text = example.get("text")
+        language = example.get("language") or "unknown"
         if expected not in LABELS or not isinstance(text, str) or not text.strip():
             raise ValueError(f"Invalid example at row {index}: expected a known label and non-empty text")
+        started = time.perf_counter()
         baseline = analyze(text)
-        baseline_results.append((expected, baseline.label))
+        baseline_seconds.append(time.perf_counter() - started)
+        baseline_results.append((language, expected, baseline.label))
         if args.mode in ("ai", "compare"):
+            started = time.perf_counter()
             ai_result = analyze(text, use_ai=True)
-            ai_results.append((expected, ai_result.label))
+            ai_seconds.append(time.perf_counter() - started)
+            ai_results.append((language, expected, ai_result.label))
             if ai_result.model:
                 ai_models.add(ai_result.model)
         print(f"[{index}/{len(examples)}] complete", file=sys.stderr)
@@ -75,13 +126,13 @@ def main() -> int:
         "dataset": str(args.data.relative_to(ROOT)) if args.data.is_relative_to(ROOT) else str(args.data),
     }
     if args.mode == "baseline":
-        report.update(score(baseline_results))
+        report.update(report_for(baseline_results, baseline_seconds))
     elif args.mode == "ai":
-        report.update(score(ai_results))
+        report.update(report_for(ai_results, ai_seconds))
         report["ai_models"] = sorted(ai_models)
     else:
-        baseline_metrics = score(baseline_results)
-        ai_metrics = score(ai_results)
+        baseline_metrics = report_for(baseline_results, baseline_seconds)
+        ai_metrics = report_for(ai_results, ai_seconds)
         report["baseline"] = baseline_metrics
         report["ai"] = ai_metrics
         report["ai_models"] = sorted(ai_models)
