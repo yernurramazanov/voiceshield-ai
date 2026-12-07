@@ -28,6 +28,15 @@ class AudioDecoderTests(unittest.TestCase):
         self.assertEqual(len(decoded), 16_000)
         self.assertAlmostEqual(decoded[0], 0.25)
 
+    def test_reads_ffmpeg_pipe_wav_with_placeholder_length(self):
+        # FFmpeg streaming WAV to stdout leaves 0x7FFFFFFF in the frame-count header field.
+        samples = array("h", [100, -200, 300] * 1000)
+        wav_bytes = bytearray(make_wav(samples))
+        data_size_offset = wav_bytes.index(b"data") + 4
+        wav_bytes[data_size_offset:data_size_offset + 4] = (0xFFFFFFFF - 1).to_bytes(4, "little")
+        decoded = _decode_wav_pcm16(bytes(wav_bytes))
+        self.assertEqual(len(decoded), len(samples))
+
     def test_rejects_non_mono_input(self):
         buffer = io.BytesIO()
         with wave.open(buffer, "wb") as wav:
