@@ -37,5 +37,43 @@ class BaselineTests(unittest.TestCase):
         self.assertIn("не сообщайте коды", result.next_step)
 
 
+
+class VoiceCombinationTests(unittest.TestCase):
+    def setUp(self):
+        from voiceshield.risk import Analysis
+        self.Analysis = Analysis
+
+    def test_synthetic_voice_with_scam_signals_becomes_scam(self):
+        from voiceshield.risk import combine_with_voice
+        base = self.Analysis("Suspicious", 0.6, ("money",), "Pause.", "rules")
+        out = combine_with_voice(base, {"label": "possible_synthetic", "score": 0.9}, "Мама, переведи деньги")
+        self.assertEqual(out.label, "Scam")
+        self.assertIn("синтезированный", out.reasons[0])
+        self.assertEqual(out.source, "rules+voice")
+
+    def test_synthetic_voice_with_harmless_text_is_suspicious(self):
+        from voiceshield.risk import combine_with_voice
+        base = self.Analysis("Safe", 0.58, ("nothing",), "Verify.", "rules")
+        out = combine_with_voice(base, {"label": "possible_synthetic", "score": 0.8}, "See you at dinner")
+        self.assertEqual(out.label, "Suspicious")
+
+    def test_empty_text_is_not_escalated_to_scam(self):
+        from voiceshield.risk import combine_with_voice
+        base = self.Analysis("Suspicious", 0.0, ("no text",), "Pause.", "rules")
+        out = combine_with_voice(base, {"label": "possible_synthetic", "score": 0.9}, "   ")
+        self.assertEqual(out.label, "Suspicious")
+
+    def test_non_numeric_scores_are_ignored(self):
+        from voiceshield.risk import combine_with_voice
+        base = self.Analysis("Safe", 0.6, ("x",), "Ok.", "rules")
+        for score in (float("nan"), True, "0.9"):
+            self.assertIs(combine_with_voice(base, {"label": "possible_synthetic", "score": score}, "hi"), base)
+
+    def test_human_like_or_missing_voice_never_changes_the_verdict(self):
+        from voiceshield.risk import combine_with_voice
+        base = self.Analysis("Scam", 0.9, ("code",), "Block.", "rules")
+        for signal in (None, {"label": "more_likely_bona_fide", "score": 0.1}, {"label": "unavailable", "score": None}):
+            self.assertIs(combine_with_voice(base, signal, "code"), base)
+
 if __name__ == "__main__":
     unittest.main()

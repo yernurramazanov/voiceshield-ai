@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 from .ai import OpenAICompatibleClient
 from .config import load_local_env
-from .risk import Analysis
+from .risk import Analysis, combine_with_voice
 from .transcription import Transcriber, create_transcriber
 
 
@@ -27,16 +27,29 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
     if voice_signal is not None:
         label = voice_signal.get("label")
         score = voice_signal.get("score")
+        name = "Voice model" if voice_signal.get("model") == "team-wavlm-logreg" else "Experimental audio model"
         if label == "possible_synthetic" and isinstance(score, (float, int)):
-            lines.extend(("", f"Experimental audio model: synthetic-like signal (score {score:.0%}). This does not verify identity."))
+            lines.extend(("", f"{name}: synthetic-like signal (score {score:.0%}). This does not verify identity."))
         elif label == "more_likely_bona_fide" and isinstance(score, (float, int)):
-            lines.extend(("", f"Experimental audio model: more human-like signal (score {score:.0%} synthetic). This does not verify identity."))
+            lines.extend(("", f"{name}: more human-like signal (score {score:.0%} synthetic). This does not verify identity."))
         elif label == "uncertain":
-            lines.extend(("", "Experimental audio model: uncertain (no clear speech signal)."))
+            lines.extend(("", f"{name}: uncertain (no clear speech signal)."))
         else:
-            lines.extend(("", "Experimental audio model: unavailable; transcript content was checked only."))
+            lines.extend(("", "Voice check: unavailable; transcript content was checked only."))
     lines.extend(("", result.next_step, "", "This is an estimate, not proof of who sent the message."))
     return "\n".join(lines)
+
+
+def create_voice_detector():
+    """VOICE_DETECTOR=team (default, our trained model) or lcnn (third-party research baseline)."""
+    choice = os.getenv("VOICE_DETECTOR", "team").strip().casefold() or "team"
+    if choice == "team":
+        from .voice_model import TeamVoiceDetector
+        return TeamVoiceDetector()
+    if choice == "lcnn":
+        from .voice_detector import VoiceAuthenticityDetector
+        return VoiceAuthenticityDetector()
+    raise RuntimeError("VOICE_DETECTOR must be 'team' or 'lcnn'")
 
 
 class TelegramBot:
@@ -117,8 +130,7 @@ class TelegramBot:
             if self.voice_detection_enabled:
                 try:
                     if self.voice_detector is None:
-                        from .voice_detector import VoiceAuthenticityDetector
-                        self.voice_detector = VoiceAuthenticityDetector()
+                        self.voice_detector = create_voice_detector()
                     voice_signal = self.voice_detector.analyze_telegram_audio(audio)
                 except Exception:
                     voice_signal = {"label": "unavailable", "score": None}
@@ -126,7 +138,7 @@ class TelegramBot:
                 transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
             finally:
                 del audio  # release the voice bytes before the slower LLM call
-            result = self.ai.analyze(transcript[:6000])
+            result = combine_with_voice(self.ai.analyze(transcript[:6000]), voice_signal, transcript)
             self._reply(chat_id, format_result(result, transcript, voice_signal))
             return
         self._reply(chat_id, "Please send plain text or a Telegram voice/audio message.")

@@ -68,6 +68,7 @@ class TelegramPrivacyTests(unittest.TestCase):
         self.assertEqual(detector.audio, b"in-memory-audio")
         self.assertEqual(bot.ai.transcription, (b"in-memory-audio", "voice.ogg", "audio/ogg"))
         self.assertIn("synthetic-like signal", reply)
+        self.assertTrue(reply.startswith("VoiceShield: Scam"))  # synthetic voice + Suspicious content
         self.assertIn("does not verify identity", reply)
 
     def test_voice_detector_failure_does_not_block_transcript_analysis(self):

@@ -26,10 +26,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from evaluate_audio import binary_metrics, discrete_eer  # noqa: E402
 from voiceshield.audio import MAX_SECONDS, decode_to_float32  # noqa: E402
-from voiceshield.voice_model import DEFAULT_HEAD, ENCODER_NAME, ENCODER_REVISION, TeamVoiceDetector, WavLMEncoder  # noqa: E402
+from voiceshield.voice_model import DEFAULT_HEAD, ENCODER_NAME, ENCODER_REVISION, TeamVoiceDetector, WavLMEncoder, window_features  # noqa: E402
 
 MANIFEST = ROOT / "evaluation/audio/manifest.jsonl"
-FEATURES = ROOT / "data/features/wavlm-base-plus-layer-means.npz"
+FEATURES = ROOT / "data/features/wavlm-base-plus-layer-means-v2.npz"
 REPORT = ROOT / "evaluation/audio/team-model-report.json"
 C_GRID = (0.001, 0.01, 0.1, 1.0)
 
@@ -50,8 +50,8 @@ def extract(manifest: Path, features: Path) -> None:
     started = time.perf_counter()
     for number, row in enumerate(todo, start=1):
         audio = (manifest.parent / row["path"]).read_bytes()
-        samples = decode_to_float32(audio, MAX_SECONDS)  # clips were already conditioned by the builder
-        cached[row["sample_id"]] = encoder.layer_means(samples).astype(np.float16)
+        # Same decode + conditioning path the bot uses for each 8-second window.
+        cached[row["sample_id"]] = window_features(encoder, decode_to_float32(audio, MAX_SECONDS)).astype(np.float32)
         if number % 100 == 0 or number == len(todo):
             rate = (time.perf_counter() - started) / number
             print(f"  {number}/{len(todo)}  {rate:.2f} s/clip", flush=True)
@@ -136,11 +136,12 @@ def train(manifest: Path, features: Path, head_path: Path, report_path: Path) ->
     head_path.parent.mkdir(parents=True, exist_ok=True)
     head_path.write_text(json.dumps(head) + "\n", encoding="utf-8")
 
-    # Score dev/test through the runtime class so the reported numbers are what the bot computes.
+    # Score dev/test with the runtime head arithmetic. Features came from the bot's own
+    # decode + conditioning path (window_features); clips are <= 8 s, so one window each.
     detector = TeamVoiceDetector(head_path, encoder=object())
     results = {}
     for name, x, y, split_rows in (("dev", x_dev, y_dev, split["dev"]), ("test", x_test, y_test, split["test"])):
-        scores = [detector.probability(features) for features in x]
+        scores = [round(detector.probability(features), 4) for features in x]  # rounded like the bot
         predicted = ["synthetic" if s >= threshold else "real" for s in scores]
         results[name] = {
             "clips": len(y), "label_counts": {"real": int((y == 0).sum()), "synthetic": int((y == 1).sum())},

@@ -22,6 +22,12 @@ ENCODER_REVISION = "4c66d4806a428f2e922ccfa1a962776e232d487b"
 DEFAULT_HEAD = Path(__file__).resolve().parent / "models" / "voice_head.json"
 MAX_INPUT_SECONDS = 60
 MIN_RMS = 0.003  # quieter input is treated as "no clear speech"
+MIN_WINDOW_SECONDS = 0.5
+
+
+def window_features(encoder, samples):
+    """Features for one window of at most 8 s, prepared exactly as in training and in the bot."""
+    return encoder.layer_means(condition_audio(samples[: int(MAX_SECONDS * SAMPLE_RATE)], SAMPLE_RATE))
 
 
 def default_cache_dir() -> Path:
@@ -81,24 +87,24 @@ class TeamVoiceDetector:
         import numpy as np
 
         samples = np.asarray(samples, dtype=np.float32)[: MAX_INPUT_SECONDS * SAMPLE_RATE]
-        if len(samples) == 0 or float(np.sqrt(np.mean(samples**2))) < MIN_RMS:
+        if len(samples) < MIN_WINDOW_SECONDS * SAMPLE_RATE or float(np.sqrt(np.mean(samples**2))) < MIN_RMS:
             return {"label": "uncertain", "score": None, "windows": 0}
-        # Score consecutive 8-second windows the same way training clips were prepared, then average.
+        # Score consecutive 8-second windows exactly like training clips, then take a
+        # duration-weighted mean. A tail shorter than 2 s is skipped once a window exists.
         window = int(MAX_SECONDS * SAMPLE_RATE)
-        starts = range(0, max(1, len(samples) - window // 4), window)
-        scores = []
-        for start in starts:
+        scores: list[tuple[float, int]] = []
+        for start in range(0, len(samples), window):
             chunk = samples[start:start + window]
-            if len(chunk) < SAMPLE_RATE and scores:
-                break  # a short tail adds noise once a full window was scored
-            if float(np.sqrt(np.mean(chunk**2))) < MIN_RMS:
+            if scores and len(chunk) < 2 * SAMPLE_RATE:
+                break
+            if len(chunk) < MIN_WINDOW_SECONDS * SAMPLE_RATE or float(np.sqrt(np.mean(chunk**2))) < MIN_RMS:
                 continue
-            scores.append(self.probability(self.encoder.layer_means(condition_audio(chunk, SAMPLE_RATE))))
+            scores.append((self.probability(window_features(self.encoder, chunk)), len(chunk)))
         if not scores:
             return {"label": "uncertain", "score": None, "windows": 0}
-        score = sum(scores) / len(scores)
+        score = round(sum(p * n for p, n in scores) / sum(n for _, n in scores), 4)
         label = "possible_synthetic" if score >= self.head["threshold"] else "more_likely_bona_fide"
-        return {"label": label, "score": round(score, 4), "windows": len(scores), "model": "team-wavlm-logreg"}
+        return {"label": label, "score": score, "windows": len(scores), "model": "team-wavlm-logreg"}
 
     def analyze_telegram_audio(self, audio: bytes) -> dict[str, object]:
         if not audio:

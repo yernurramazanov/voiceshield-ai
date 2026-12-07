@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import re
 from typing import Literal
 
@@ -134,3 +135,32 @@ def analyze_baseline(text: str) -> Analysis:
     else:
         reasons = (("В коротком сообщении не найдено типичных признаков мошенничества." if language == "ru" else "Қысқа мәтінде алаяқтықтың жиі кездесетін белгілері табылмады." if language == "kk" else "The baseline found no common scam cues in this short text."),)
     return Analysis(label, round(confidence, 2), reasons, advice)
+
+
+_VOICE_REASON = {
+    "ru": "Голос похож на синтезированный (оценка {score:.0%}). Мошенники подделывают голоса родственников.",
+    "kk": "Дауыс жасанды сияқты (бағасы {score:.0%}). Алаяқтар туыстардың дауысын жасайды.",
+    "en": "The voice sounds synthetic (score {score:.0%}). Scammers clone relatives' voices.",
+}
+
+
+def combine_with_voice(result: Analysis, voice_signal: dict[str, object] | None, text: str = "") -> Analysis:
+    """Raise the verdict when the voice model flags synthetic speech; never lower it.
+
+    A synthetic-sounding voice plus any content warning becomes Scam; a synthetic voice
+    with harmless content becomes Suspicious, because the caller may not be who they claim.
+    A human-like or missing voice signal leaves the content verdict unchanged.
+    """
+    if not voice_signal or voice_signal.get("label") != "possible_synthetic":
+        return result
+    score = voice_signal.get("score")
+    if isinstance(score, bool) or not isinstance(score, (float, int)) or not math.isfinite(score):
+        return result
+    language = _language(text)
+    # Escalate to Scam only when the content itself carried a warning; empty text cannot.
+    content_warned = bool(text.strip()) and result.label in ("Suspicious", "Scam")
+    label: Label = "Scam" if content_warned else ("Scam" if result.label == "Scam" else "Suspicious")
+    reasons = (_VOICE_REASON[language].format(score=float(score)), *result.reasons)[:4]
+    next_step = result.next_step if result.label == label else _ADVICE[language]["scam" if label == "Scam" else "suspicious"]
+    confidence = max(result.confidence, min(0.95, float(score)))
+    return Analysis(label, round(confidence, 2), reasons, next_step, result.source + "+voice", result.model)

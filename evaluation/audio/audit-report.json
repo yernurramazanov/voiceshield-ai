@@ -1,0 +1,52 @@
+{
+  "valid": true,
+  "ready_for_split_claim": true,
+  "row_count": 3180,
+  "split_counts": {
+    "train": 1800,
+    "dev": 480,
+    "test": 900
+  },
+  "label_counts": {
+    "train": {
+      "real": 900,
+      "synthetic": 900
+    },
+    "dev": {
+      "real": 240,
+      "synthetic": 240
+    },
+    "test": {
+      "real": 450,
+      "synthetic": 450
+    }
+  },
+  "group_metadata": {
+    "speaker_group_id": {
+      "rows_with_value": 3180,
+      "applicable_rows": 3180,
+      "complete": true
+    },
+    "source_group_id": {
+      "rows_with_value": 3180,
+      "applicable_rows": 3180,
+      "complete": true
+    },
+    "generator_group_id": {
+      "rows_with_value": 1590,
+      "applicable_rows": 1590,
+      "complete": true
+    }
+  },
+  "group_ids_spanning_splits": {
+    "speaker_group_id": 0,
+    "source_group_id": 0,
+    "generator_group_id": 0
+  },
+  "groups_disjoint_across_splits": {
+    "speaker_group_id": true,
+    "source_group_id": true,
+    "generator_group_id": true
+  },
+  "note": "A true value confirms only manifest-level separation; it does not prove the labels or provenance are correct."
+}

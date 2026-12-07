@@ -53,6 +53,22 @@ class TeamVoiceDetectorTests(unittest.TestCase):
         self.assertEqual(result["label"], "possible_synthetic")
         self.assertEqual(result["model"], "team-wavlm-logreg")
 
+    def test_short_tail_is_skipped_and_tiny_clip_is_uncertain(self):
+        import numpy as np
+
+        detector = self.detector()
+        tone = 0.2 * np.sin(np.arange(int(9.5 * 16_000)) / 5.0).astype(np.float32)
+        self.assertEqual(detector.analyze_samples(tone)["windows"], 1)  # 1.5 s tail dropped
+        self.assertEqual(detector.analyze_samples(tone[:200])["label"], "uncertain")  # 12 ms, no crash
+
+    def test_reported_score_and_label_agree_at_threshold(self):
+        import numpy as np
+
+        detector = self.detector(threshold=0.5)
+        detector.probability = lambda features: 0.49996  # rounds to 0.5
+        result = detector.analyze_samples(0.2 * np.ones(16_000, dtype=np.float32))
+        self.assertEqual((result["score"], result["label"]), (0.5, "possible_synthetic"))
+
     def test_silence_is_uncertain_not_a_verdict(self):
         import numpy as np
 
