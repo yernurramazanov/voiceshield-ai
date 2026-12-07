@@ -31,13 +31,15 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Implement the multilingual rules baseline and structured LLM analysis.
 - [x] Implement Telegram long polling and in-memory voice transcription path.
 - [x] Add an opt-in experimental local voice-model hook with checksum-pinned weights and a clear unavailable fallback.
+- [x] Add a local-only audio evaluation harness that reports aggregate metrics without exposing sample paths or IDs.
+- [x] Add a manifest audit for required provenance fields and speaker/source split leakage.
 - [x] Add a labeled synthetic pilot set, evaluation script, and unit tests.
 - [x] Run the complete test suite in the available Python environment.
 - [x] Run the development-pilot baseline and record its initial metrics and limitations.
 - [x] Run the initial AI evaluation; record provider, returned model IDs, date, metrics, and errors.
 - [ ] Run a controlled AI evaluation on the larger frozen held-out set with a fixed model or a clearly defined routing policy.
 - [ ] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split; otherwise document the revised scope and instructor decision.
-- [ ] Evaluate the current research prototype, then replace it with the team's own model or document an approved scope revision.
+- [ ] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model or document an approved scope revision.
 - [ ] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
 - [ ] Measure end-to-end latency against the proposal's 15-second target.
 - [ ] Complete the student reflection, add remaining agent session logs, README screenshots/demo video, and verify a clean setup.
