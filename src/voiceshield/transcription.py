@@ -8,15 +8,13 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import shutil
-import subprocess
 from typing import Protocol
 
+from .audio import decode_to_float32
 from .config import load_local_env
 
 SUPPORTED_LANGUAGES = ("ru", "kk", "en")
 DEFAULT_LOCAL_MODEL = "small"
-SAMPLE_RATE = 16_000
 MAX_AUDIO_SECONDS = 300
 MIN_FALLBACK_PROBABILITY = 0.1
 
@@ -75,21 +73,7 @@ class LocalWhisperTranscriber:
 
     @staticmethod
     def _decode(audio: bytes):
-        """Decode any FFmpeg-readable clip to 16 kHz mono float32 through pipes (no temp files)."""
-        import numpy as np
-
-        ffmpeg = shutil.which("ffmpeg")
-        if not ffmpeg:
-            raise RuntimeError("Install ffmpeg to transcribe voice messages locally")
-        # Untrusted input: allow only the stdin pipe so playlist-style formats cannot open files or URLs.
-        result = subprocess.run(
-            [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", str(MAX_AUDIO_SECONDS),
-             "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "pipe:1"],
-            input=audio, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False,
-        )
-        if result.returncode != 0 or not result.stdout:
-            raise RuntimeError("ffmpeg could not decode voice audio")
-        return np.frombuffer(result.stdout, dtype=np.float32)
+        return decode_to_float32(audio, MAX_AUDIO_SECONDS)
 
     def transcribe(self, audio: bytes, filename: str = "voice.ogg", content_type: str = "audio/ogg") -> str:
         if not audio:

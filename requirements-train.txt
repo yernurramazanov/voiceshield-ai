@@ -1,0 +1,6 @@
+-r requirements-audio.txt
+# Only needed to rebuild the voice dataset and retrain the model.
+piper-tts
+soundfile
+pyarrow
+scikit-learn

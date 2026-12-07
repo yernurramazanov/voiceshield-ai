@@ -11,3 +11,5 @@ build/
 models/
 evaluation/audio/manifest.jsonl
 evaluation/audio/samples/
+data/raw/
+data/audio/
