@@ -1,5 +1,9 @@
+import contextlib
+import io
+import os
 import sys
 from pathlib import Path
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -80,6 +84,24 @@ class TelegramPrivacyTests(unittest.TestCase):
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "voice": {"file_id": "voice-id"}}})
         self.assertEqual(bot.ai.calls, ["Transcript text"])
         self.assertIn("unavailable; transcript content was checked only", bot.replies[0][1])
+
+
+    def test_handling_messages_writes_no_files_and_logs_no_content(self):
+        bot = self.bot()
+        bot._download_voice = lambda file_id: b"in-memory-audio"
+        output = io.StringIO()
+        previous = os.getcwd()
+        with tempfile.TemporaryDirectory() as workdir:
+            os.chdir(workdir)
+            try:
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "secret code 1234"}})
+                    bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "voice": {"file_id": "voice-id"}}})
+            finally:
+                os.chdir(previous)
+            self.assertEqual(os.listdir(workdir), [])
+        self.assertEqual(output.getvalue(), "")
+        self.assertEqual(len(bot.replies), 2)
 
 
 if __name__ == "__main__":

@@ -12,16 +12,16 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 4. Keep the voice-clone detector separate until the team selects a permitted model/dataset and documents how its labels were obtained. Do not clone an identifiable real person's voice.
 5. Measure the baseline and model on the same held-out, synthetic multilingual pilot set; expand to at least the proposal's planned ~300 labeled messages before final claims.
 
-## Proposal trace and current state (2026-12-07)
+## Proposal trace and current state (2026-12-08)
 
 | Proposal item | Current state | Next evidence needed |
 | --- | --- | --- |
-| Telegram text and voice intake | Implemented; private chats only | Run once with a real bot token and record a short demo |
-| LLM scam-content check | Implemented; initial 42-item comparison run recorded | Run a controlled comparison on the larger frozen held-out set |
-| Voice authenticity model | Optional third-party research LCNN is wired into Telegram; no team model or real-audio evaluation yet | Install optional dependencies, test with permitted audio data, then train/fine-tune and evaluate the team's model or confirm a scope change |
-| About 300 labeled RU/KK/EN messages | Current set is a small synthetic development pilot | Build and independently review a larger held-out set; document labeling and split procedure |
-| About 15-second response target | Not measured | Measure text and voice paths separately, with provider/model and sample count |
-| Google Safe Browsing and family mode | Stretch goals; not started | Keep out of MVP until core evaluation and voice scope are resolved |
+| Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Run once with a real bot token and record a short demo |
+| LLM scam-content check | Implemented; 42-item pilot comparison recorded | AI run on the 300-message held-out set (needs API quota) |
+| Voice authenticity model | Team WavLM + logistic-regression head is the default; test EER 0.047 vs borrowed LCNN 0.158 | Optional: test against modern commercial voice clones |
+| About 300 labeled RU/KK/EN messages | 300-message frozen held-out set; rules baseline accuracy 0.647, macro F1 0.622 | Human check of the Gemini-written labels, especially Kazakh |
+| About 15-second response target | Voice path median 11.2 s, 90% within 15 s (no LLM call, no Telegram transfer) | Measure once with the LLM and real Telegram transfer |
+| Google Safe Browsing and family mode | Stretch goals; not started | Optional |
 
 The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to Arnur, and voice model/transcription/evaluation to Yernur. Those are proposed responsibilities, not evidence that each part or any member's contribution is complete; members must confirm their actual work and commits.
 
@@ -47,11 +47,11 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 
 ## Freeze acceptance checklist
 
-- [ ] Fresh setup instructions work from a clean machine.
+- [x] Fresh setup instructions work from a fresh clone (2026-12-08: new venv; core tests, baseline evaluation and CLI with the standard library only; audio tests after `requirements-audio.txt` with CPU torch. Same Windows machine with FFmpeg already installed, not a separate clean machine).
 - [ ] Telegram text and voice flow returns verdict, evidence, and action advice.
 - [x] Optional voice-authenticity signal is evaluated on a documented held-out audio set; don't present the research prototype as team-trained.
-- [ ] Audio bytes are not persisted by the bot.
+- [x] Audio bytes are not persisted by the bot (in-memory download, FFmpeg pipes; `test_handling_messages_writes_no_files_and_logs_no_content`).
 - [ ] AI evaluation compares the model with the rules baseline on a fixed held-out set.
-- [ ] No keys, tokens, private user messages, or real-person cloned voices are committed.
+- [x] No keys, tokens, private user messages, or real-person cloned voices are committed (2026-12-08: no `.env` and no API-key/bot-token patterns in any commit; no audio files ever tracked; synthetic clips use off-the-shelf TTS voices (Piper, MMS-TTS, Windows SAPI) and ASVspoof attacks; no real person was cloned, see `evaluation/audio/DATASET.md`).
 - [ ] All required course files, honest agent logs, reflection, and member commits are present.
-- [ ] A reviewer can run tests and evaluation using documented commands.
+- [x] A reviewer can run tests and evaluation using documented commands (fresh clone reproduced the held-out baseline 0.647 / 0.622; the audio evaluation needs the local dataset, which is not committed).
