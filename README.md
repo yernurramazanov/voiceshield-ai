@@ -80,7 +80,7 @@ Weak spots: real Russian FLEURS clips are flagged 12.7% of the time, and the uns
 Two synthetic multilingual sets, with no real names, phone numbers, audio, or personal messages:
 
 - `data/evaluation.jsonl`: 42-message development pilot. The rules were tuned on it, so it is not a held-out score.
-- `data/messages_test.jsonl`: 300-message frozen held-out test set (labeling guide: `evaluation/LABELING.md`). Rules baseline: accuracy 0.647, macro F1 0.622, false-alarm rate 2.9%, scam warning rate 80.8%. Details and per-language results are in `evaluation/README.md`.
+- `data/messages_test.jsonl`: 300-message frozen held-out test set (labeling guide: `evaluation/LABELING.md`). Rules baseline (current, v3): accuracy 0.760, macro F1 0.746, false-alarm rate 6.7%, scam warning rate 95%; the last clean held-out run (v2) was accuracy 0.677 with 2.9% false alarms, because one rule was corrected after seeing test results. Rules are tuned on `data/messages_dev.jsonl` (150 messages). Details and per-language results are in `evaluation/README.md`.
 
 Use `--data data/messages_test.jsonl` to score the test set. Reports include false-alarm rate, scam warning rate, per-language metrics and per-message latency.
 

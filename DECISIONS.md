@@ -90,3 +90,10 @@
 - Trade-off: an unsure model can no longer flag a scam the rules miss. This rule was made before the 300-message AI run, so that run measures it (false-alarm rate vs scam warning rate).
 - Videos and round video notes are now checked through their sound track, like voice messages (voice model + transcript). Telegram MP4s often keep their index at the end, which an FFmpeg pipe cannot seek to, so when the pipe fails the audio is decoded in memory with PyAV (already installed with faster-whisper), MP4 demuxer only. Still no temporary files. Faces/video deepfakes are not analysed.
 - The voice authenticity check is now on by default (`VOICE_DETECTOR_ENABLED` defaults to on; `0` turns it off). It had been off since the borrowed LCNN was the only, experimental detector, so the live demo checked voice content but not whether the voice was synthetic.
+
+## 2026-12-08 — Rules revised on a separate dev set (Yernur)
+
+- Added `data/messages_dev.jsonl` (150 messages, Gemini from `LABELING.md` only, committed before use) so the rules can be tuned without touching the test set.
+- New general cues: card number shared for a transfer; card-data requests (CVV, expiry, card PIN, banking password); fees to receive a payout; "can't talk / don't call"; unsolicited job/loan/cash-on-delivery offers; writing from another or temporary number; a push to open a link.
+- Test, clean run (v2): exact Scam recall 0.392 → 0.617, scam warning rate 0.808 → 0.900, false alarms unchanged at 2.9%, accuracy 0.677.
+- After that run we saw that weakening a bare link (a dev-driven change) contradicted `LABELING.md` and hid 23 link-only Suspicious test messages; it was restored to the guide's rule. v3: accuracy 0.760, scam warning rate 0.950, exact Scam recall 0.667, false alarms 6.7%. v3 is reported as test-informed, not as a clean held-out score.

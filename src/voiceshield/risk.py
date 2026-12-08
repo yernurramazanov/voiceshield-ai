@@ -20,34 +20,37 @@ class Analysis:
     model: str | None = None
 
 
-_REQUEST_RU = r"(?:скаж|назов|сообщ|продикту|отправ|пришл|скин|перешл|введ|дай|напиш|подтверд|укаж)\w*"
-_REQUEST_KK = r"(?:айт|жібер|жаз|бер|енгіз|сал)\w*"
-_REQUEST_EN = r"(?:send|tell|share|give|read|forward|text|enter|type|confirm)"
-_SECRET_RU = r"(?:код\w*|парол\w*|пин-?код\w*|cvv|cvc)"
-_SECRET_KK = r"(?:код\w*|құпиясөз\w*|пин-?код\w*|cvv)"
-_SECRET_EN = r"(?:code|password|pin|otp|cvv|cvc)"
+_REQUEST_RU = r"(?:скаж|назов|сообщ|продикту|отправ|пришл|скин|перешл|введ|ввест|дай|напиш|подтверд|укаж|заполн)\w*"
+_REQUEST_KK = r"(?:айт|жібер|жаз(?!ыл)|бер|енгіз|сал|толтыр|раста)\w*"
+_REQUEST_EN = r"(?:send|tell|share|give|read|forward|text|enter|type|confirm|verify|reply with)"
+_SECRET_RU = r"(?:код\w*|парол\w*|пин-?код\w*|cvv|cvc|три цифр\w*|срок действия)"
+_SECRET_KK = r"(?:код\w*|құпиясөз\w*|пин-?код\w*|cvv|үш сан\w*|карта деректер\w*)"
+_SECRET_EN = r"(?:code|password|pin|otp|cvv|cvc|card details)"
 
 # Weights: Scam at >= 5, Suspicious at >= 2. A single weak word never decides alone; a
 # request for a secret code or for a money transfer is strong evidence by itself.
 _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (
     ("secret_or_code_request", 5, (
-        _REQUEST_RU + r".{0,30}" + _SECRET_RU, _SECRET_RU + r".{0,25}(?:смс|sms|сообщени|подтвержд)",
+        _REQUEST_RU + r".{0,45}" + _SECRET_RU, r"\bномер\w* карты.{0,25}(?:срок|cvv|три цифр|парол)", r"\b(?:подтверд|верифицир)\w* (?:вашу |свою )?карт", _SECRET_RU + r".{0,25}(?:смс|sms|сообщени|подтвержд)",
         r"\bсмс-?код\w*\b", r"\bcvv\b", r"\bcvc\b",
-        _SECRET_KK + r".{0,25}" + _REQUEST_KK, r"\b(?:смс|sms)\w*.{0,15}код\w*", r"\bрастау код\w*\b", r"\bбір реттік код\w*\b",
-        _REQUEST_EN + r"\b.{0,30}\b" + _SECRET_EN + r"\b", r"\bcode (?:from|in) (?:the |this |your )?(?:sms|text)\b",
+        _SECRET_KK + r".{0,30}" + _REQUEST_KK, r"\bкартаңызды растаңыз\b", r"\b(?:смс|sms)\w*.{0,15}код\w*", r"\bрастау код\w*\b", r"\bбір реттік код\w*\b",
+        _REQUEST_EN + r"\b.{0,30}\b" + _SECRET_EN + r"\b", r"\bcode (?:from|in) (?:the |this |your )?(?:sms|text)\b", r"\b(?:sms|text) code\b", r"\b\d-digit code\b", r"\bverify (?:your )?card\b",
         r"\b(?:verification|one[- ]time|security|confirmation) code\b", r"\botp\b",
     )),
     ("money_or_transfer", 3, (
         r"\bпереве(?:д|ст|ди)\w*\b", r"\bперевод\w* на (?:карт|сч[её]т)", r"\bскин\w*.{0,20}(?:деньг|денег|тенге|тг|на карт)",
         r"\bотправ\w*.{0,15}(?:деньг|денег)", r"\bоплат\w*.{0,20}(?:комисси|доставк|сбор|налог|штраф)", r"\bна (?:эту|мою|новую|этот|мой) (?:карт|сч[её]т|номер)",
-        r"\bпредоплат\w*", r"\bзайм[иу]\b", r"\bодолж\w*", r"\bоплат(?:ите|и)\b",
-        r"\bақша.{0,20}(?:жібер|аудар|сал)\w*", r"\bаудар(?:ып|ыңыз|ың|)\b", r"\bкартаға\b.{0,20}(?:сал|аудар|жібер)\w*", r"\bтөле(?:ңіз|п жібер)\w*", r"\bтөлем жаса\w*", r"\bқарыз\w*.{0,15}(?:бер|жібер)\w*",
-        r"\b(?:transfer|send|wire)\b.{0,20}\b(?:money|funds|\$|usd|tenge|kzt)", r"\bpay\b.{0,20}\b(?:fee|deposit|tax|fine|commission)\b", r"\b(?:to|on) (?:this|my|the new) (?:card|account)\b", r"\blend me\b", r"\bborrow\b",
+        r"\bпредоплат\w*", r"\b(?:задат|залог)\w*", r"\bзайм[иу]\b", r"\bодолж\w*", r"\bоплат(?:ите|и|ив)\b", r"\bзакин\w*", r"\bоплат\w*.{0,30}(?:страхов|пошлин)", r"\bштраф\w*.{0,40}оплат\w*",
+        r"\bақша.{0,20}(?:жібер|аудар|сал)\w*", r"\bаудар(?:ып|ыңыз|ың|)\b", r"\bкартаға\b.{0,20}(?:сал|аудар|жібер)\w*", r"\bтөле(?:ңіз|п жібер)\w*", r"\bтөлем жаса\w*", r"\b\d[\d\s]*\s*(?:теңге|тг|мың)\w*.{0,30}(?:сал|аудар|жібер|лақтыр)\w*", r"\bайыппұл\w*.{0,40}төле\w*", r"\bкартамен төле\w*", r"\bқарыз\w*.{0,15}(?:бер|жібер)\w*",
+        r"\b(?:transfer|send|wire)\b.{0,20}\b(?:money|funds|\$|usd|tenge|kzt)", r"\b(?:pay|cover)\b.{0,25}\b(?:fee|deposit|tax|fine|commission)\b", r"\b(?:to|on) (?:this|my|the new) (?:card|account)\b", r"\blend me\b", r"\bborrow\b",
+    )),
+    ("card_number_shared", 2, (
+        r"\b\d{4}[\s-]?(?:\*{4}|\d{4})[\s-]?(?:\*{4}|\d{4})[\s-]?\d{4}\b",
     )),
     ("secrecy_request", 2, (
-        r"\bникому не (?:говор|рассказ)\w*", r"\bне говори\w* (?:маме|папе|никому|родител)", r"\bэто (?:секрет|между нами)",
-        r"\bешкімге айтпа\w*", r"\b(?:анаңа|әкеңе) айтпа\w*",
-        r"\bdon'?t tell (?:anyone|mom|dad|your parents)\b", r"\bkeep (?:it|this) (?:a )?secret\b", r"\bbetween us\b",
+        r"\bникому не (?:говор|рассказ|сообщ)\w*", r"\b(?:говорить|разговаривать) не могу\b", r"\bне могу (?:говорить|разговаривать)\b", r"\bне говори\w* (?:маме|папе|никому|родител)", r"\bэто (?:секрет|между нами)",
+        r"\bешкімге айтпа\w*", r"\b(?:анаңа|әкеңе|әкеме|анама) айтпа\w*", r"\bсөйлесе алмаймын\b", r"\bсоқпа\w*",
+        r"\bdon'?t tell (?:anyone|mom|dad|your parents)\b", r"\btell nobody\b", r"\bcan'?t (?:talk|take calls)\b", r"\bdon'?t call\b", r"\bkeep (?:it|this) (?:a )?secret\b", r"\bbetween us\b",
     )),
     ("threat_or_account_lock", 2, (
         r"\b(?:карт|сч[её]т|аккаунт)\w*.{0,25}(?:заблокир|закро|арестова)\w*", r"\bбұғатта\w*", r"\b(?:уголовн|суд|штраф)\w*.{0,30}(?:если|иначе)",
@@ -59,13 +62,19 @@ _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (
         r"\bsecurity (?:team|department|service)\b", r"\bbank (?:agent|officer|employee)\b", r"\bsafe account\b",
     )),
     ("prize_or_investment", 2, (
-        r"\bвыигр\w*", r"\bприз\w*\b", r"\bгарантированн\w* (?:доход|прибыл)", r"\bинвестиц\w*", r"\bкрипт\w*",
-        r"\bұтыс\w*", r"\bұтып ал\w*", r"\bсыйлық\w*", r"\bжүлде\w*", r"\bкепілді табыс\b",
-        r"\byou(?:'ve| have)? won\b", r"\bprize\b", r"\bguaranteed (?:return|profit|income)\b", r"\bcrypto\w*\b",
+        r"\bвыигр\w*", r"\bприз\w*\b", r"\bкэшб[эе]к\w*", r"\bпобедител\w*", r"\bпринес\w* .{0,20}прибыл\w*", r"\bх2\b", r"\bв два раза\b", r"\bгарантированн\w* (?:доход|прибыл)", r"\bинвестиц\w*", r"\bкрипт\w*",
+        r"\bұтыс\w*", r"\bұтып ал\w*", r"\bсыйлық\w*", r"\bжүлде\w*", r"\bкепілді табыс\b", r"\bкэшбэк\w*", r"\bекі есе\w*", r"\bжәрдемақы\w*",
+        r"\byou(?:'ve| have)? won\b", r"\braffle\b", r"\b(?:gift|prize) (?:bundle|card|draw)\b", r"\bdraw\b", r"\bprize\b", r"\bguaranteed (?:return|profit|income)\b", r"\bcrypto\w*\b",
     )),
+    # LABELING.md: "a link without a credential request" is Suspicious on its own.
     ("suspicious_link_or_install", 2, (
-        r"https?://", r"\b[\w-]+\.(?:example|top|xyz|online|site|click|info|link)\b", r"\bперейд\w* по ссылке\b", r"\bпо (?:этой |данной )?ссылке\b",
-        r"\bсілтеме\w*.{0,20}(?:өт|бас|кір)\w*", r"\b(?:check|click|open|follow|tap|use) (?:this|the)? ?link\b", r"\blog ?in here\b",
+        r"https?://", r"\b[\w-]+\.(?:example|top|xyz|online|site|click|info|link)\b", r"\bпо (?:этой |данной )?ссылке\b", r"\bсілтеме\w*",
+        r"\blink\b",
+    )),
+    # An instruction to open the link adds to the plain-link weight.
+    ("link_call_to_action", 1, (
+        r"\bперейд\w*", r"\bпровер\w*.{0,30}ссылк\w*", r"\bсілтеме\w*.{0,20}(?:өт|бас|кір)\w*",
+        r"\b(?:check|click|open|follow|tap|use) (?:this|the)? ?link\b", r"\blog ?in here\b",
     )),
     ("remote_access_or_install", 3, (
         r"\bустанов\w* (?:приложени|программ)", r"\bскача\w* (?:приложени|программ)", r"\banydesk\b", r"\bteamviewer\b",
@@ -76,6 +85,14 @@ _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (
         r"\bжаңа нөмір\w*", r"\bнөмірім ауыс\w*", r"\bnew (?:number|phone)\b", r"\bchanged my number\b",
         r"\b(?:потерял|разбил|сломал)\w* телефон", r"\bтелефон\w* (?:сломал|разбил|потерял)\w*", r"\bтелефоным\w* (?:сынып|жоғал)\w*", r"\blost my phone\b", r"\bbroke my phone\b",
         r"\bперезвон\w*.{0,40}номер", r"\bхабарламадағы нөмір\w*", r"\bcall (?:back|me)\b.{0,40}\bnumber\b",
+        r"\bс (?:этого|нового|чужого|рабочего|другого) (?:номера|телефона)", r"\bсимк\w*", r"\bпо номеру \+", r"\bперезвонил\w*.{0,40}\+\d",
+        r"\bбасқа нөмірден\b", r"\bнөмір(?:і)?ден жаз\w*", r"\bтелефонынан жаз\w*", r"\bескі нөмір\w*", r"\bнөміріне (?:қайта )?(?:соқ|хабарлас|қоңырау)\w*",
+        r"\b(?:temp|temporary|this) number\b", r"\btexting from\b", r"\bcall .{0,30}back at\b",
+    )),
+    ("unsolicited_offer", 2, (
+        r"\bподработк\w*", r"\bоплат\w* при получении\b", r"\bналож\w* плат\w*", r"\b(?:кредит|займ)\w* (?:одобрен|предодобрен)\w*", r"\bпредодобрен\w*",
+        r"\bқосымша жұмыс\w*", r"\bқолма-қол төлем\w*", r"\bнесие мақұлдан\w*",
+        r"\b(?:remote|side) (?:gig|job)\b", r"\bcash[- ]on[- ]delivery\b", r"\bpre-?approved\b",
     )),
     ("urgent_pressure", 1, (
         r"\bсрочно\b", r"\bнемедленно\b", r"\bпрямо сейчас\b", r"\bпоследн(?:ий|яя) шанс\b", r"\bв течение (?:часа|\d+ минут)",
@@ -95,12 +112,15 @@ _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (
 _CUE_NAMES = {
     "secret_or_code_request": {"ru": "просят код из SMS, пароль или данные карты", "kk": "SMS-кодты, құпиясөзді не карта деректерін сұрау", "en": "a request for an SMS code, password or card details"},
     "money_or_transfer": {"ru": "просьба перевести деньги или заплатить", "kk": "ақша аударуды не төлеуді сұрау", "en": "a request to transfer money or pay"},
+    "card_number_shared": {"ru": "в сообщении номер карты для перевода", "kk": "хабарламада аударым үшін карта нөмірі бар", "en": "a card number to send money to"},
     "secrecy_request": {"ru": "просят никому не говорить", "kk": "ешкімге айтпауды сұрау", "en": "a request to keep it secret"},
     "threat_or_account_lock": {"ru": "угроза блокировкой или наказанием", "kk": "бұғаттаумен не жазамен қорқыту", "en": "a threat of blocking or punishment"},
     "authority_impersonation": {"ru": "представляются банком, полицией или госорганом", "kk": "банк, полиция не мемлекеттік орган атынан жазу", "en": "claims to be a bank, police or government"},
     "prize_or_investment": {"ru": "выигрыш, бонус или «гарантированный доход»", "kk": "ұтыс, сыйлық не «кепілді табыс»", "en": "a prize, bonus or 'guaranteed' return"},
     "suspicious_link_or_install": {"ru": "подозрительная ссылка", "kk": "күдікті сілтеме", "en": "a suspicious link"},
+    "link_call_to_action": {"ru": "просят перейти по ссылке", "kk": "сілтемеге өтуді сұрау", "en": "a push to open a link"},
     "unusual_contact": {"ru": "новый номер или просьба перезвонить на незнакомый номер", "kk": "жаңа нөмір не бейтаныс нөмірге қоңырау шалу сұрауы", "en": "a new number or request to call an unfamiliar number"},
+    "unsolicited_offer": {"ru": "неожиданное предложение работы, кредита или посылки", "kk": "күтпеген жұмыс, несие не сәлемдеме ұсынысы", "en": "an unexpected job, loan or parcel offer"},
     "urgent_pressure": {"ru": "давление срочностью", "kk": "асығыстыққа қысым жасау", "en": "urgent pressure"},
     "remote_access_or_install": {"ru": "просят установить приложение (удалённый доступ)", "kk": "қосымша орнатуды сұрау (қашықтан қол жеткізу)", "en": "a request to install an app (remote access)"},
     "callback_request": {"ru": "просят срочно перезвонить", "kk": "тез хабарласуды сұрау", "en": "a request to call back"},
