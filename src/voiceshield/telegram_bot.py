@@ -33,7 +33,7 @@ UI = {
         "footer": "Это оценка, а не доказательство того, кто отправил сообщение.",
         "start": "Пришлите подозрительное сообщение или голосовое, и я его проверю. Голос расшифровывается на этом сервере (или у настроенного провайдера) и ботом не сохраняется. Не присылайте чужие личные записи без разрешения.",
         "private_only": "Ради приватности пишите VoiceShield в личном чате.",
-        "unsupported": "Пришлите текст или голосовое/аудиосообщение Telegram.",
+        "unsupported": "Пришлите текст, голосовое, аудио или видео (проверяется его звук).",
         "error": "Не удалось проверить сообщение. Попробуйте позже; вердикт не вынесен.",
     },
     "kk": {
@@ -50,7 +50,7 @@ UI = {
         "footer": "Бұл тек бағалау, хабарламаны кім жібергенінің дәлелі емес.",
         "start": "Күдікті хабарламаны немесе дауыстық хабарды жіберіңіз, мен тексеремін. Дауыс осы серверде (немесе бапталған провайдерде) мәтінге айналады, бот оны сақтамайды. Басқа адамның жеке жазбаларын рұқсатсыз жібермеңіз.",
         "private_only": "Құпиялылық үшін VoiceShield-ке жеке чатта жазыңыз.",
-        "unsupported": "Мәтін немесе Telegram дауыстық/аудио хабарламасын жіберіңіз.",
+        "unsupported": "Мәтін, дауыстық хабар, аудио немесе бейне жіберіңіз (оның дыбысы тексеріледі).",
         "error": "Хабарламаны тексеру мүмкін болмады. Кейінірек қайталап көріңіз; қорытынды шығарылған жоқ.",
     },
     "en": {
@@ -67,7 +67,7 @@ UI = {
         "footer": "This is an estimate, not proof of who sent the message.",
         "start": "Send a suspicious text or voice message and I will check it. Voice is transcribed on this server (or by the configured provider) and is not saved by this bot. Do not send private recordings without permission.",
         "private_only": "For privacy, send messages to VoiceShield in a private chat.",
-        "unsupported": "Please send plain text or a Telegram voice/audio message.",
+        "unsupported": "Please send text, a voice message, audio or a video (its sound is checked).",
         "error": "I could not analyze that message. Please try again later; no verdict was produced.",
     },
 }
@@ -189,7 +189,8 @@ class TelegramBot:
             result = self.ai.analyze(text.strip()[:6000])
             self._reply(chat_id, format_result(result, language=_language(text)))
             return
-        voice = message.get("voice") or message.get("audio")
+        # Videos and round video notes are checked through their sound track, like voice.
+        voice = message.get("voice") or message.get("audio") or message.get("video_note") or message.get("video")
         if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
             audio = self._download_voice(str(voice["file_id"]))
             voice_signal = None

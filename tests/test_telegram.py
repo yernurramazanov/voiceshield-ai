@@ -125,6 +125,17 @@ class TelegramPrivacyTests(unittest.TestCase):
         self.assertIn("Подозрительно", bot.replies[0][1])  # FakeAI always says Suspicious
         self.assertNotIn("Signals", bot.replies[0][1])
 
+    def test_video_note_sound_is_checked_like_voice(self):
+        detector = FakeVoiceDetector()
+        ai = FakeAI()
+        bot = TelegramBot("test-token", ai=ai, voice_detector=detector, transcriber=ai)
+        bot.replies = []
+        bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
+        bot._download_voice = lambda file_id: b"in-memory-video"
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "video_note": {"file_id": "round-id"}}})
+        self.assertEqual(detector.audio, b"in-memory-video")
+        self.assertEqual(ai.calls, ["Transcript text"])
+
 
 if __name__ == "__main__":
     unittest.main()
