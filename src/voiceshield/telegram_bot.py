@@ -127,7 +127,8 @@ class TelegramBot:
         self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
-        self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "").casefold() in {"1", "true", "yes"}
+        # On by default since the team model is the default detector; VOICE_DETECTOR_ENABLED=0 turns it off.
+        self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() not in {"0", "false", "no"}
         self.api = f"https://api.telegram.org/bot{token}"
 
     @property

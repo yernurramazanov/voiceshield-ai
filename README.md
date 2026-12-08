@@ -60,7 +60,7 @@ The Telegram bot can score voice clips for signs of synthetic speech before tran
 
 1. Install FFmpeg and make sure `ffmpeg` is available on `PATH`.
 2. Install the optional Python dependencies: `python -m pip install -r requirements-audio.txt`.
-3. Set `VOICE_DETECTOR_ENABLED=1` in `.env` and start the bot. The default `VOICE_DETECTOR=team` uses our model: a frozen, revision-pinned WavLM Base Plus encoder (downloaded into `models/hf/` on first use) and a logistic-regression head trained by the team (`src/voiceshield/models/voice_head.json`, committed). Clips are scored in up to five 4-second windows.
+3. Start the bot; the voice check is on by default (`VOICE_DETECTOR_ENABLED=0` turns it off). The default `VOICE_DETECTOR=team` uses our model: a frozen, revision-pinned WavLM Base Plus encoder (downloaded into `models/hf/` on first use) and a logistic-regression head trained by the team (`src/voiceshield/models/voice_head.json`, committed). Clips are scored in up to five 4-second windows.
 
 A synthetic-voice score can only raise the text verdict (Safe → Suspicious, Suspicious → Scam when the text already shows danger signals), never lower it.
 

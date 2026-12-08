@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -43,6 +44,7 @@ class TelegramPrivacyTests(unittest.TestCase):
     def bot(self):
         ai = FakeAI()
         bot = TelegramBot("test-token", ai=ai, transcriber=ai)
+        bot.voice_detection_enabled = False  # keep these tests off the real WavLM model
         bot.replies = []
         bot._reply = lambda chat_id, text: bot.replies.append((chat_id, text))
         return bot
@@ -135,6 +137,13 @@ class TelegramPrivacyTests(unittest.TestCase):
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "video_note": {"file_id": "round-id"}}})
         self.assertEqual(detector.audio, b"in-memory-video")
         self.assertEqual(ai.calls, ["Transcript text"])
+
+    def test_voice_check_is_on_by_default_and_can_be_turned_off(self):
+        ai = FakeAI()
+        with mock.patch.dict(os.environ, {"VOICE_DETECTOR_ENABLED": ""}):
+            self.assertTrue(TelegramBot("test-token", ai=ai, transcriber=ai).voice_detection_enabled)
+        with mock.patch.dict(os.environ, {"VOICE_DETECTOR_ENABLED": "0"}):
+            self.assertFalse(TelegramBot("test-token", ai=ai, transcriber=ai).voice_detection_enabled)
 
 
 if __name__ == "__main__":
