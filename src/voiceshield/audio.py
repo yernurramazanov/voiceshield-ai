@@ -29,8 +29,44 @@ def decode_to_float32(audio: bytes, max_seconds: float, sample_rate: int = SAMPL
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"ffmpeg could not decode voice audio ({type(exc).__name__})") from None
     if result.returncode != 0 or not result.stdout:
-        raise RuntimeError("ffmpeg could not decode voice audio")
+        # MP4 files (Telegram videos and video notes) often keep their index at the end,
+        # which a pipe cannot seek to. Retry in memory with PyAV, MP4 demuxer only.
+        try:
+            return _decode_mp4_in_memory(audio, max_seconds, sample_rate)
+        except Exception:
+            raise RuntimeError("ffmpeg could not decode voice audio") from None
     return np.frombuffer(result.stdout, dtype=np.float32).copy()
+
+
+def _decode_mp4_in_memory(data: bytes, max_seconds: float, sample_rate: int):
+    """Decode the audio track of an MP4 held in memory (seekable, no temporary file).
+
+    The demuxer is fixed to MP4/MOV, so playlist formats cannot open files or URLs.
+    """
+    import io
+
+    import av
+    import numpy as np
+
+    limit = int(max_seconds * sample_rate)
+    chunks, total = [], 0
+    with av.open(io.BytesIO(data), mode="r", format="mp4") as container:
+        if not container.streams.audio:
+            raise ValueError("no audio track")
+        resampler = av.AudioResampler(format="flt", layout="mono", rate=sample_rate)
+        for frame in container.decode(container.streams.audio[0]):
+            for out in resampler.resample(frame):
+                chunk = out.to_ndarray().reshape(-1)
+                chunks.append(chunk)
+                total += len(chunk)
+            if total >= limit:
+                break
+        else:
+            for out in resampler.resample(None):
+                chunks.append(out.to_ndarray().reshape(-1))
+    if not chunks:
+        raise ValueError("empty audio track")
+    return np.concatenate(chunks)[:limit].astype(np.float32, copy=True)
 
 
 def condition_audio(samples: np.ndarray, rate: int) -> np.ndarray:

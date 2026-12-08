@@ -12,31 +12,97 @@ from urllib.request import Request, urlopen
 
 from .ai import OpenAICompatibleClient
 from .config import load_local_env
-from .risk import Analysis, combine_with_voice
+from .risk import Analysis, _language, combine_with_voice
 from .transcription import Transcriber, create_transcriber
 
 
-def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None) -> str:
-    lines = [f"VoiceShield: {result.label} ({result.confidence:.0%} confidence)"]
+# Fixed reply text per language. The reply follows the language of the analysed message;
+# /start and errors follow the user's Telegram interface language (not stored).
+UI = {
+    "ru": {
+        "labels": {"Safe": "Безопасно", "Suspicious": "Подозрительно", "Scam": "Мошенничество"},
+        "confidence": "уверенность",
+        "transcript": "Расшифровка",
+        "signals": "Признаки",
+        "voice_model": "Модель голоса",
+        "experimental": "Экспериментальная аудиомодель",
+        "synthetic": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не подтверждает личность.",
+        "human": "{name}: больше похоже на живой голос (синтез {score:.0%}). Это не подтверждает личность.",
+        "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
+        "unavailable": "Проверка голоса недоступна; проверено только содержание.",
+        "footer": "Это оценка, а не доказательство того, кто отправил сообщение.",
+        "start": "Пришлите подозрительное сообщение или голосовое, и я его проверю. Голос расшифровывается на этом сервере (или у настроенного провайдера) и ботом не сохраняется. Не присылайте чужие личные записи без разрешения.",
+        "private_only": "Ради приватности пишите VoiceShield в личном чате.",
+        "unsupported": "Пришлите текст, голосовое, аудио или видео (проверяется его звук).",
+        "error": "Не удалось проверить сообщение. Попробуйте позже; вердикт не вынесен.",
+    },
+    "kk": {
+        "labels": {"Safe": "Қауіпсіз", "Suspicious": "Күдікті", "Scam": "Алаяқтық"},
+        "confidence": "сенімділік",
+        "transcript": "Мәтіні",
+        "signals": "Белгілер",
+        "voice_model": "Дауыс моделі",
+        "experimental": "Тәжірибелік аудио модель",
+        "synthetic": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл жіберушінің кім екенін растамайды.",
+        "human": "{name}: тірі дауысқа көбірек ұқсайды (синтез {score:.0%}). Бұл жіберушінің кім екенін растамайды.",
+        "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
+        "unavailable": "Дауысты тексеру қолжетімсіз; тек мазмұны тексерілді.",
+        "footer": "Бұл тек бағалау, хабарламаны кім жібергенінің дәлелі емес.",
+        "start": "Күдікті хабарламаны немесе дауыстық хабарды жіберіңіз, мен тексеремін. Дауыс осы серверде (немесе бапталған провайдерде) мәтінге айналады, бот оны сақтамайды. Басқа адамның жеке жазбаларын рұқсатсыз жібермеңіз.",
+        "private_only": "Құпиялылық үшін VoiceShield-ке жеке чатта жазыңыз.",
+        "unsupported": "Мәтін, дауыстық хабар, аудио немесе бейне жіберіңіз (оның дыбысы тексеріледі).",
+        "error": "Хабарламаны тексеру мүмкін болмады. Кейінірек қайталап көріңіз; қорытынды шығарылған жоқ.",
+    },
+    "en": {
+        "labels": {"Safe": "Safe", "Suspicious": "Suspicious", "Scam": "Scam"},
+        "confidence": "confidence",
+        "transcript": "Transcript",
+        "signals": "Signals",
+        "voice_model": "Voice model",
+        "experimental": "Experimental audio model",
+        "synthetic": "{name}: synthetic-like signal (score {score:.0%}). This does not verify identity.",
+        "human": "{name}: more human-like signal (score {score:.0%} synthetic). This does not verify identity.",
+        "uncertain": "{name}: uncertain (no clear speech signal).",
+        "unavailable": "Voice check: unavailable; transcript content was checked only.",
+        "footer": "This is an estimate, not proof of who sent the message.",
+        "start": "Send a suspicious text or voice message and I will check it. Voice is transcribed on this server (or by the configured provider) and is not saved by this bot. Do not send private recordings without permission.",
+        "private_only": "For privacy, send messages to VoiceShield in a private chat.",
+        "unsupported": "Please send text, a voice message, audio or a video (its sound is checked).",
+        "error": "I could not analyze that message. Please try again later; no verdict was produced.",
+    },
+}
+
+
+def interface_language(message: object) -> str:
+    """ru/kk/en from the sender's Telegram app language; Russian otherwise."""
+    sender = message.get("from") if isinstance(message, dict) else None
+    code = str(sender.get("language_code") or "") if isinstance(sender, dict) else ""
+    code = code.split("-")[0].casefold()
+    return code if code in UI else "ru"
+
+
+def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None, language: str = "en") -> str:
+    ui = UI.get(language, UI["en"])
+    lines = [f"VoiceShield: {ui['labels'][result.label]} ({result.confidence:.0%} {ui['confidence']})"]
     if transcript:
         # Keep the reply useful without echoing an arbitrarily long received message.
         safe_transcript = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", transcript)[:700]
-        lines.extend(("", f"Transcript: {safe_transcript}"))
+        lines.extend(("", f"{ui['transcript']}: {safe_transcript}"))
     if result.reasons:
-        lines.extend(("", "Signals:", *[f"• {reason}" for reason in result.reasons]))
+        lines.extend(("", f"{ui['signals']}:", *[f"• {reason}" for reason in result.reasons]))
     if voice_signal is not None:
         label = voice_signal.get("label")
         score = voice_signal.get("score")
-        name = "Voice model" if voice_signal.get("model") == "team-wavlm-logreg" else "Experimental audio model"
+        name = ui["voice_model"] if voice_signal.get("model") == "team-wavlm-logreg" else ui["experimental"]
         if label == "possible_synthetic" and isinstance(score, (float, int)):
-            lines.extend(("", f"{name}: synthetic-like signal (score {score:.0%}). This does not verify identity."))
+            lines.extend(("", ui["synthetic"].format(name=name, score=score)))
         elif label == "more_likely_bona_fide" and isinstance(score, (float, int)):
-            lines.extend(("", f"{name}: more human-like signal (score {score:.0%} synthetic). This does not verify identity."))
+            lines.extend(("", ui["human"].format(name=name, score=score)))
         elif label == "uncertain":
-            lines.extend(("", f"{name}: uncertain (no clear speech signal)."))
+            lines.extend(("", ui["uncertain"].format(name=name)))
         else:
-            lines.extend(("", "Voice check: unavailable; transcript content was checked only."))
-    lines.extend(("", result.next_step, "", "This is an estimate, not proof of who sent the message."))
+            lines.extend(("", ui["unavailable"]))
+    lines.extend(("", result.next_step, "", ui["footer"]))
     return "\n".join(lines)
 
 
@@ -61,7 +127,8 @@ class TelegramBot:
         self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
-        self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "").casefold() in {"1", "true", "yes"}
+        # On by default since the team model is the default detector; VOICE_DETECTOR_ENABLED=0 turns it off.
+        self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() not in {"0", "false", "no"}
         self.api = f"https://api.telegram.org/bot{token}"
 
     @property
@@ -113,17 +180,18 @@ class TelegramBot:
             return
         chat_type = chat.get("type") if isinstance(chat, dict) else None
         if chat_type != "private":
-            self._reply(chat_id, "For privacy, send messages to VoiceShield in a private chat.")
+            self._reply(chat_id, UI[interface_language(message)]["private_only"])
             return
         text = message.get("text")
         if isinstance(text, str) and text.strip().startswith("/start"):
-            self._reply(chat_id, "Send a suspicious text or voice message and I will check it. Voice is transcribed on this server (or by the configured provider) and is not saved by this bot. Do not send private recordings without permission.")
+            self._reply(chat_id, UI[interface_language(message)]["start"])
             return
         if isinstance(text, str) and text.strip():
             result = self.ai.analyze(text.strip()[:6000])
-            self._reply(chat_id, format_result(result))
+            self._reply(chat_id, format_result(result, language=_language(text)))
             return
-        voice = message.get("voice") or message.get("audio")
+        # Videos and round video notes are checked through their sound track, like voice.
+        voice = message.get("voice") or message.get("audio") or message.get("video_note") or message.get("video")
         if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
             audio = self._download_voice(str(voice["file_id"]))
             voice_signal = None
@@ -139,9 +207,9 @@ class TelegramBot:
             finally:
                 del audio  # release the voice bytes before the slower LLM call
             result = combine_with_voice(self.ai.analyze(transcript[:6000]), voice_signal, transcript)
-            self._reply(chat_id, format_result(result, transcript, voice_signal))
+            self._reply(chat_id, format_result(result, transcript, voice_signal, language=_language(transcript)))
             return
-        self._reply(chat_id, "Please send plain text or a Telegram voice/audio message.")
+        self._reply(chat_id, UI[interface_language(message)]["unsupported"])
 
     def run(self) -> None:
         offset: int | None = None
@@ -164,7 +232,7 @@ class TelegramBot:
                         chat = message.get("chat", {}) if isinstance(message, dict) else {}
                         if isinstance(chat, dict) and chat.get("id") is not None:
                             try:
-                                self._reply(chat["id"], "I could not analyze that message. Please try again later; no verdict was produced.")
+                                self._reply(chat["id"], UI[interface_language(message)]["error"])
                             except Exception:
                                 pass
             except KeyboardInterrupt:
