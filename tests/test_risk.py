@@ -32,6 +32,26 @@ class BaselineTests(unittest.TestCase):
         result = analyze_baseline("Your delivery is delayed. Check the link in the notification.")
         self.assertEqual(result.label, "Suspicious")
 
+    def test_code_request_alone_is_scam(self):
+        self.assertEqual(analyze_baseline("Подтвердите код из SMS").label, "Scam")
+        self.assertEqual(analyze_baseline("Please tell me the code you just received").label, "Scam")
+
+    def test_remote_access_install_is_flagged(self):
+        result = analyze_baseline("Установите приложение AnyDesk, я помогу защитить счёт")
+        self.assertNotEqual(result.label, "Safe")
+        self.assertTrue(any("приложение" in reason for reason in result.reasons))
+
+    def test_hard_negatives_with_trigger_words_stay_safe(self):
+        for text in (
+            "Мама, деньги на продукты лежат на столе",
+            "Код от подъезда 45, заходи",
+            "Анам, ақша үстелдің үстінде жатыр",
+            "Come quickly, dinner is getting cold",
+            "Bank is closed on Sunday, let's go Monday",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Safe")
+
     def test_advice_matches_message_language(self):
         result = analyze_baseline("Срочно отправьте код из SMS")
         self.assertIn("не сообщайте коды", result.next_step)
