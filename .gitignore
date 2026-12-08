@@ -9,6 +9,7 @@ dist/
 build/
 *.egg-info/
 models/
+!src/voiceshield/models/
 evaluation/audio/manifest.jsonl
 evaluation/audio/samples/
 data/raw/

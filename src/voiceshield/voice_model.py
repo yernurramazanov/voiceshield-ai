@@ -1,6 +1,6 @@
 """The team's voice-authenticity model: frozen WavLM features + a trained linear head.
 
-WavLM Base Plus (MIT, pinned revision) turns a clip into one 768-dim vector per
+WavLM Base Plus (MIT, pinned revision) turns a 4-second window into one 768-dim vector per
 transformer layer (mean over time). A logistic-regression head trained by
 scripts/train_voice_model.py on our ru/kk/en real-vs-synthetic data scores one
 selected layer. The head is a small JSON file committed with the code; the
@@ -15,7 +15,7 @@ import json
 import math
 from pathlib import Path
 
-from .audio import MAX_SECONDS, SAMPLE_RATE, condition_audio, decode_to_float32
+from .audio import SAMPLE_RATE, condition_audio, decode_to_float32
 
 ENCODER_NAME = "microsoft/wavlm-base-plus"
 ENCODER_REVISION = "4c66d4806a428f2e922ccfa1a962776e232d487b"
@@ -23,11 +23,15 @@ DEFAULT_HEAD = Path(__file__).resolve().parent / "models" / "voice_head.json"
 MAX_INPUT_SECONDS = 60
 MIN_RMS = 0.003  # quieter input is treated as "no clear speech"
 MIN_WINDOW_SECONDS = 0.5
+# 4 s windows: about half the CPU cost of 8 s on a laptop, and enough for synthesis artefacts.
+WINDOW_SECONDS = 4.0
+MIN_TAIL_SECONDS = 1.5
+MAX_WINDOWS = 5  # score at most the first 20 s so long messages stay within the latency budget
 
 
 def window_features(encoder, samples):
-    """Features for one window of at most 8 s, prepared exactly as in training and in the bot."""
-    return encoder.layer_means(condition_audio(samples[: int(MAX_SECONDS * SAMPLE_RATE)], SAMPLE_RATE))
+    """Features for one window of at most 4 s, prepared exactly as in training and in the bot."""
+    return encoder.layer_means(condition_audio(samples[: int(WINDOW_SECONDS * SAMPLE_RATE)], SAMPLE_RATE))
 
 
 def default_cache_dir() -> Path:
@@ -89,13 +93,13 @@ class TeamVoiceDetector:
         samples = np.asarray(samples, dtype=np.float32)[: MAX_INPUT_SECONDS * SAMPLE_RATE]
         if len(samples) < MIN_WINDOW_SECONDS * SAMPLE_RATE or float(np.sqrt(np.mean(samples**2))) < MIN_RMS:
             return {"label": "uncertain", "score": None, "windows": 0}
-        # Score consecutive 8-second windows exactly like training clips, then take a
-        # duration-weighted mean. A tail shorter than 2 s is skipped once a window exists.
-        window = int(MAX_SECONDS * SAMPLE_RATE)
+        # Score consecutive 4-second windows exactly like training clips, then take a
+        # duration-weighted mean. A short tail is skipped once a window exists.
+        window = int(WINDOW_SECONDS * SAMPLE_RATE)
         scores: list[tuple[float, int]] = []
         for start in range(0, len(samples), window):
             chunk = samples[start:start + window]
-            if scores and len(chunk) < 2 * SAMPLE_RATE:
+            if len(scores) == MAX_WINDOWS or (scores and len(chunk) < MIN_TAIL_SECONDS * SAMPLE_RATE):
                 break
             if len(chunk) < MIN_WINDOW_SECONDS * SAMPLE_RATE or float(np.sqrt(np.mean(chunk**2))) < MIN_RMS:
                 continue

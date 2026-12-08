@@ -23,3 +23,13 @@ Tool: Claude Code (Opus 5.5). Work in progress on branch `feat/voice-dataset`; s
 
 - 1,320 of 2,080 FLEURS + synthetic ru/kk clips encoded into `evaluation/audio/samples/` (ignored by Git). The newest clips were checked with ffprobe after stopping. Re-running the builder skips existing clips.
 - ASVspoof clips, manifest, audit, feature extraction and training not run yet. No accuracy is claimed.
+
+## Continued 2026-12-07/08 — training and evaluation
+
+- **4-second windows.** On an idle CPU WavLM still took ~2.75 s per 8 s clip. Switched training and serving to the same 4-second windows (up to 5 per clip, duration-weighted mean): ~1.5 s per window. Training uses each clip's first window; the bot averages windows.
+- **Extraction was interrupted twice** (once by the agent being stopped, once by the laptop going idle overnight). The feature cache is saved every 100 clips, so each restart resumed rather than starting over. For the overnight run the user left the laptop on and the session kept it from idle-sleeping.
+- **Training** (`scripts/train_voice_model.py train`): layer 5, C = 0.001, threshold 0.4497, all chosen on dev by lowest EER. Dev EER 0.046. Test was scored once: accuracy 0.958, EER 0.047; real clips flagged 4.7%, synthetic caught 96.2%.
+- **Comparison with the borrowed LCNN on the same test split:** accuracy 0.810, EER 0.158; it flags 34.9% of real clips at its default threshold.
+- **Checks for "too good to be true".** Per-language test EER was ~0 for Kazakh and 0.10 for Russian. To see how much is a dataset shortcut, the agent trained a probe on 8 simple signal statistics (silence share, energy spread, spectral centroid, zero-crossing rate, duration) with no WavLM (`scripts/shortcut_probe.py`): test EER 0.20 overall, 0.067 Russian, 0.153 Kazakh, 0.353 English. So real-vs-TTS recording differences explain part of the ru/kk separation; the WavLM model is clearly better than the probe, but its ru/kk numbers likely overstate performance on real Telegram audio. This is reported in README and DECISIONS rather than hidden.
+- **Agent slip:** the first probe run crashed because the agent called `condition_audio` without its sample-rate argument; fixed and rerun.
+- **Gitignore:** the generic `models/` rule also hid `src/voiceshield/models/voice_head.json` (50 KB of weights, no data); added an exception so the bot's head is committed.

@@ -29,7 +29,7 @@ from voiceshield.audio import MAX_SECONDS, decode_to_float32  # noqa: E402
 from voiceshield.voice_model import DEFAULT_HEAD, ENCODER_NAME, ENCODER_REVISION, TeamVoiceDetector, WavLMEncoder, window_features  # noqa: E402
 
 MANIFEST = ROOT / "evaluation/audio/manifest.jsonl"
-FEATURES = ROOT / "data/features/wavlm-base-plus-layer-means-v2.npz"
+FEATURES = ROOT / "data/features/wavlm-base-plus-layer-means-4s.npz"
 REPORT = ROOT / "evaluation/audio/team-model-report.json"
 C_GRID = (0.001, 0.01, 0.1, 1.0)
 
@@ -50,7 +50,7 @@ def extract(manifest: Path, features: Path) -> None:
     started = time.perf_counter()
     for number, row in enumerate(todo, start=1):
         audio = (manifest.parent / row["path"]).read_bytes()
-        # Same decode + conditioning path the bot uses for each 8-second window.
+        # Same decode + conditioning path the bot uses for each 4-second window.
         cached[row["sample_id"]] = window_features(encoder, decode_to_float32(audio, MAX_SECONDS)).astype(np.float32)
         if number % 100 == 0 or number == len(todo):
             rate = (time.perf_counter() - started) / number
@@ -137,7 +137,7 @@ def train(manifest: Path, features: Path, head_path: Path, report_path: Path) ->
     head_path.write_text(json.dumps(head) + "\n", encoding="utf-8")
 
     # Score dev/test with the runtime head arithmetic. Features came from the bot's own
-    # decode + conditioning path (window_features); clips are <= 8 s, so one window each.
+    # decode + conditioning path (window_features); each clip contributes its first 4-second window, as the bot scores a short message.
     detector = TeamVoiceDetector(head_path, encoder=object())
     results = {}
     for name, x, y, split_rows in (("dev", x_dev, y_dev, split["dev"]), ("test", x_test, y_test, split["test"])):

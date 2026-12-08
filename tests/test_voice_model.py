@@ -43,13 +43,13 @@ class TeamVoiceDetectorTests(unittest.TestCase):
         features = np.array([[5.0, 5.0, 5.0], [0.1, 9.0, 9.0]])
         self.assertAlmostEqual(detector.probability(features), 0.5)  # 10 * 0.1 - 1 = 0
 
-    def test_long_clip_is_scored_in_eight_second_windows(self):
+    def test_long_clip_is_scored_in_capped_four_second_windows(self):
         import numpy as np
 
         detector = self.detector()
         tone = 0.2 * np.sin(np.arange(20 * 16_000) / 5.0).astype(np.float32)
         result = detector.analyze_samples(tone)
-        self.assertEqual(result["windows"], 3)  # 0-8 s, 8-16 s, 16-20 s
+        self.assertEqual(result["windows"], 5)  # 4-second windows, capped at 5
         self.assertEqual(result["label"], "possible_synthetic")
         self.assertEqual(result["model"], "team-wavlm-logreg")
 
@@ -57,8 +57,8 @@ class TeamVoiceDetectorTests(unittest.TestCase):
         import numpy as np
 
         detector = self.detector()
-        tone = 0.2 * np.sin(np.arange(int(9.5 * 16_000)) / 5.0).astype(np.float32)
-        self.assertEqual(detector.analyze_samples(tone)["windows"], 1)  # 1.5 s tail dropped
+        tone = 0.2 * np.sin(np.arange(int(9.0 * 16_000)) / 5.0).astype(np.float32)
+        self.assertEqual(detector.analyze_samples(tone)["windows"], 2)  # 1 s tail dropped
         self.assertEqual(detector.analyze_samples(tone[:200])["label"], "uncertain")  # 12 ms, no crash
 
     def test_reported_score_and_label_agree_at_threshold(self):

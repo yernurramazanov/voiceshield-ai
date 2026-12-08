@@ -1,0 +1,9 @@
+{
+  "probe": "8 simple signal statistics + logistic regression, trained on train, test EER",
+  "test_eer": {
+    "all": 0.2,
+    "ru": 0.0667,
+    "kk": 0.1533,
+    "en": 0.3533
+  }
+}
