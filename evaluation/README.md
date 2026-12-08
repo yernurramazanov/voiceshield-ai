@@ -60,6 +60,24 @@ For a defense, show the commands in a terminal rooted at the repository and open
 - Rules latency: median 2.6 ms, p95 3.8 ms per message (laptop CPU).
 - This is a synthetic set; it says nothing about real-world scam prevalence.
 
+## Rule revision on a separate dev set (2026-12-08)
+
+- New dev set `data/messages_dev.jsonl` (150 messages; ru 60, kk 60, en 30; same label mix), written by Gemini from `LABELING.md` only and committed before use. No duplicates of test or pilot messages; card numbers are masked placeholders.
+- Rules were revised on dev errors with general cues: a card number shared for a transfer, card-data requests (CVV "three digits", expiry, card PIN, online-banking password), fees to receive a prize or payout, "can't talk / don't call", unsolicited job/loan/cash-on-delivery offers, writing from someone else's or a temporary number, a push to open a link.
+- One step was taken back after seeing the test set: on dev, a link on its own had been made a weak cue (Gemini labeled harmless recipe links Safe), which turned 23 test messages that are Suspicious only because of a link into Safe. `LABELING.md` says "a link without a credential request" is Suspicious, so the rule went back to the guide. **Because this correction was made after the test run, v3 test numbers are no longer a clean held-out score**; v2 is the last clean one.
+
+| Test set (300) | v1 (2026-12-07) | v2 dev-tuned, clean | v3 guide-consistent link rule |
+| --- | --- | --- | --- |
+| Accuracy | 0.647 | 0.677 | 0.760 |
+| Macro F1 | 0.622 | 0.637 | 0.746 |
+| False-alarm rate | 0.029 | 0.029 | 0.067 |
+| Scam warning rate | 0.808 | 0.900 | 0.950 |
+| Exact Scam recall | 0.392 | 0.617 | 0.667 |
+
+- v3 by language: ru accuracy 0.750, kk 0.742, en 0.817. Kazakh false alarms are the highest (11.9%).
+- Dev (tuned on, optimistic): accuracy 0.640 → 0.913. Pilot still 1.0.
+- Full outputs: `text/baseline-test-v2.json`, `text/baseline-test-v3.json`, `text/baseline-dev-v2.json`, `text/baseline-pilot-v2.json`.
+
 ## Final AI evaluation — pending
 
 The AI evaluation on the frozen held-out set is still pending: it needs one request per message (300), more than the free OpenRouter daily quota, so it needs either a paid/fixed-model key or a run split across days with `--limit`. `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.

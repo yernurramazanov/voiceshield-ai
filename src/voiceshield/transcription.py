@@ -18,6 +18,10 @@ DEFAULT_LOCAL_MODEL = "small"
 # Language detection is a full encoder pass; `base` picks ru/kk/en as reliably as `small`
 # on our clips at a third of the CPU time (evaluation/latency-report.json).
 DEFAULT_DETECT_MODEL = "base"
+# Kazakh-tuned Whisper base (akuzdeuov/whisper-base.kk, Apache-2.0), converted to CTranslate2 by
+# scripts/compare_kazakh_asr.py --prepare. Word error rate on real Kazakh FLEURS test speech:
+# 0.11 vs 0.77 for multilingual `small` (evaluation/kazakh-asr-comparison.json).
+DEFAULT_KAZAKH_MODEL = "akuzdeuov-base-kk"
 MAX_AUDIO_SECONDS = 300
 MIN_FALLBACK_PROBABILITY = 0.1
 
@@ -33,10 +37,19 @@ def default_whisper_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "models" / "whisper"
 
 
+def default_kazakh_dir() -> Path | None:
+    """The Kazakh model folder, or None when it has not been prepared (then `small` is used)."""
+    configured = os.getenv("WHISPER_KK_MODEL_DIR", "").strip()
+    if configured.casefold() in {"0", "off", "none"}:
+        return None
+    path = Path(configured).expanduser() if configured else Path(__file__).resolve().parents[2] / "models" / "whisper-kk" / DEFAULT_KAZAKH_MODEL
+    return path if (path / "model.bin").exists() else None
+
+
 class LocalWhisperTranscriber:
     """Transcribe in memory with faster-whisper on CPU (int8)."""
 
-    def __init__(self, model_size: str | None = None, *, model=None, detect_model=None, download_root: str | Path | None = None):
+    def __init__(self, model_size: str | None = None, *, model=None, detect_model=None, kazakh_model=None, download_root: str | Path | None = None):
         self.model_size = model_size or os.getenv("WHISPER_MODEL_SIZE", "").strip() or DEFAULT_LOCAL_MODEL
         self.detect_model_size = os.getenv("WHISPER_DETECT_MODEL_SIZE", "").strip() or DEFAULT_DETECT_MODEL
         self._download_root = Path(download_root) if download_root else default_whisper_dir()
@@ -48,6 +61,9 @@ class LocalWhisperTranscriber:
         self._model = model
         # An injected model (tests) also detects the language unless a detector is given.
         self._detect_model = detect_model if detect_model is not None else (model if model is not None else None)
+        # Injected models (tests) never load the Kazakh model from disk.
+        self._kazakh_dir = None if model is not None else default_kazakh_dir()
+        self._kazakh_model = kazakh_model
 
     def _whisper(self, size: str):
         try:
@@ -62,6 +78,9 @@ class LocalWhisperTranscriber:
             self._model = self._whisper(self.model_size)
         if self._detect_model is None:
             self._detect_model = self._model if self.detect_model_size == self.model_size else self._whisper(self.detect_model_size)
+        if self._kazakh_model is None and self._kazakh_dir is not None:
+            from faster_whisper import WhisperModel
+            self._kazakh_model = WhisperModel(str(self._kazakh_dir), device="cpu", compute_type="int8")
         return self._model
 
     @staticmethod
@@ -96,10 +115,13 @@ class LocalWhisperTranscriber:
             raise RuntimeError(f"Could not decode voice audio ({type(exc).__name__})") from None
         # Whisper often confuses Kazakh with related languages; restrict the choice to ru/kk/en.
         language = self.detect_language(self._detect_model, samples)
+        options = {}
+        if language == "kk" and self._kazakh_model is not None:
+            model, options = self._kazakh_model, {"without_timestamps": True}
         try:
             # No temperature fallback: retries on "low-quality" output took up to 99 s per clip on CPU.
             segments, _ = model.transcribe(samples, language=language, beam_size=self.beam_size, vad_filter=True,
-                                           temperature=0.0, condition_on_previous_text=False)
+                                           temperature=0.0, condition_on_previous_text=False, **options)
             transcript = " ".join(segment.text.strip() for segment in segments).strip()
         except Exception as exc:
             raise RuntimeError(f"Local transcription failed ({type(exc).__name__})") from None

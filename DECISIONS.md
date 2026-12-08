@@ -90,3 +90,25 @@
 - Trade-off: an unsure model can no longer flag a scam the rules miss. This rule was made before the 300-message AI run, so that run measures it (false-alarm rate vs scam warning rate).
 - Videos and round video notes are now checked through their sound track, like voice messages (voice model + transcript). Telegram MP4s often keep their index at the end, which an FFmpeg pipe cannot seek to, so when the pipe fails the audio is decoded in memory with PyAV (already installed with faster-whisper), MP4 demuxer only. Still no temporary files. Faces/video deepfakes are not analysed.
 - The voice authenticity check is now on by default (`VOICE_DETECTOR_ENABLED` defaults to on; `0` turns it off). It had been off since the borrowed LCNN was the only, experimental detector, so the live demo checked voice content but not whether the voice was synthetic.
+
+## 2026-12-08 — Rules revised on a separate dev set (Yernur)
+
+- Added `data/messages_dev.jsonl` (150 messages, Gemini from `LABELING.md` only, committed before use) so the rules can be tuned without touching the test set.
+- New general cues: card number shared for a transfer; card-data requests (CVV, expiry, card PIN, banking password); fees to receive a payout; "can't talk / don't call"; unsolicited job/loan/cash-on-delivery offers; writing from another or temporary number; a push to open a link.
+- Test, clean run (v2): exact Scam recall 0.392 → 0.617, scam warning rate 0.808 → 0.900, false alarms unchanged at 2.9%, accuracy 0.677.
+- After that run we saw that weakening a bare link (a dev-driven change) contradicted `LABELING.md` and hid 23 link-only Suspicious test messages; it was restored to the guide's rule. v3: accuracy 0.760, scam warning rate 0.950, exact Scam recall 0.667, false alarms 6.7%. v3 is reported as test-informed, not as a clean held-out score.
+
+## 2026-12-08 — Kazakh speech model (Yernur)
+
+- Compared three Kazakh-tuned Whisper models with our multilingual `small` (`scripts/compare_kazakh_asr.py`, `evaluation/kazakh-asr-comparison.json`): 40 real Kazakh FLEURS test recordings plus 20 TTS-read Kazakh test messages, language forced to Kazakh, int8 CPU.
+- Median word error rate on real speech: `small` 0.77, akuzdeuov/whisper-base.kk 0.11 (2.2 s per clip), BauyrjanQ/whisper-small-kk 0.53, a Kazakh large-v3-turbo CT2 0.07 but 26 s per clip (too slow for the 15 s target).
+- Chosen: akuzdeuov/whisper-base.kk (Apache-2.0) for speech detected as Kazakh; Russian/English stay on `small`. Not compared: Jazira1992 model (ONNX only), KRASR models (licence "other"), a 1.6 GB CT2 model (too slow).
+- Limits: the `base` detector picks Kazakh for 78% of real Kazakh clips, the rest still use `small`; the model may have seen FLEURS in training (card lists KSC2 only), so the FLEURS score may be optimistic. The TTS set (verdict agreement 0.8 vs 0.5) is the more independent check.
+
+## 2026-12-08 — Noise-augmented voice model tried, not adopted (Yernur)
+
+- Goal: cut the 12.7% false alarms on real Russian clips, which may come from a recording-chain shortcut (real clips are noisy, TTS is clean). `scripts/augment_voice_model.py` added one noisy copy of every train clip, real and synthetic alike: coloured noise or mains hum at 5–25 dB SNR, telephone band-pass on half, Opus 12–24 kbps. Layer, C and threshold were still chosen on the clean dev split.
+- Rule set before the run: adopt only if it is better without losing detection. Test results (`evaluation/audio/augmentation-report.json`), current → augmented:
+  - clean test: accuracy 0.958 → 0.936; real Russian flagged 12.7% → 6.0%, but all real clips flagged 4.7% → 6.7% (English ASVspoof real 0.7% → 10.7%, Kazakh 0.7% → 3.3%); Piper `ruslan` caught 89% → 71%.
+  - noisy copy of test: accuracy 0.889 → 0.908; synthetic caught 83% → 95%, but real clips flagged 5.3% → 13.8%.
+- Decision: keep the current head. The augmentation moved false alarms between languages instead of removing them, and it raises false alarms on noisy real calls, the case users will send. The script and report stay in the repository as a documented negative result.

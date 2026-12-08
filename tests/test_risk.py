@@ -58,6 +58,30 @@ class BaselineTests(unittest.TestCase):
 
 
 
+    def test_card_number_with_transfer_request_is_scam(self):
+        self.assertEqual(analyze_baseline("Срочно переведите 95 000 на карту 4276 **** **** 3318").label, "Scam")
+        self.assertEqual(analyze_baseline("Can you lend me 20 dollars, my card is 4400 **** **** 1234?").label, "Scam")
+
+    def test_card_number_alone_is_suspicious(self):
+        self.assertEqual(analyze_baseline("Жаңа картам 4400 **** **** 3810, сақтап қой").label, "Suspicious")
+
+    def test_card_data_request_is_scam(self):
+        self.assertEqual(analyze_baseline("Укажите номер карты, срок и три цифры с оборота").label, "Scam")
+        self.assertEqual(analyze_baseline("Reply immediately with the 6-digit SMS code").label, "Scam")
+        self.assertEqual(analyze_baseline("Карта деректері мен құпиясөзін толтырыңыз").label, "Scam")
+
+    def test_link_alone_is_suspicious_as_labeling_guide_says(self):
+        self.assertEqual(analyze_baseline("Вот рецепт, про который говорила cook-notes.example/cake").label, "Suspicious")
+        self.assertEqual(analyze_baseline("Your delivery is delayed. Check the link in the notification.").label, "Suspicious")
+
+    def test_unsolicited_offer_and_borrowed_phone_are_suspicious(self):
+        self.assertEqual(analyze_baseline("Есть подработка на 2 часа в день, пиши если интересно").label, "Suspicious")
+        self.assertEqual(analyze_baseline("Hey it's me, texting from this temp number, save it").label, "Suspicious")
+
+    def test_wifi_password_note_is_not_a_code_request(self):
+        self.assertEqual(analyze_baseline("Роутердің құпия коды қораптың артында жазылып тұр").label, "Safe")
+
+
 class VoiceCombinationTests(unittest.TestCase):
     def setUp(self):
         from voiceshield.risk import Analysis

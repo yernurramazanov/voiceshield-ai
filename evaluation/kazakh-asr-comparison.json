@@ -1,0 +1,77 @@
+{
+  "base_model_detects_kazakh": {
+    "fleurs": 0.775,
+    "tts": 1.0
+  },
+  "clips": {
+    "fleurs": 40,
+    "tts": 20
+  },
+  "models": {
+    "whisper-small (current)": {
+      "fleurs": {
+        "median_wer": 0.769,
+        "mean_wer": 0.763,
+        "median_s": 8.32,
+        "max_s": 11.56
+      },
+      "tts": {
+        "median_wer": 0.913,
+        "mean_wer": 1.044,
+        "median_s": 7.96,
+        "max_s": 14.48,
+        "verdict_agreement": 0.5
+      }
+    },
+    "akuzdeuov-base-kk": {
+      "fleurs": {
+        "median_wer": 0.111,
+        "mean_wer": 0.179,
+        "median_s": 2.17,
+        "max_s": 3.28
+      },
+      "tts": {
+        "median_wer": 0.282,
+        "mean_wer": 0.314,
+        "median_s": 2.15,
+        "max_s": 2.81,
+        "verdict_agreement": 0.8
+      }
+    },
+    "bauyrjanq-small-kk": {
+      "fleurs": {
+        "median_wer": 0.534,
+        "mean_wer": 0.507,
+        "median_s": 6.74,
+        "max_s": 8.72
+      },
+      "tts": {
+        "median_wer": 0.546,
+        "mean_wer": 0.575,
+        "median_s": 7.26,
+        "max_s": 10.56,
+        "verdict_agreement": 0.7
+      }
+    },
+    "kazakh-turbo-ct2": {
+      "fleurs": {
+        "median_wer": 0.073,
+        "mean_wer": 0.098,
+        "median_s": 26.3,
+        "max_s": 32.43
+      },
+      "tts": {
+        "median_wer": 0.25,
+        "mean_wer": 0.296,
+        "median_s": 26.05,
+        "max_s": 28.84,
+        "verdict_agreement": 0.8
+      }
+    }
+  },
+  "licences": {
+    "akuzdeuov-base-kk": "apache-2.0",
+    "bauyrjanq-small-kk": "apache-2.0",
+    "kazakh-turbo-ct2": "apache-2.0"
+  }
+}
