@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from voiceshield.risk import Analysis  # noqa: E402
-from voiceshield.telegram_bot import TelegramBot  # noqa: E402
+from voiceshield.telegram_bot import TelegramBot, format_result  # noqa: E402
 
 
 class FakeAI:
@@ -49,7 +49,7 @@ class TelegramPrivacyTests(unittest.TestCase):
 
     def test_group_message_is_not_analyzed(self):
         bot = self.bot()
-        bot._handle({"message": {"chat": {"id": -1, "type": "group"}, "text": "send money now"}})
+        bot._handle({"message": {"chat": {"id": -1, "type": "group"}, "from": {"language_code": "en"}, "text": "send money now"}})
         self.assertEqual(bot.ai.calls, [])
         self.assertIn("private chat", bot.replies[0][1])
 
@@ -102,6 +102,28 @@ class TelegramPrivacyTests(unittest.TestCase):
             self.assertEqual(os.listdir(workdir), [])
         self.assertEqual(output.getvalue(), "")
         self.assertEqual(len(bot.replies), 2)
+
+    def test_reply_follows_message_language(self):
+        result = Analysis("Scam", 0.9, ("сигнал",), "кеңес")
+        kk = format_result(result, "Шешең ауырып қалды", {"label": "possible_synthetic", "score": 0.9, "model": "team-wavlm-logreg"}, language="kk")
+        self.assertTrue(kk.startswith("VoiceShield: Алаяқтық (90% сенімділік)"))
+        self.assertIn("Дауыс моделі", kk)
+        ru = format_result(Analysis("Safe", 0.6, (), "совет"), language="ru")
+        self.assertTrue(ru.startswith("VoiceShield: Безопасно"))
+        self.assertIn("не доказательство", ru)
+
+    def test_start_uses_telegram_interface_language(self):
+        bot = self.bot()
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "kk"}, "text": "/start"}})
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "de"}, "text": "/start"}})
+        self.assertIn("Күдікті хабарламаны", bot.replies[0][1])
+        self.assertIn("Пришлите подозрительное", bot.replies[1][1])
+
+    def test_russian_text_gets_russian_frame(self):
+        bot = self.bot()
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "Привет, как дела?"}})
+        self.assertIn("Подозрительно", bot.replies[0][1])  # FakeAI always says Suspicious
+        self.assertNotIn("Signals", bot.replies[0][1])
 
 
 if __name__ == "__main__":

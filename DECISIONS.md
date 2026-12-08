@@ -81,3 +81,10 @@
 - Changes: language detection now uses Whisper `base` (`WHISPER_DETECT_MODEL_SIZE`), decoding stays on `small`; temperature fallback and conditioning on previous text are off. Result on the same clips: median 11.2 s, p95 18.3 s, 90% within 15 s.
 - Rejected: `base` for decoding too (4.5 s, but it changed the scam verdict more often: 80% / 60% agreement for ru / kk vs 90% / 70% with `small`).
 - Found a major limit: on TTS-read test messages Whisper `small` has ~93% word error rate for Kazakh (31% for Russian). Kazakh voice content checks are unreliable; this is reported in README and is the main follow-up (a Kazakh-tuned ASR model).
+
+## 2026-12-08 — Bot language and unsure-AI false alarms (Yernur)
+
+- Found in the first live Telegram demo: replies mixed English frame text with Russian model reasons, and "see you tomorrow at 6 at the cafe" was called Suspicious (the rules said Safe; a free model said Suspicious at 25% confidence).
+- The reply frame (verdict, headings, voice notes, footer) now follows the message language (ru/kk/en, same detector as the rules); `/start`, errors and unsupported-message replies follow the sender's Telegram interface language, defaulting to Russian. The language code is read per message and not stored.
+- AI merge rule: an AI "Suspicious" below 0.5 confidence on a message the rules call Safe is reported as Safe. Confident AI warnings and AI "Scam" still raise the verdict; rule warnings still cannot be lowered by the AI. The prompt no longer suggests Suspicious when evidence is missing and asks for reasons in the message's language.
+- Trade-off: an unsure model can no longer flag a scam the rules miss. This rule was made before the 300-message AI run, so that run measures it (false-alarm rate vs scam warning rate).
