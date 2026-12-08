@@ -1,0 +1,368 @@
+{
+  "augmented_head": {
+    "layer": 3,
+    "C": 0.001,
+    "threshold": 0.380958,
+    "dev_eer": 0.0375
+  },
+  "results": {
+    "current_head": {
+      "dev_eer": 0.0458,
+      "test_clean": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9578,
+          "synthetic_precision": 0.9537,
+          "synthetic_recall": 0.9622,
+          "synthetic_f1": 0.958,
+          "real_recall": 0.9533,
+          "macro_f1": 0.9578,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 429,
+              "predicted_synthetic": 21
+            },
+            "actual_synthetic": {
+              "predicted_real": 17,
+              "predicted_synthetic": 433
+            }
+          }
+        },
+        "eer": 0.0467,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.9733,
+            "eer": 0.02
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.9967,
+            "eer": 0.0067
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.9033,
+            "eer": 0.1
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1267
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 0.9733
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.8933
+          }
+        }
+      },
+      "test_noisy": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.8889,
+          "synthetic_precision": 0.9397,
+          "synthetic_recall": 0.8311,
+          "synthetic_f1": 0.8821,
+          "real_recall": 0.9467,
+          "macro_f1": 0.8885,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 426,
+              "predicted_synthetic": 24
+            },
+            "actual_synthetic": {
+              "predicted_real": 76,
+              "predicted_synthetic": 374
+            }
+          }
+        },
+        "eer": 0.1044,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.8767,
+            "eer": 0.14
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.92,
+            "eer": 0.0733
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.87,
+            "eer": 0.1333
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.0267
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1267
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.7333
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 0.6
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.6
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 0.7467
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 0.88
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 0.9867
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.8533
+          }
+        }
+      }
+    },
+    "augmented_head": {
+      "dev_eer": 0.0375,
+      "test_clean": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9356,
+          "synthetic_precision": 0.9336,
+          "synthetic_recall": 0.9378,
+          "synthetic_f1": 0.9357,
+          "real_recall": 0.9333,
+          "macro_f1": 0.9356,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 420,
+              "predicted_synthetic": 30
+            },
+            "actual_synthetic": {
+              "predicted_real": 28,
+              "predicted_synthetic": 422
+            }
+          }
+        },
+        "eer": 0.0667,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.9333,
+            "eer": 0.0533
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.9767,
+            "eer": 0.0267
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.8967,
+            "eer": 0.0733
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.1067
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.0333
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.06
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 0.9333
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 0.9733
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.7067
+          }
+        }
+      },
+      "test_noisy": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9078,
+          "synthetic_precision": 0.8737,
+          "synthetic_recall": 0.9533,
+          "synthetic_f1": 0.9118,
+          "real_recall": 0.8622,
+          "macro_f1": 0.9076,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 388,
+              "predicted_synthetic": 62
+            },
+            "actual_synthetic": {
+              "predicted_real": 21,
+              "predicted_synthetic": 429
+            }
+          }
+        },
+        "eer": 0.0933,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.8733,
+            "eer": 0.1267
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.9267,
+            "eer": 0.06
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.9233,
+            "eer": 0.0933
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.1267
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1333
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1533
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 0.7667
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.7
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 0.9733
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 1.0
+          }
+        }
+      }
+    }
+  }
+}

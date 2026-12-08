@@ -104,3 +104,11 @@
 - Median word error rate on real speech: `small` 0.77, akuzdeuov/whisper-base.kk 0.11 (2.2 s per clip), BauyrjanQ/whisper-small-kk 0.53, a Kazakh large-v3-turbo CT2 0.07 but 26 s per clip (too slow for the 15 s target).
 - Chosen: akuzdeuov/whisper-base.kk (Apache-2.0) for speech detected as Kazakh; Russian/English stay on `small`. Not compared: Jazira1992 model (ONNX only), KRASR models (licence "other"), a 1.6 GB CT2 model (too slow).
 - Limits: the `base` detector picks Kazakh for 78% of real Kazakh clips, the rest still use `small`; the model may have seen FLEURS in training (card lists KSC2 only), so the FLEURS score may be optimistic. The TTS set (verdict agreement 0.8 vs 0.5) is the more independent check.
+
+## 2026-12-08 — Noise-augmented voice model tried, not adopted (Yernur)
+
+- Goal: cut the 12.7% false alarms on real Russian clips, which may come from a recording-chain shortcut (real clips are noisy, TTS is clean). `scripts/augment_voice_model.py` added one noisy copy of every train clip, real and synthetic alike: coloured noise or mains hum at 5–25 dB SNR, telephone band-pass on half, Opus 12–24 kbps. Layer, C and threshold were still chosen on the clean dev split.
+- Rule set before the run: adopt only if it is better without losing detection. Test results (`evaluation/audio/augmentation-report.json`), current → augmented:
+  - clean test: accuracy 0.958 → 0.936; real Russian flagged 12.7% → 6.0%, but all real clips flagged 4.7% → 6.7% (English ASVspoof real 0.7% → 10.7%, Kazakh 0.7% → 3.3%); Piper `ruslan` caught 89% → 71%.
+  - noisy copy of test: accuracy 0.889 → 0.908; synthetic caught 83% → 95%, but real clips flagged 5.3% → 13.8%.
+- Decision: keep the current head. The augmentation moved false alarms between languages instead of removing them, and it raises false alarms on noisy real calls, the case users will send. The script and report stay in the repository as a documented negative result.
