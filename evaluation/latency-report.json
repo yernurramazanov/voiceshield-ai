@@ -1,0 +1,41 @@
+{
+  "clips": 30,
+  "clip_seconds": {
+    "median_s": 8.0,
+    "p95_s": 8.0,
+    "max_s": 8.0
+  },
+  "text_verdict": "rules baseline (no LLM call)",
+  "model_load_and_warmup_s": 35.9,
+  "per_message": {
+    "voice_model": {
+      "median_s": 2.22,
+      "p95_s": 2.59,
+      "max_s": 2.68
+    },
+    "transcription": {
+      "median_s": 8.95,
+      "p95_s": 15.71,
+      "max_s": 26.79
+    },
+    "text_verdict": {
+      "median_s": 0.0,
+      "p95_s": 0.0,
+      "max_s": 0.02
+    },
+    "total": {
+      "median_s": 11.17,
+      "p95_s": 18.3,
+      "max_s": 29.15
+    }
+  },
+  "within_15s_target": 0.9,
+  "machine": {
+    "cpu": "Intel64 Family 6 Model 142 Stepping 11, GenuineIntel",
+    "system": "Windows-11-10.0.26300-SP0"
+  },
+  "not_included": [
+    "Telegram file download and reply upload",
+    "LLM call"
+  ]
+}

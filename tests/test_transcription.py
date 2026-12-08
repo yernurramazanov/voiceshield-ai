@@ -24,8 +24,9 @@ class FakeWhisper:
     def detect_language(self, samples):
         return self.probs[0][0], self.probs[0][1], self.probs
 
-    def transcribe(self, samples, language=None, beam_size=5, vad_filter=True):
+    def transcribe(self, samples, language=None, beam_size=5, vad_filter=True, **options):
         self.language = language
+        self.options = options
         return (Segment(text) for text in self.segments), None
 
 
@@ -51,6 +52,13 @@ class LocalWhisperTests(unittest.TestCase):
         model = FakeWhisper(probs=[("ru", 0.7), ("kk", 0.2), ("en", 0.1)])
         FakeTranscriber(model=model).transcribe(b"ogg-bytes")
         self.assertEqual(model.language, "ru")
+
+    def test_separate_detector_picks_language_and_no_temperature_fallback(self):
+        model = FakeWhisper(probs=[("ru", 0.9)])
+        detector = FakeWhisper(probs=[("kk", 0.8)])
+        FakeTranscriber(model=model, detect_model=detector).transcribe(b"ogg-bytes")
+        self.assertEqual(model.language, "kk")  # the detector's choice is used for decoding
+        self.assertEqual(model.options["temperature"], 0.0)
 
     def test_invalid_beam_size_is_reported(self):
         with mock.patch.dict(os.environ, {"WHISPER_BEAM_SIZE": "   wide"}):

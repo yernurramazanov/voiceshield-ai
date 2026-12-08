@@ -8,15 +8,16 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import shutil
-import subprocess
 from typing import Protocol
 
+from .audio import decode_to_float32
 from .config import load_local_env
 
 SUPPORTED_LANGUAGES = ("ru", "kk", "en")
 DEFAULT_LOCAL_MODEL = "small"
-SAMPLE_RATE = 16_000
+# Language detection is a full encoder pass; `base` picks ru/kk/en as reliably as `small`
+# on our clips at a third of the CPU time (evaluation/latency-report.json).
+DEFAULT_DETECT_MODEL = "base"
 MAX_AUDIO_SECONDS = 300
 MIN_FALLBACK_PROBABILITY = 0.1
 
@@ -35,8 +36,9 @@ def default_whisper_dir() -> Path:
 class LocalWhisperTranscriber:
     """Transcribe in memory with faster-whisper on CPU (int8)."""
 
-    def __init__(self, model_size: str | None = None, *, model=None, download_root: str | Path | None = None):
+    def __init__(self, model_size: str | None = None, *, model=None, detect_model=None, download_root: str | Path | None = None):
         self.model_size = model_size or os.getenv("WHISPER_MODEL_SIZE", "").strip() or DEFAULT_LOCAL_MODEL
+        self.detect_model_size = os.getenv("WHISPER_DETECT_MODEL_SIZE", "").strip() or DEFAULT_DETECT_MODEL
         self._download_root = Path(download_root) if download_root else default_whisper_dir()
         # Greedy decoding (beam 1) matched beam 5 on our test clips and is ~15% faster on CPU.
         try:
@@ -44,15 +46,22 @@ class LocalWhisperTranscriber:
         except ValueError:
             raise RuntimeError("WHISPER_BEAM_SIZE must be a positive integer") from None
         self._model = model
+        # An injected model (tests) also detects the language unless a detector is given.
+        self._detect_model = detect_model if detect_model is not None else (model if model is not None else None)
+
+    def _whisper(self, size: str):
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError as exc:
+            raise RuntimeError("Install optional voice dependencies: pip install -r requirements-audio.txt") from exc
+        self._download_root.mkdir(parents=True, exist_ok=True)
+        return WhisperModel(size, device="cpu", compute_type="int8", download_root=str(self._download_root))
 
     def _load(self):
         if self._model is None:
-            try:
-                from faster_whisper import WhisperModel
-            except ImportError as exc:
-                raise RuntimeError("Install optional voice dependencies: pip install -r requirements-audio.txt") from exc
-            self._download_root.mkdir(parents=True, exist_ok=True)
-            self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8", download_root=str(self._download_root))
+            self._model = self._whisper(self.model_size)
+        if self._detect_model is None:
+            self._detect_model = self._model if self.detect_model_size == self.model_size else self._whisper(self.detect_model_size)
         return self._model
 
     @staticmethod
@@ -75,21 +84,7 @@ class LocalWhisperTranscriber:
 
     @staticmethod
     def _decode(audio: bytes):
-        """Decode any FFmpeg-readable clip to 16 kHz mono float32 through pipes (no temp files)."""
-        import numpy as np
-
-        ffmpeg = shutil.which("ffmpeg")
-        if not ffmpeg:
-            raise RuntimeError("Install ffmpeg to transcribe voice messages locally")
-        # Untrusted input: allow only the stdin pipe so playlist-style formats cannot open files or URLs.
-        result = subprocess.run(
-            [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-t", str(MAX_AUDIO_SECONDS),
-             "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "pipe:1"],
-            input=audio, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False,
-        )
-        if result.returncode != 0 or not result.stdout:
-            raise RuntimeError("ffmpeg could not decode voice audio")
-        return np.frombuffer(result.stdout, dtype=np.float32)
+        return decode_to_float32(audio, MAX_AUDIO_SECONDS)
 
     def transcribe(self, audio: bytes, filename: str = "voice.ogg", content_type: str = "audio/ogg") -> str:
         if not audio:
@@ -100,9 +95,11 @@ class LocalWhisperTranscriber:
         except Exception as exc:
             raise RuntimeError(f"Could not decode voice audio ({type(exc).__name__})") from None
         # Whisper often confuses Kazakh with related languages; restrict the choice to ru/kk/en.
-        language = self.detect_language(model, samples)
+        language = self.detect_language(self._detect_model, samples)
         try:
-            segments, _ = model.transcribe(samples, language=language, beam_size=self.beam_size, vad_filter=True)
+            # No temperature fallback: retries on "low-quality" output took up to 99 s per clip on CPU.
+            segments, _ = model.transcribe(samples, language=language, beam_size=self.beam_size, vad_filter=True,
+                                           temperature=0.0, condition_on_previous_text=False)
             transcript = " ".join(segment.text.strip() for segment in segments).strip()
         except Exception as exc:
             raise RuntimeError(f"Local transcription failed ({type(exc).__name__})") from None

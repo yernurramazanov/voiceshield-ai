@@ -1,0 +1,40 @@
+{
+  "task": "voice_authenticity_signal",
+  "split": "test",
+  "sample_count": 900,
+  "label_counts": {
+    "real": 450,
+    "synthetic": 450
+  },
+  "model_revision": "a272b13c143633e25522af89a2156c871f3fe34b",
+  "model_sha256": "af9094785634d4eb2a8e1f8dacce994dea1a1a4ae704d4f86f95216b6833186f",
+  "decision_threshold": 0.5,
+  "metrics_at_decision_threshold": {
+    "accuracy": 0.81,
+    "synthetic_precision": 0.7352445193929174,
+    "synthetic_recall": 0.9688888888888889,
+    "synthetic_f1": 0.8360498561840843,
+    "real_recall": 0.6511111111111111,
+    "macro_f1": 0.8050790892545256,
+    "confusion_matrix": {
+      "actual_real": {
+        "predicted_real": 293,
+        "predicted_synthetic": 157
+      },
+      "actual_synthetic": {
+        "predicted_real": 14,
+        "predicted_synthetic": 436
+      }
+    }
+  },
+  "score_ranking_metric": {
+    "discrete_eer": 0.15777777777777777,
+    "eer_threshold": 0.8037
+  },
+  "mean_inference_seconds_per_clip": 0.4895818935555831,
+  "limitations": [
+    "This is a finite-sample estimate for the supplied split, not a population guarantee.",
+    "Report whether speakers, source recordings, and generation systems were separated across splits.",
+    "The third-party research model is not a team-trained model or proof of speaker identity."
+  ]
+}

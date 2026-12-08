@@ -67,3 +67,17 @@
 - Rules were revised on the pilot only: a request for a code/password/PIN is now Scam on its own (weight 5); remote-access/app-install requests are a separate, heavier cue; added callback requests, lost/broken-phone stories and missing ru/kk/en phrasings. The pilot now scores 1.0, which reflects tuning, not quality.
 - Held-out rules baseline: accuracy 0.647, macro F1 0.622, false-alarm rate 2.9%, scam warning rate 80.8% (exact Scam recall 0.392). The main failure is calling scams Suspicious, and 19% of scams get no warning. The baseline is kept as an explainable fallback and as the comparison point for the AI mode, whose 300-message run is still pending (it exceeds the free quota).
 - `scripts/evaluate.py` now reports false-alarm rate, scam warning rate, exact Scam recall, per-language metrics and per-message latency.
+
+## 2026-12-08 — Team voice model trained and evaluated (Yernur)
+
+- The voice check now defaults to the team's own model: frozen WavLM Base Plus (`microsoft/wavlm-base-plus`, pinned revision) layer-mean features with a logistic-regression head trained on our dataset (`evaluation/audio/DATASET.md`). This replaces the borrowed LCNN as default and satisfies the proposal's "own model" requirement; the LCNN stays available as `VOICE_DETECTOR=lcnn` for comparison.
+- Layer 5, C = 0.001 and the threshold were chosen on dev; test (900 clips, unseen speakers/sentences/generators) was scored once: accuracy 0.958, EER 0.047, versus LCNN 0.810 / 0.158 on the same clips.
+- Known weaknesses kept visible: 12.7% of real Russian clips are flagged; a no-WavLM probe on simple signal statistics already reaches EER 0.067 on Russian and 0.20 overall, so part of the ru/kk result is a recording-chain shortcut. No modern commercial voice clones were tested. The score is a warning signal that can only raise the text verdict.
+- Clips are scored in 4-second windows (up to 5) to keep CPU latency down; training and serving share the same decode and conditioning code.
+
+## 2026-12-08 — Latency and transcription quality (Yernur)
+
+- Measured end-to-end local latency for a voice message (`scripts/measure_latency.py`; 30 test clips of 8 s; models preloaded; rules verdict; no Telegram transfer or LLM call). With Whisper `small` for both detection and decoding: median 16.8 s, only 30% within the 15 s target, and one clip took 91 s because of Whisper's temperature-fallback retries.
+- Changes: language detection now uses Whisper `base` (`WHISPER_DETECT_MODEL_SIZE`), decoding stays on `small`; temperature fallback and conditioning on previous text are off. Result on the same clips: median 11.2 s, p95 18.3 s, 90% within 15 s.
+- Rejected: `base` for decoding too (4.5 s, but it changed the scam verdict more often: 80% / 60% agreement for ru / kk vs 90% / 70% with `small`).
+- Found a major limit: on TTS-read test messages Whisper `small` has ~93% word error rate for Kazakh (31% for Russian). Kazakh voice content checks are unreliable; this is reported in README and is the main follow-up (a Kazakh-tuned ASR model).

@@ -38,10 +38,10 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Run the development-pilot baseline and record its initial metrics and limitations.
 - [x] Run the initial AI evaluation; record provider, returned model IDs, date, metrics, and errors.
 - [ ] Run a controlled AI evaluation on the larger frozen held-out set with a fixed model or a clearly defined routing policy.
-- [ ] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split; otherwise document the revised scope and instructor decision.
-- [ ] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model or document an approved scope revision.
-- [ ] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
-- [ ] Measure end-to-end latency against the proposal's 15-second target.
+- [x] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split (team WavLM + logistic-regression head; test EER 0.047, `evaluation/audio/team-model-report.json`).
+- [x] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model (LCNN test EER 0.158; team model is now the default).
+- [x] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
+- [x] Measure end-to-end latency against the proposal's 15-second target (median 11.2 s, 90% within 15 s, without LLM/Telegram transfer; `evaluation/latency-report.json`).
 - [ ] Complete the student reflection, add remaining agent session logs, README screenshots/demo video, and verify a clean setup.
 - [ ] Create the reviewed `v1.0` commit/tag in the canonical GitHub repository after the above evidence exists.
 
@@ -49,7 +49,7 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 
 - [ ] Fresh setup instructions work from a clean machine.
 - [ ] Telegram text and voice flow returns verdict, evidence, and action advice.
-- [ ] Optional voice-authenticity signal is evaluated on a documented held-out audio set; don't present the research prototype as team-trained.
+- [x] Optional voice-authenticity signal is evaluated on a documented held-out audio set; don't present the research prototype as team-trained.
 - [ ] Audio bytes are not persisted by the bot.
 - [ ] AI evaluation compares the model with the rules baseline on a fixed held-out set.
 - [ ] No keys, tokens, private user messages, or real-person cloned voices are committed.

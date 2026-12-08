@@ -1,3 +1,7 @@
 numpy
 onnxruntime
 faster-whisper
+# Team voice model (WavLM encoder). On a CPU-only machine install torch from
+# https://download.pytorch.org/whl/cpu to avoid the large CUDA build.
+torch
+transformers

@@ -1,0 +1,518 @@
+{
+  "model": "team WavLM-layer-mean + logistic regression",
+  "encoder": "microsoft/wavlm-base-plus@4c66d4806a428f2e922ccfa1a962776e232d487b",
+  "selected": {
+    "layer": 5,
+    "C": 0.001,
+    "threshold": 0.449684,
+    "selection": "lowest dev EER"
+  },
+  "train_clips": 1800,
+  "dev": {
+    "clips": 480,
+    "label_counts": {
+      "real": 240,
+      "synthetic": 240
+    },
+    "metrics_at_frozen_threshold": {
+      "accuracy": 0.9542,
+      "synthetic_precision": 0.9542,
+      "synthetic_recall": 0.9542,
+      "synthetic_f1": 0.9542,
+      "real_recall": 0.9542,
+      "macro_f1": 0.9542,
+      "confusion_matrix": {
+        "actual_real": {
+          "predicted_real": 229,
+          "predicted_synthetic": 11
+        },
+        "actual_synthetic": {
+          "predicted_real": 11,
+          "predicted_synthetic": 229
+        }
+      }
+    },
+    "eer": {
+      "discrete_eer": 0.0458,
+      "eer_threshold": 0.4497
+    },
+    "by_language": {
+      "en": {
+        "clips": 200,
+        "accuracy": 0.925,
+        "eer": 0.06
+      },
+      "kk": {
+        "clips": 140,
+        "accuracy": 0.9929,
+        "eer": 0.0
+      },
+      "ru": {
+        "clips": 140,
+        "accuracy": 0.9571,
+        "eer": 0.0
+      }
+    },
+    "by_source_or_generator": {
+      "ASVspoof 2019 LA eval": {
+        "clips": 100,
+        "false_alarm_rate": 0.04
+      },
+      "FLEURS kk_kz dev": {
+        "clips": 70,
+        "false_alarm_rate": 0.0143
+      },
+      "FLEURS ru_ru dev": {
+        "clips": 70,
+        "false_alarm_rate": 0.0857
+      },
+      "asvspoof2019-A07": {
+        "clips": 17,
+        "detection_rate": 0.9412
+      },
+      "asvspoof2019-A08": {
+        "clips": 17,
+        "detection_rate": 0.9412
+      },
+      "asvspoof2019-A09": {
+        "clips": 17,
+        "detection_rate": 1.0
+      },
+      "asvspoof2019-A10": {
+        "clips": 17,
+        "detection_rate": 0.6471
+      },
+      "asvspoof2019-A11": {
+        "clips": 16,
+        "detection_rate": 0.875
+      },
+      "asvspoof2019-A12": {
+        "clips": 16,
+        "detection_rate": 0.9375
+      },
+      "piper-kk-iseke": {
+        "clips": 70,
+        "detection_rate": 1.0
+      },
+      "sapi-ru-irina": {
+        "clips": 70,
+        "detection_rate": 1.0
+      }
+    }
+  },
+  "test": {
+    "clips": 900,
+    "label_counts": {
+      "real": 450,
+      "synthetic": 450
+    },
+    "metrics_at_frozen_threshold": {
+      "accuracy": 0.9578,
+      "synthetic_precision": 0.9537,
+      "synthetic_recall": 0.9622,
+      "synthetic_f1": 0.958,
+      "real_recall": 0.9533,
+      "macro_f1": 0.9578,
+      "confusion_matrix": {
+        "actual_real": {
+          "predicted_real": 429,
+          "predicted_synthetic": 21
+        },
+        "actual_synthetic": {
+          "predicted_real": 17,
+          "predicted_synthetic": 433
+        }
+      }
+    },
+    "eer": {
+      "discrete_eer": 0.0467,
+      "eer_threshold": 0.4637
+    },
+    "by_language": {
+      "en": {
+        "clips": 300,
+        "accuracy": 0.9733,
+        "eer": 0.02
+      },
+      "kk": {
+        "clips": 300,
+        "accuracy": 0.9967,
+        "eer": 0.0067
+      },
+      "ru": {
+        "clips": 300,
+        "accuracy": 0.9033,
+        "eer": 0.1
+      }
+    },
+    "by_source_or_generator": {
+      "ASVspoof 2019 LA eval": {
+        "clips": 150,
+        "false_alarm_rate": 0.0067
+      },
+      "FLEURS kk_kz test": {
+        "clips": 150,
+        "false_alarm_rate": 0.0067
+      },
+      "FLEURS ru_ru test": {
+        "clips": 150,
+        "false_alarm_rate": 0.1267
+      },
+      "asvspoof2019-A13": {
+        "clips": 30,
+        "detection_rate": 1.0
+      },
+      "asvspoof2019-A14": {
+        "clips": 30,
+        "detection_rate": 0.9667
+      },
+      "asvspoof2019-A15": {
+        "clips": 30,
+        "detection_rate": 0.9
+      },
+      "asvspoof2019-A17": {
+        "clips": 30,
+        "detection_rate": 1.0
+      },
+      "asvspoof2019-A18": {
+        "clips": 30,
+        "detection_rate": 0.9
+      },
+      "mms-tts-kaz": {
+        "clips": 75,
+        "detection_rate": 1.0
+      },
+      "mms-tts-rus": {
+        "clips": 75,
+        "detection_rate": 0.9733
+      },
+      "piper-kk-raya": {
+        "clips": 75,
+        "detection_rate": 1.0
+      },
+      "piper-ru-ruslan": {
+        "clips": 75,
+        "detection_rate": 0.8933
+      }
+    }
+  },
+  "dev_search": [
+    {
+      "layer": 0,
+      "C": 0.001,
+      "dev_eer": 0.22916666666666666,
+      "threshold": 0.4328113794326782
+    },
+    {
+      "layer": 0,
+      "C": 0.01,
+      "dev_eer": 0.19583333333333333,
+      "threshold": 0.38525402545928955
+    },
+    {
+      "layer": 0,
+      "C": 0.1,
+      "dev_eer": 0.18333333333333332,
+      "threshold": 0.32567861676216125
+    },
+    {
+      "layer": 0,
+      "C": 1.0,
+      "dev_eer": 0.175,
+      "threshold": 0.20948652923107147
+    },
+    {
+      "layer": 1,
+      "C": 0.001,
+      "dev_eer": 0.13333333333333333,
+      "threshold": 0.45310860872268677
+    },
+    {
+      "layer": 1,
+      "C": 0.01,
+      "dev_eer": 0.14166666666666666,
+      "threshold": 0.3489227294921875
+    },
+    {
+      "layer": 1,
+      "C": 0.1,
+      "dev_eer": 0.12916666666666668,
+      "threshold": 0.2750561237335205
+    },
+    {
+      "layer": 1,
+      "C": 1.0,
+      "dev_eer": 0.14583333333333334,
+      "threshold": 0.1372574418783188
+    },
+    {
+      "layer": 2,
+      "C": 0.001,
+      "dev_eer": 0.10416666666666667,
+      "threshold": 0.44604358077049255
+    },
+    {
+      "layer": 2,
+      "C": 0.01,
+      "dev_eer": 0.09583333333333334,
+      "threshold": 0.31568169593811035
+    },
+    {
+      "layer": 2,
+      "C": 0.1,
+      "dev_eer": 0.10833333333333334,
+      "threshold": 0.19932036101818085
+    },
+    {
+      "layer": 2,
+      "C": 1.0,
+      "dev_eer": 0.1,
+      "threshold": 0.07616104185581207
+    },
+    {
+      "layer": 3,
+      "C": 0.001,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.3913765549659729
+    },
+    {
+      "layer": 3,
+      "C": 0.01,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.2798885405063629
+    },
+    {
+      "layer": 3,
+      "C": 0.1,
+      "dev_eer": 0.05,
+      "threshold": 0.19224205613136292
+    },
+    {
+      "layer": 3,
+      "C": 1.0,
+      "dev_eer": 0.05,
+      "threshold": 0.08804653584957123
+    },
+    {
+      "layer": 4,
+      "C": 0.001,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.41964635252952576
+    },
+    {
+      "layer": 4,
+      "C": 0.01,
+      "dev_eer": 0.04583333333333333,
+      "threshold": 0.33740413188934326
+    },
+    {
+      "layer": 4,
+      "C": 0.1,
+      "dev_eer": 0.04583333333333333,
+      "threshold": 0.2516477406024933
+    },
+    {
+      "layer": 4,
+      "C": 1.0,
+      "dev_eer": 0.05,
+      "threshold": 0.17715582251548767
+    },
+    {
+      "layer": 5,
+      "C": 0.001,
+      "dev_eer": 0.04583333333333333,
+      "threshold": 0.4496840536594391
+    },
+    {
+      "layer": 5,
+      "C": 0.01,
+      "dev_eer": 0.04583333333333333,
+      "threshold": 0.34560269117355347
+    },
+    {
+      "layer": 5,
+      "C": 0.1,
+      "dev_eer": 0.05,
+      "threshold": 0.2527309060096741
+    },
+    {
+      "layer": 5,
+      "C": 1.0,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.14490582048892975
+    },
+    {
+      "layer": 6,
+      "C": 0.001,
+      "dev_eer": 0.04583333333333333,
+      "threshold": 0.41147348284721375
+    },
+    {
+      "layer": 6,
+      "C": 0.01,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.31071609258651733
+    },
+    {
+      "layer": 6,
+      "C": 0.1,
+      "dev_eer": 0.05,
+      "threshold": 0.19275595247745514
+    },
+    {
+      "layer": 6,
+      "C": 1.0,
+      "dev_eer": 0.05,
+      "threshold": 0.10481037944555283
+    },
+    {
+      "layer": 7,
+      "C": 0.001,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.44158801436424255
+    },
+    {
+      "layer": 7,
+      "C": 0.01,
+      "dev_eer": 0.05416666666666667,
+      "threshold": 0.3057025074958801
+    },
+    {
+      "layer": 7,
+      "C": 0.1,
+      "dev_eer": 0.0625,
+      "threshold": 0.17504265904426575
+    },
+    {
+      "layer": 7,
+      "C": 1.0,
+      "dev_eer": 0.058333333333333334,
+      "threshold": 0.08761211484670639
+    },
+    {
+      "layer": 8,
+      "C": 0.001,
+      "dev_eer": 0.07916666666666666,
+      "threshold": 0.4764716923236847
+    },
+    {
+      "layer": 8,
+      "C": 0.01,
+      "dev_eer": 0.09166666666666666,
+      "threshold": 0.3991607129573822
+    },
+    {
+      "layer": 8,
+      "C": 0.1,
+      "dev_eer": 0.09583333333333334,
+      "threshold": 0.2666013538837433
+    },
+    {
+      "layer": 8,
+      "C": 1.0,
+      "dev_eer": 0.11666666666666667,
+      "threshold": 0.1491328775882721
+    },
+    {
+      "layer": 9,
+      "C": 0.001,
+      "dev_eer": 0.0875,
+      "threshold": 0.4586602449417114
+    },
+    {
+      "layer": 9,
+      "C": 0.01,
+      "dev_eer": 0.09166666666666666,
+      "threshold": 0.36920925974845886
+    },
+    {
+      "layer": 9,
+      "C": 0.1,
+      "dev_eer": 0.1,
+      "threshold": 0.30975112318992615
+    },
+    {
+      "layer": 9,
+      "C": 1.0,
+      "dev_eer": 0.1125,
+      "threshold": 0.17374414205551147
+    },
+    {
+      "layer": 10,
+      "C": 0.001,
+      "dev_eer": 0.09583333333333334,
+      "threshold": 0.4374716281890869
+    },
+    {
+      "layer": 10,
+      "C": 0.01,
+      "dev_eer": 0.12083333333333333,
+      "threshold": 0.3519119322299957
+    },
+    {
+      "layer": 10,
+      "C": 0.1,
+      "dev_eer": 0.125,
+      "threshold": 0.23306241631507874
+    },
+    {
+      "layer": 10,
+      "C": 1.0,
+      "dev_eer": 0.1375,
+      "threshold": 0.12754277884960175
+    },
+    {
+      "layer": 11,
+      "C": 0.001,
+      "dev_eer": 0.1,
+      "threshold": 0.5128912329673767
+    },
+    {
+      "layer": 11,
+      "C": 0.01,
+      "dev_eer": 0.12083333333333333,
+      "threshold": 0.4547612965106964
+    },
+    {
+      "layer": 11,
+      "C": 0.1,
+      "dev_eer": 0.12916666666666668,
+      "threshold": 0.3467092514038086
+    },
+    {
+      "layer": 11,
+      "C": 1.0,
+      "dev_eer": 0.1375,
+      "threshold": 0.22515766322612762
+    },
+    {
+      "layer": 12,
+      "C": 0.001,
+      "dev_eer": 0.13333333333333333,
+      "threshold": 0.5099441409111023
+    },
+    {
+      "layer": 12,
+      "C": 0.01,
+      "dev_eer": 0.14166666666666666,
+      "threshold": 0.3988147974014282
+    },
+    {
+      "layer": 12,
+      "C": 0.1,
+      "dev_eer": 0.15833333333333333,
+      "threshold": 0.2804247736930847
+    },
+    {
+      "layer": 12,
+      "C": 1.0,
+      "dev_eer": 0.1625,
+      "threshold": 0.15907762944698334
+    }
+  ],
+  "limitations": [
+    "Test generators are unseen in training, but all synthetic speech comes from TTS/VC systems available to us; newer commercial voice clones may be harder.",
+    "Real ru/kk speech is read FLEURS speech, not spontaneous phone or Telegram calls.",
+    "A score is a warning signal, not proof of identity or authenticity."
+  ]
+}

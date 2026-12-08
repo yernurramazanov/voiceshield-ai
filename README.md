@@ -46,19 +46,34 @@ python -m voiceshield bot
 
 ### Voice transcription
 
-Voice messages need FFmpeg on `PATH` and the optional dependencies (`python -m pip install -r requirements-audio.txt`). With the default `TRANSCRIPTION_BACKEND=local`, the bot decodes audio through FFmpeg pipes and runs Whisper `small` (int8, CPU) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper). The model (~480 MB) is downloaded once into `models/whisper/` (ignored by Git) when the bot starts; set `WHISPER_MODEL_DIR` to keep it elsewhere. Language detection is restricted to Russian, Kazakh, and English. On an 8-thread laptop CPU a 9-second clip took about 14 s (6 s language detection + 8 s decoding); `WHISPER_MODEL_SIZE=base` is roughly 3x faster but weaker, especially for Kazakh. Set `TRANSCRIPTION_BACKEND=api` and `AI_TRANSCRIPTION_MODEL` to use a remote transcription endpoint instead.
+Voice messages need FFmpeg on `PATH` and the optional dependencies (`python -m pip install -r requirements-audio.txt`). With the default `TRANSCRIPTION_BACKEND=local`, the bot decodes audio through FFmpeg pipes and runs Whisper `small` (int8, CPU) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper). The model (~480 MB) is downloaded once into `models/whisper/` (ignored by Git) when the bot starts; set `WHISPER_MODEL_DIR` to keep it elsewhere. Language detection is restricted to Russian, Kazakh, and English. The language is detected with the smaller `base` model (`WHISPER_DETECT_MODEL_SIZE`, ~140 MB extra), which chose ru/kk/en as reliably as `small` at a third of the time; decoding is greedy with no temperature fallback, which had made single clips take up to 99 s.
+
+**Latency** (`python scripts/measure_latency.py`, 30 test clips of 8 s, 8-thread laptop CPU i5-8265U, models preloaded, rules verdict, no Telegram transfer or LLM call): median 11.2 s, p95 18.3 s per voice message; 90% finish within the proposal's 15 s target. Transcription is most of it (median 9.0 s), the voice model takes 2.2 s. Report: `evaluation/latency-report.json`.
+
+**Transcription quality limit.** On 40 held-out test messages read by TTS voices (`scripts/asr_verdict_check.py`, `evaluation/asr-verdict-check.json`), Whisper `small` had a median word error rate of 31% for Russian but about 93% for Kazakh. The rules verdict on the transcript matched the verdict on the original text for 90% of Russian and only 70% of Kazakh messages. `base` was worse (80% / 60%). Kazakh voice messages are therefore the weakest path: the voice-authenticity score still works on them, but the content check often sees a garbled transcript. A Kazakh-tuned speech model is the main follow-up. Set `TRANSCRIPTION_BACKEND=api` and `AI_TRANSCRIPTION_MODEL` to use a remote transcription endpoint instead.
 
 The bot accepts analysis requests only in private chats. Voice bytes stay in memory; the transcript (not the audio) is sent to the configured LLM API, and the media is not persisted. Telegram itself receives the message and may retain pending bot updates for up to 24 hours; the configured AI provider also processes the content under its own current terms.
 
-### Optional experimental voice check
+### Voice authenticity check (team model)
 
-The Telegram bot can run a local voice-authenticity model on voice clips before transcription. It is off by default. To try it:
+The Telegram bot can score voice clips for signs of synthetic speech before transcription. It is off by default. To try it:
 
 1. Install FFmpeg and make sure `ffmpeg` is available on `PATH`.
 2. Install the optional Python dependencies: `python -m pip install -r requirements-audio.txt`.
-3. Set `VOICE_DETECTOR_ENABLED=1` in `.env` and start the bot. On first use, the bot downloads the pinned 3 MB LCNN ONNX weights into `models/voice/`; the model is not committed to Git.
+3. Set `VOICE_DETECTOR_ENABLED=1` in `.env` and start the bot. The default `VOICE_DETECTOR=team` uses our model: a frozen, revision-pinned WavLM Base Plus encoder (downloaded into `models/hf/` on first use) and a logistic-regression head trained by the team (`src/voiceshield/models/voice_head.json`, committed). Clips are scored in up to five 4-second windows.
 
-This is a borrowed research prototype based on ASVspoof 2019 LA. Its model card marks the weights research-only and warns that newer generators, noise, and phone audio can reduce accuracy. It has not been evaluated by this team on a held-out audio set or validated for Kazakh/Russian Telegram recordings. Treat the score as an experimental signal only; a human-like score does not identify the speaker or prove authenticity. The prototype does not satisfy the proposal's “our own model” requirement by itself; the team still needs to train/fine-tune and evaluate its model or agree a scope change with instructors. [Model card](https://huggingface.co/FTIMSDeepFake/deepfake-audio-detector).
+A synthetic-voice score can only raise the text verdict (Safe → Suspicious, Suspicious → Scam when the text already shows danger signals), never lower it.
+
+Held-out test split (900 clips; speakers, sentences and generators unseen in training; see `evaluation/audio/DATASET.md`):
+
+| Model | Accuracy | EER | Real clips flagged | Synthetic clips caught |
+| --- | --- | --- | --- | --- |
+| Team model (WavLM + logistic regression) | 0.958 | 0.047 | 4.7% | 96.2% |
+| Borrowed LCNN (ASVspoof 2019) | 0.810 | 0.158 | 34.9% | 96.9% |
+
+Weak spots: real Russian FLEURS clips are flagged 12.7% of the time, and the unseen Piper `ruslan` voice is caught 89%. A probe with 8 simple signal statistics (no WavLM) reaches test EER 0.20 overall and 0.067 on Russian, so part of the ru/kk separation comes from recording-chain differences between FLEURS and TTS audio, not only from voice synthesis cues. Synthetic speech here comes from open TTS systems and 2019-era attacks; modern commercial voice clones were not tested. Full reports: `evaluation/audio/team-model-report.json`, `lcnn-test-report.json`, `shortcut-probe-report.json`. Retrain with `python -m pip install -r requirements-train.txt`, then `python scripts/build_voice_dataset.py ...` and `python scripts/train_voice_model.py extract` / `train`.
+
+`VOICE_DETECTOR=lcnn` switches to the borrowed baseline: on first use, the bot downloads the pinned 3 MB LCNN ONNX weights into `models/voice/` (not committed). It is a research prototype based on ASVspoof 2019 LA. Its model card marks the weights research-only and warns that newer generators, noise, and phone audio can reduce accuracy. On our test split it flags a third of real clips (table above). For either model, a human-like score does not identify the speaker or prove authenticity; treat the score as a warning signal only. [Model card](https://huggingface.co/FTIMSDeepFake/deepfake-audio-detector).
 
 ## Evaluation
 
@@ -88,7 +103,7 @@ python scripts/audit_audio_manifest.py --manifest evaluation/audio/manifest.json
 python scripts/evaluate_audio.py --manifest evaluation/audio/manifest.jsonl --split test --output evaluation/audio/test-report.json
 ```
 
-The manifest audit checks that declared speaker, source-recording, and (for synthetic clips) generator groups do not cross splits. The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The current third-party research model is not the team's own trained model.
+The manifest audit checks that declared speaker, source-recording, and (for synthetic clips) generator groups do not cross splits. The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The team model's frozen-test results are in `evaluation/audio/team-model-report.json`.
 
 ## Project files
 
