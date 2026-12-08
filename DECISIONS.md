@@ -97,3 +97,10 @@
 - New general cues: card number shared for a transfer; card-data requests (CVV, expiry, card PIN, banking password); fees to receive a payout; "can't talk / don't call"; unsolicited job/loan/cash-on-delivery offers; writing from another or temporary number; a push to open a link.
 - Test, clean run (v2): exact Scam recall 0.392 → 0.617, scam warning rate 0.808 → 0.900, false alarms unchanged at 2.9%, accuracy 0.677.
 - After that run we saw that weakening a bare link (a dev-driven change) contradicted `LABELING.md` and hid 23 link-only Suspicious test messages; it was restored to the guide's rule. v3: accuracy 0.760, scam warning rate 0.950, exact Scam recall 0.667, false alarms 6.7%. v3 is reported as test-informed, not as a clean held-out score.
+
+## 2026-12-08 — Kazakh speech model (Yernur)
+
+- Compared three Kazakh-tuned Whisper models with our multilingual `small` (`scripts/compare_kazakh_asr.py`, `evaluation/kazakh-asr-comparison.json`): 40 real Kazakh FLEURS test recordings plus 20 TTS-read Kazakh test messages, language forced to Kazakh, int8 CPU.
+- Median word error rate on real speech: `small` 0.77, akuzdeuov/whisper-base.kk 0.11 (2.2 s per clip), BauyrjanQ/whisper-small-kk 0.53, a Kazakh large-v3-turbo CT2 0.07 but 26 s per clip (too slow for the 15 s target).
+- Chosen: akuzdeuov/whisper-base.kk (Apache-2.0) for speech detected as Kazakh; Russian/English stay on `small`. Not compared: Jazira1992 model (ONNX only), KRASR models (licence "other"), a 1.6 GB CT2 model (too slow).
+- Limits: the `base` detector picks Kazakh for 78% of real Kazakh clips, the rest still use `small`; the model may have seen FLEURS in training (card lists KSC2 only), so the FLEURS score may be optimistic. The TTS set (verdict agreement 0.8 vs 0.5) is the more independent check.

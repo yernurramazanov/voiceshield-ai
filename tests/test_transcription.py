@@ -60,6 +60,21 @@ class LocalWhisperTests(unittest.TestCase):
         self.assertEqual(model.language, "kk")  # the detector's choice is used for decoding
         self.assertEqual(model.options["temperature"], 0.0)
 
+    def test_kazakh_speech_goes_to_the_kazakh_model(self):
+        model = FakeWhisper(probs=[("kk", 0.9)])
+        kazakh = FakeWhisper(segments=("Ақша жібер",))
+        transcript = FakeTranscriber(model=model, kazakh_model=kazakh).transcribe(b"ogg-bytes")
+        self.assertEqual(transcript, "Ақша жібер")
+        self.assertEqual(kazakh.language, "kk")
+        self.assertEqual(model.language, "unset")  # the multilingual model did not decode
+
+    def test_russian_speech_stays_on_the_multilingual_model(self):
+        model = FakeWhisper(probs=[("ru", 0.9)])
+        kazakh = FakeWhisper()
+        FakeTranscriber(model=model, kazakh_model=kazakh).transcribe(b"ogg-bytes")
+        self.assertEqual(model.language, "ru")
+        self.assertEqual(kazakh.language, "unset")
+
     def test_invalid_beam_size_is_reported(self):
         with mock.patch.dict(os.environ, {"WHISPER_BEAM_SIZE": "   wide"}):
             with self.assertRaisesRegex(RuntimeError, "WHISPER_BEAM_SIZE"):
