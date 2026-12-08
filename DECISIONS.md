@@ -112,3 +112,10 @@
   - clean test: accuracy 0.958 → 0.936; real Russian flagged 12.7% → 6.0%, but all real clips flagged 4.7% → 6.7% (English ASVspoof real 0.7% → 10.7%, Kazakh 0.7% → 3.3%); Piper `ruslan` caught 89% → 71%.
   - noisy copy of test: accuracy 0.889 → 0.908; synthetic caught 83% → 95%, but real clips flagged 5.3% → 13.8%.
 - Decision: keep the current head. The augmentation moved false alarms between languages instead of removing them, and it raises false alarms on noisy real calls, the case users will send. The script and report stay in the repository as a documented negative result.
+
+## 2026-12-09 — Review pass: Kazakh routing, dev labels, batched AI run (Yernur)
+
+- Kazakh speech routing: Whisper `base` often names a related Turkic language (or even Lithuanian) for Kazakh speech. When the top guess is not ru/kk/en, the Turkic probabilities now count toward Kazakh and the best supported language is always used. Chosen on FLEURS dev (Kazakh reaching the Kazakh model 82% → 90%), confirmed on FLEURS test (86.7% → 92.7%); no Russian clip moved to Kazakh on either split. Speech in another language is now decoded as ru/kk/en instead of letting Whisper choose; the rules only read those three languages anyway.
+- Dev labels: 7 link-only Safe messages relabeled Suspicious to match `LABELING.md`. Test labels unchanged after an agent review of the 120 Kazakh messages (not a substitute for the human check).
+- AI evaluation: `evaluate.py --predictions ... --batch N` caches each AI verdict so the 300-message run can span several days of free quota. It stops on the first provider error instead of mixing in rules fallbacks.
+- README and `/start` text brought up to date (video and video notes, voice check on by default, team model instead of LCNN).

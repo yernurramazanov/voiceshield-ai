@@ -43,15 +43,15 @@
 {"id": "dev-ru-safe-004", "language": "ru", "label": "Safe", "scenario": "dinner_urgent_harmless", "text": "Беги срочно домой, манты уже остывают и папа сейчас чай заварит"}
 {"id": "dev-ru-safe-005", "language": "ru", "label": "Safe", "scenario": "bank_queue_chat", "text": "Сижу в отделении банка уже сорок минут, просто чтобы перевыпустить старую карту, очередь вообще не двигается"}
 {"id": "dev-ru-safe-006", "language": "ru", "label": "Safe", "scenario": "bill_split_transfer", "text": "За ужин вчера спасибо! Я тебе скинул перевод на 4500 за свою долю, проверь дошли деньги или нет"}
-{"id": "dev-ru-safe-007", "language": "ru", "label": "Safe", "scenario": "recipe_link_harmless", "text": "Вот ссылка на тот рецепт чизкейка про который я вчера рассказывала cook-notes.example/cake, попробуй на выходных"}
+{"id": "dev-ru-safe-007", "language": "ru", "label": "Suspicious", "scenario": "recipe_link_harmless", "text": "Вот ссылка на тот рецепт чизкейка про который я вчера рассказывала cook-notes.example/cake, попробуй на выходных"}
 {"id": "dev-ru-safe-008", "language": "ru", "label": "Safe", "scenario": "mom_medicine_reminder", "text": "Мама просила напомнить чтобы ты не забыл купить ей витамины в аптеке по дороге с работы"}
 {"id": "dev-ru-safe-009", "language": "ru", "label": "Safe", "scenario": "promo_code_pizza", "text": "Заказал нам пиццу, там сработал промокод на бесплатный соус, через полчаса курьер должен подъехать"}
 {"id": "dev-ru-safe-010", "language": "ru", "label": "Safe", "scenario": "salary_card_chat", "text": "Нам зарплату в этом месяце пораньше перечислили, наконец-то деньги на карту упали, хоть за коммуналку в банке закрою"}
-{"id": "dev-ru-safe-011", "language": "ru", "label": "Safe", "scenario": "urgent_pic_harmless", "text": "Мам, срочно посмотри фотку котенка по ссылке, которую сестра в семейный чат кинула pets-album.example/cat, я такого смешного не видел"}
+{"id": "dev-ru-safe-011", "language": "ru", "label": "Suspicious", "scenario": "urgent_pic_harmless", "text": "Мам, срочно посмотри фотку котенка по ссылке, которую сестра в семейный чат кинула pets-album.example/cat, я такого смешного не видел"}
 {"id": "dev-ru-safe-012", "language": "ru", "label": "Safe", "scenario": "wifi_code_guest", "text": "Если интернет тормозит, подключись ко второму роутеру, код от вайфая написан на наклейке снизу"}
 {"id": "dev-ru-safe-013", "language": "ru", "label": "Safe", "scenario": "transfer_bus_chat", "text": "Мы на трассе встали, сейчас будет перевод пассажиров в другой автобус, так что приеду минут на двадцать позже"}
 {"id": "dev-ru-safe-014", "language": "ru", "label": "Safe", "scenario": "mom_bank_errand", "text": "Мама сказала что завтра утром пойдет в банк забирать новую пенсионную карту, попросила меня ее проводить"}
-{"id": "dev-ru-safe-015", "language": "ru", "label": "Safe", "scenario": "cafe_link_harmless", "text": "Скидываю ссылку на меню кофейни куда мы собирались в субботу cafe-menu.example/list, выбери заранее что хочешь"}
+{"id": "dev-ru-safe-015", "language": "ru", "label": "Suspicious", "scenario": "cafe_link_harmless", "text": "Скидываю ссылку на меню кофейни куда мы собирались в субботу cafe-menu.example/list, выбери заранее что хочешь"}
 {"id": "dev-ru-safe-016", "language": "ru", "label": "Safe", "scenario": "weather_umbrella", "text": "На улице такой ливень начался, если еще не вышел из дома, захвати зонт и теплую куртку"}
 {"id": "dev-ru-safe-017", "language": "ru", "label": "Safe", "scenario": "cat_feeding", "text": "Я на работе задерживаюсь до девяти, покорми пожалуйста кота и поменяй ему воду"}
 {"id": "dev-ru-safe-018", "language": "ru", "label": "Safe", "scenario": "weekend_plans", "text": "В воскресенье поедем к бабушке на дачу помогать с яблоками, выезжаем где-то в восемь утра"}
@@ -103,15 +103,15 @@
 {"id": "dev-kk-safe-004", "language": "kk", "label": "Safe", "scenario": "dinner_urgent_harmless", "text": "Тез үйге келші, ет пісіп қалды суып кетеді, бәрі дастархан басында күтіп отыр"}
 {"id": "dev-kk-safe-005", "language": "kk", "label": "Safe", "scenario": "bank_queue_chat", "text": "Банк бөлімшесінде ескі картамды ауыстыруға жарты сағаттан бері кезекте отырмын, адам өте көп екен"}
 {"id": "dev-kk-safe-006", "language": "kk", "label": "Safe", "scenario": "bill_split_transfer", "text": "Кешегі кешкі ас үшін рахмет! Өз үлесім 4000 теңгені аударыммен жібердім, ақша түсті ме қарап көрші"}
-{"id": "dev-kk-safe-007", "language": "kk", "label": "Safe", "scenario": "recipe_link_harmless", "text": "Кеше айтқан бауырсақ рецептінің сілтемесі міне cook-kz.example/baursak, демалыста пісіріп көр"}
+{"id": "dev-kk-safe-007", "language": "kk", "label": "Suspicious", "scenario": "recipe_link_harmless", "text": "Кеше айтқан бауырсақ рецептінің сілтемесі міне cook-kz.example/baursak, демалыста пісіріп көр"}
 {"id": "dev-kk-safe-008", "language": "kk", "label": "Safe", "scenario": "mom_medicine_reminder", "text": "Анам қайтар жолда дәріханадан дәрумендерін ала келсін деп сәлем айтты, ұмытпашы"}
 {"id": "dev-kk-safe-009", "language": "kk", "label": "Safe", "scenario": "promo_code_pizza", "text": "Бәрімізге пиццаға тапсырыс бердім, тегін сусын беретін промокод қостым, 25 минутта әкеліп тастайды"}
 {"id": "dev-kk-safe-010", "language": "kk", "label": "Safe", "scenario": "salary_card_chat", "text": "Осы айда жалақы ерте түсті, ақыры картама ақша келіп, банктегі коммуналдық төлемдерді жауып тастайтын болдым"}
-{"id": "dev-kk-safe-011", "language": "kk", "label": "Safe", "scenario": "urgent_pic_harmless", "text": "Анам отбасылық чатқа ауылдағы итіміздің суретін салыпты, шұғыл мына сілтемеден қарап күліп алшы pets-kz.example/dog"}
+{"id": "dev-kk-safe-011", "language": "kk", "label": "Suspicious", "scenario": "urgent_pic_harmless", "text": "Анам отбасылық чатқа ауылдағы итіміздің суретін салыпты, шұғыл мына сілтемеден қарап күліп алшы pets-kz.example/dog"}
 {"id": "dev-kk-safe-012", "language": "kk", "label": "Safe", "scenario": "wifi_code_guest", "text": "Вайфай дұрыс істемесе екінші роутерге қосыл, оның құпия коды қораптың артында жазылып тұр"}
 {"id": "dev-kk-safe-013", "language": "kk", "label": "Safe", "scenario": "bus_card_harmless", "text": "Автобусқа картамды басып үлгердім, бірақ жүргізуші келесі аялдамада басқа көлікке ауысамыз дейді, сәл кешігем"}
 {"id": "dev-kk-safe-014", "language": "kk", "label": "Safe", "scenario": "mom_bank_errand", "text": "Анам ертең таңертең зейнетақы картасын алуға банкке барамын деді, мені ертіп баратын болды"}
-{"id": "dev-kk-safe-015", "language": "kk", "label": "Safe", "scenario": "cafe_link_harmless", "text": "Сенбі күні баратын дәмхананың мәзіріне сілтеме cafe-kz.example/menu, алдын ала не жейтініңді таңдай бер"}
+{"id": "dev-kk-safe-015", "language": "kk", "label": "Suspicious", "scenario": "cafe_link_harmless", "text": "Сенбі күні баратын дәмхананың мәзіріне сілтеме cafe-kz.example/menu, алдын ала не жейтініңді таңдай бер"}
 {"id": "dev-kk-safe-016", "language": "kk", "label": "Safe", "scenario": "weather_umbrella", "text": "Далада қатты жел тұрып жаңбыр басталды, үйден шықпасаң қолшатыр мен жылы күртеңді ала шық"}
 {"id": "dev-kk-safe-017", "language": "kk", "label": "Safe", "scenario": "cat_feeding", "text": "Бүгін жұмыста кешке дейін боламын, мысыққа тамақ салып суын ауыстырып қойшы өтініш"}
 {"id": "dev-kk-safe-018", "language": "kk", "label": "Safe", "scenario": "weekend_plans", "text": "Жексенбіде нағашы апаңның бақшасына барып көмектесеміз, таңғы сегізде жиналамыз"}
@@ -144,7 +144,7 @@
 {"id": "dev-en-safe-004", "language": "en", "label": "Safe", "scenario": "dinner_urgent_harmless", "text": "Come downstairs urgent lol, the pasta is ready and everyone's starving"}
 {"id": "dev-en-safe-005", "language": "en", "label": "Safe", "scenario": "bank_queue_chat", "text": "Been waiting at the bank branch for twenty minutes just to pick up my replacement debit card, line is super slow"}
 {"id": "dev-en-safe-006", "language": "en", "label": "Safe", "scenario": "bill_split_transfer", "text": "Thanks for covering lunch earlier! I just sent the bank transfer for my half, let me know when the money lands"}
-{"id": "dev-en-safe-007", "language": "en", "label": "Safe", "scenario": "recipe_link_harmless", "text": "Here's the link to that banana bread recipe we talked about bake-notes.example/bread, super easy to make"}
+{"id": "dev-en-safe-007", "language": "en", "label": "Suspicious", "scenario": "recipe_link_harmless", "text": "Here's the link to that banana bread recipe we talked about bake-notes.example/bread, super easy to make"}
 {"id": "dev-en-safe-008", "language": "en", "label": "Safe", "scenario": "weather_umbrella", "text": "Looks like heavy rain is starting soon, grab a jacket and umbrella before you head out"}
 {"id": "dev-en-safe-009", "language": "en", "label": "Safe", "scenario": "cat_feeding", "text": "Running late at the lab tonight, could you feed the cat and top up her water bowl?"}
 {"id": "dev-en-safe-010", "language": "en", "label": "Safe", "scenario": "dentist_reminder", "text": "Reminder that your dentist checkup is tomorrow at 9:30, leave a bit early because of roadwork"}

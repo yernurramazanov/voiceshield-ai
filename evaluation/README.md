@@ -78,7 +78,18 @@ For a defense, show the commands in a terminal rooted at the repository and open
 - Dev (tuned on, optimistic): accuracy 0.640 → 0.913. Pilot still 1.0.
 - Full outputs: `text/baseline-test-v2.json`, `text/baseline-test-v3.json`, `text/baseline-dev-v2.json`, `text/baseline-pilot-v2.json`.
 
-## Final AI evaluation — pending
+## Label review and dev-label fix (2026-12-09)
+
+- The 120 Kazakh test messages were reviewed against `LABELING.md` by the coding agent (Claude), without looking at rule or AI predictions. This is **not** the human native-speaker check, which is still recommended.
+- Result: no clear label errors; labels kept unchanged (the test set stays frozen). Three Suspicious messages could reasonably be Safe (`test-kk-suspicious-014` asks a neighbour for a phone number, `-024` asks whether you are home for a water delivery, `-030` a child asks for lunch money) and two rental prepayment scams are close to Suspicious (`test-kk-scam-023`, `-040`). One hard negative uses "аударым" (money transfer) where "аударма" (translation) is meant (`test-kk-safe-015`).
+- Dev set: 7 Safe messages with a link and no credential request (recipe, cat photo, café menu; ru 3, kk 3, en 1) contradicted the guide ("a link without a credential request" is Suspicious) and were relabeled Suspicious. The test set had no such case. Dev with the current rules: accuracy 0.960 (`text/baseline-dev-v3.json`); the rules were tuned on dev, so this is optimistic.
+
+## AI evaluation on the 300-message test set — in progress
+
+- Run in daily batches with saved verdicts (`text/ai-test-predictions.jsonl`, synthetic test ids and labels only). Requests go in a fixed hashed order, so each partial run mixes languages and labels.
+- 2026-12-09: 49 of 300 done; the free route answered HTTP 429 (daily quota). 8 different free models answered. Partial numbers are not reported as results until the run is complete.
+
+## Earlier AI notes
 
 The AI evaluation on the frozen held-out set is still pending: it needs one request per message (300), more than the free OpenRouter daily quota, so it needs either a paid/fixed-model key or a run split across days with `--limit`. `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.
 

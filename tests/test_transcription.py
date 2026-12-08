@@ -43,10 +43,21 @@ class LocalWhisperTests(unittest.TestCase):
         self.assertEqual(model.language, "kk")
         self.assertEqual(transcript, "Срочно переведи деньги.")
 
-    def test_unknown_language_falls_back_to_whisper_choice(self):
+    def test_other_language_maps_to_best_supported(self):
         model = FakeWhisper(probs=[("de", 0.95), ("en", 0.03), ("ru", 0.015), ("kk", 0.005)])
         FakeTranscriber(model=model).transcribe(b"ogg-bytes")
-        self.assertIsNone(model.language)
+        self.assertEqual(model.language, "en")
+
+    def test_turkic_guesses_count_toward_kazakh(self):
+        # Kazakh read as Lithuanian/Azerbaijani/Turkish by the detector: Turkic mass beats Russian
+        model = FakeWhisper(probs=[("lt", 0.4), ("ru", 0.2), ("az", 0.15), ("tr", 0.1), ("kk", 0.05)])
+        FakeTranscriber(model=model).transcribe(b"ogg-bytes")
+        self.assertEqual(model.language, "kk")
+
+    def test_russian_top_guess_is_never_moved_to_kazakh(self):
+        model = FakeWhisper(probs=[("ru", 0.45), ("kk", 0.3), ("tt", 0.2)])
+        FakeTranscriber(model=model).transcribe(b"ogg-bytes")
+        self.assertEqual(model.language, "ru")
 
     def test_supported_top_language_is_kept(self):
         model = FakeWhisper(probs=[("ru", 0.7), ("kk", 0.2), ("en", 0.1)])

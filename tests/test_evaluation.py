@@ -62,6 +62,44 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["delta_ai_minus_baseline"]["accuracy"], 0.5)
         self.assertEqual(report["ai_models"], ["free-model-a", "free-model-b"])
 
+    def test_cached_ai_run_stops_on_quota_and_resumes(self):
+        examples = [{"id": f"m{i}", "language": "en", "text": f"message {i}", "label": "Safe"} for i in range(3)]
+
+        def run(ai_side_effect):
+            output = StringIO()
+            argv = ["evaluate.py", "--mode", "ai", "--data", str(data), "--predictions", str(cache)]
+
+            def fake(text, use_ai=False):
+                if not use_ai:
+                    return Analysis("Safe", 0.9, (), "verify")
+                return ai_side_effect(text)
+
+            with patch.object(sys, "argv", argv), patch.object(evaluate, "analyze", side_effect=fake), \
+                    redirect_stdout(output), redirect_stderr(StringIO()):
+                code = evaluate.main()
+            return code, json.loads(output.getvalue())
+
+        calls = []
+
+        def quota_after_one(text):
+            if calls:
+                raise RuntimeError("AI provider returned HTTP 429")
+            calls.append(text)
+            return Analysis("Safe", 0.8, (), "verify", source="llm+rules", model="free-model")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "examples.jsonl"
+            cache = Path(tmp) / "ai.jsonl"
+            data.write_text("".join(json.dumps(row) + "\n" for row in examples), encoding="utf-8")
+            code, report = run(quota_after_one)
+            self.assertEqual(code, 2)  # stopped, not silently scored with the rules fallback
+            self.assertEqual((report["completed"], report["stopped_by"]), (1, "AI provider returned HTTP 429"))
+
+            code, report = run(lambda text: Analysis("Suspicious", 0.8, (), "verify", source="llm+rules", model="free-model"))
+            self.assertEqual(code, 0)
+            self.assertEqual((report["completed"], report["new_requests"]), (3, 2))  # the cached verdict was not requested again
+            self.assertEqual(report["baseline_same_rows"]["accuracy"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

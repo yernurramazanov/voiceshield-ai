@@ -1,0 +1,30 @@
+{
+  "detector": "whisper base (int8)",
+  "clips_per_language": 150,
+  "splits": {
+    "dev": {
+      "old_rule": {
+        "kazakh_routed_to_kk": 0.82,
+        "russian_routed_to_ru": 1.0,
+        "russian_routed_to_kk": 0.0
+      },
+      "turkic_rule": {
+        "kazakh_routed_to_kk": 0.9,
+        "russian_routed_to_ru": 1.0,
+        "russian_routed_to_kk": 0.0
+      }
+    },
+    "test": {
+      "old_rule": {
+        "kazakh_routed_to_kk": 0.867,
+        "russian_routed_to_ru": 1.0,
+        "russian_routed_to_kk": 0.0
+      },
+      "turkic_rule": {
+        "kazakh_routed_to_kk": 0.927,
+        "russian_routed_to_ru": 1.0,
+        "russian_routed_to_kk": 0.0
+      }
+    }
+  }
+}
