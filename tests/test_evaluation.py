@@ -22,6 +22,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(metrics["per_class"]["Suspicious"]["recall"], 0.0)
         self.assertEqual(metrics["examples"], 3)
 
+    def test_safety_rates_count_any_warning_on_safe_and_scam(self):
+        rows = [("Safe", "Safe"), ("Safe", "Suspicious"), ("Scam", "Suspicious"), ("Scam", "Scam"), ("Scam", "Safe")]
+        rates = evaluate.safety_rates(rows)
+        self.assertEqual(rates["false_alarm_rate"], 0.5)
+        self.assertEqual(rates["scam_warning_rate"], 0.667)
+        self.assertEqual(rates["scam_exact_recall"], 0.333)
+        self.assertIsNone(evaluate.safety_rates([("Suspicious", "Safe")])["false_alarm_rate"])
+
+    def test_by_language_splits_metrics(self):
+        result = evaluate.by_language([("ru", "Safe", "Scam"), ("kk", "Safe", "Safe")])
+        self.assertEqual(result["ru"]["false_alarm_rate"], 1.0)
+        self.assertEqual(result["kk"]["accuracy"], 1.0)
+
     def test_compare_mode_scores_both_systems_on_the_same_examples(self):
         examples = [
             {"text": "message one", "label": "Safe"},

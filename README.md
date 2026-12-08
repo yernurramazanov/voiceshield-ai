@@ -62,7 +62,12 @@ This is a borrowed research prototype based on ASVspoof 2019 LA. Its model card 
 
 ## Evaluation
 
-The repository includes a small synthetic multilingual development pilot set in `data/evaluation.jsonl`. It contains no real names, phone numbers, audio, or personal messages. Because the baseline rules were adjusted while reviewing this pilot, it is not a held-out test set; see `evaluation/README.md` for the initial baseline result and limitations.
+Two synthetic multilingual sets, with no real names, phone numbers, audio, or personal messages:
+
+- `data/evaluation.jsonl`: 42-message development pilot. The rules were tuned on it, so it is not a held-out score.
+- `data/messages_test.jsonl`: 300-message frozen held-out test set (labeling guide: `evaluation/LABELING.md`). Rules baseline: accuracy 0.647, macro F1 0.622, false-alarm rate 2.9%, scam warning rate 80.8%. Details and per-language results are in `evaluation/README.md`.
+
+Use `--data data/messages_test.jsonl` to score the test set. Reports include false-alarm rate, scam warning rate, per-language metrics and per-message latency.
 
 ```powershell
 $env:PYTHONPATH = "src"
@@ -71,7 +76,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. This pilot is not the final ~300-message evaluation described in the proposal; create a separate held-out set and hand-check it before claiming final performance.
+The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI comparison on the 300-message test set is pending (it exceeds the free daily request quota).
 
 ### Optional audio-model evaluation
 

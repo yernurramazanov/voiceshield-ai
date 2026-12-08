@@ -43,9 +43,26 @@ The first command is offline. The compare command reads `AI_API_KEY`, `AI_BASE_U
 
 For a defense, show the commands in a terminal rooted at the repository and open the JSON report. Keep `.env` closed and never put its API key in screenshots, logs, or the demo video.
 
+## Held-out text test set — rules baseline (2026-12-07)
+
+- Dataset: `data/messages_test.jsonl`, 300 synthetic messages (ru 120, kk 120, en 60; Scam 120, Suspicious 75, Safe 105), written by Gemini through the Antigravity CLI from [`LABELING.md`](LABELING.md). It was committed (frozen) before the first evaluation on it; no rule was changed after seeing its results. More than half of the Safe messages contain trigger words (money, card, code, urgent, mom, bank, link) in harmless contexts, so false alarms are measurable.
+- Labels were produced by the same LLM that wrote the messages and spot-checked by Claude; a human review of the labels, especially Kazakh, is still recommended before final claims.
+- Rules were revised on the 42-message pilot only (the pilot now scores 1.0, which shows overfitting to the pilot, not quality). Command: `python scripts/evaluate.py --mode baseline --data data/messages_test.jsonl`; full output in `text/baseline-test.json`.
+
+| Metric | All | ru | kk | en |
+| --- | --- | --- | --- | --- |
+| Accuracy | 0.647 | 0.667 | 0.650 | 0.600 |
+| Macro F1 | 0.622 | 0.645 | 0.627 | 0.559 |
+| False-alarm rate (Safe → any warning) | 0.029 | 0.024 | 0.048 | 0.000 |
+| Scam warning rate (Scam → Suspicious or Scam) | 0.808 | 0.812 | 0.833 | 0.750 |
+
+- Exact Scam recall is 0.392: the rules warn about most scams but usually say Suspicious rather than Scam; 23 of 120 scams (19%) get no warning at all, and 30 of 75 Suspicious messages are marked Safe.
+- Rules latency: median 2.6 ms, p95 3.8 ms per message (laptop CPU).
+- This is a synthetic set; it says nothing about real-world scam prevalence.
+
 ## Final AI evaluation — pending
 
-The final evaluation on the larger frozen held-out set is still pending. `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.
+The AI evaluation on the frozen held-out set is still pending: it needs one request per message (300), more than the free OpenRouter daily quota, so it needs either a paid/fixed-model key or a run split across days with `--limit`. `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.
 
 ```powershell
 $env:PYTHONPATH = "src"
