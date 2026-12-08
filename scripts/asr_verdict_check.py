@@ -1,6 +1,7 @@
 """Usage: python scripts/asr_verdict_check.py . data/messages_test.jsonl  (needs requirements-train.txt and the Piper voices)
 
-Does a smaller Whisper change the scam verdict? Synthesize held-out test messages, transcribe, compare verdicts."""
+Does a smaller Whisper change the scam verdict? Synthesize held-out test messages, transcribe, compare verdicts.
+"bot" is the pipeline the bot uses (base detection, Kazakh-tuned model for Kazakh, small otherwise)."""
 import json, random, re, sys, time, tempfile, shutil
 from pathlib import Path
 import numpy as np
@@ -34,7 +35,11 @@ def run(detect_model, decode_model, x):
     t = time.perf_counter(); lang = LocalWhisperTranscriber.detect_language(detect_model, x)
     segs, _ = decode_model.transcribe(x, language=lang, **kw); text = " ".join(s.text.strip() for s in segs)
     return text, time.perf_counter() - t, lang
-configs = {"small": (small, small), "base": (base, base), "base-detect+small": (base, small)}
+configs = {"small": (small, small), "base": (base, base), "base-detect+small": (base, small), "bot": (None, None)}
+bot = LocalWhisperTranscriber()  # the bot's own pipeline: base detection, Kazakh model for kk, small otherwise
+def run_bot(ogg):
+    t = time.perf_counter(); text = bot.transcribe(ogg)
+    return text, time.perf_counter() - t, None
 res = {k: [] for k in configs}; tmp = Path(tempfile.mkdtemp())
 for i, m in enumerate(sel):
     v = voices[m["language"]]
@@ -43,7 +48,10 @@ for i, m in enumerate(sel):
     encode_opus(audio, rate, tmp / "a.ogg", ff); x = decode_to_float32((tmp / "a.ogg").read_bytes(), 300.0)
     want = analyze_baseline(m["text"]).label
     for k, (dm, cm) in configs.items():
-        text, sec, lang = run(dm, cm, x)
+        if k == "bot":
+            text, sec, _ = run_bot((tmp / "a.ogg").read_bytes()); lang = LocalWhisperTranscriber.detect_language(base, x)
+        else:
+            text, sec, lang = run(dm, cm, x)
         res[k].append({"lang": m["language"], "same_verdict": analyze_baseline(text).label == want, "wer": wer(m["text"], text), "sec": sec, "dur": len(x) / 16000, "lang_ok": lang == m["language"]})
     print(i, m["language"], {k: (round(v[-1]["wer"], 2), v[-1]["same_verdict"], round(v[-1]["sec"], 1)) for k, v in res.items()}, flush=True)
 import statistics as st

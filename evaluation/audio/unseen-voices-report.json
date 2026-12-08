@@ -1,0 +1,16 @@
+{
+  "threshold": 0.4496840536594391,
+  "clips_per_generator": 60,
+  "generators": {
+    "sapi-en-zira": {
+      "detection_rate": 1.0,
+      "uncertain": 0,
+      "median_score": 0.769
+    },
+    "piper-en-ljspeech": {
+      "detection_rate": 0.45,
+      "uncertain": 0,
+      "median_score": 0.446
+    }
+  }
+}

@@ -6,30 +6,30 @@
     "max_s": 8.0
   },
   "text_verdict": "rules baseline (no LLM call)",
-  "model_load_and_warmup_s": 35.9,
+  "model_load_and_warmup_s": 37.6,
   "per_message": {
     "voice_model": {
-      "median_s": 2.22,
-      "p95_s": 2.59,
-      "max_s": 2.68
+      "median_s": 2.07,
+      "p95_s": 2.73,
+      "max_s": 2.95
     },
     "transcription": {
-      "median_s": 8.95,
-      "p95_s": 15.71,
-      "max_s": 26.79
+      "median_s": 7.32,
+      "p95_s": 8.48,
+      "max_s": 9.41
     },
     "text_verdict": {
       "median_s": 0.0,
       "p95_s": 0.0,
-      "max_s": 0.02
+      "max_s": 0.06
     },
     "total": {
-      "median_s": 11.17,
-      "p95_s": 18.3,
-      "max_s": 29.15
+      "median_s": 8.16,
+      "p95_s": 10.75,
+      "max_s": 12.14
     }
   },
-  "within_15s_target": 0.9,
+  "within_15s_target": 1.0,
   "machine": {
     "cpu": "Intel64 Family 6 Model 142 Stepping 11, GenuineIntel",
     "system": "Windows-11-10.0.26300-SP0"

@@ -1,62 +1,75 @@
 {
-  "what": "40 held-out text test messages (ru 20, kk 20; 8 Scam / 5 Suspicious / 7 Safe each) synthesized with Piper (ru denis, kk issai), Opus-encoded, transcribed locally; verdict_agreement = rules verdict on the transcript equals the rules verdict on the original text.",
-  "caveat": "TTS speech is cleaner than real voice notes; Piper denis/issai are training-split voices for the voice model, which does not matter for ASR.",
-  "decoding": "beam 1, temperature 0, no conditioning on previous text, VAD on",
-  "results": {
-    "small": {
-      "ru": {
-        "clips": 20,
-        "verdict_agreement": 0.9,
-        "median_wer": 0.306,
-        "language_detected_ok": 1.0,
-        "median_s": 14.95,
-        "max_s": 21.38
-      },
-      "kk": {
-        "clips": 20,
-        "verdict_agreement": 0.7,
-        "median_wer": 0.931,
-        "language_detected_ok": 0.95,
-        "median_s": 14.69,
-        "max_s": 30.22
-      }
+  "small": {
+    "ru": {
+      "clips": 20,
+      "verdict_agreement": 0.8,
+      "median_wer": 0.388,
+      "language_detected_ok": 1.0,
+      "median_s": 12.4,
+      "max_s": 15.24
     },
-    "base": {
-      "ru": {
-        "clips": 20,
-        "verdict_agreement": 0.8,
-        "median_wer": 0.5,
-        "language_detected_ok": 1.0,
-        "median_s": 4.84,
-        "max_s": 16.06
-      },
-      "kk": {
-        "clips": 20,
-        "verdict_agreement": 0.6,
-        "median_wer": 1.0,
-        "language_detected_ok": 1.0,
-        "median_s": 4.6,
-        "max_s": 13.42
-      }
+    "kk": {
+      "clips": 20,
+      "verdict_agreement": 0.55,
+      "median_wer": 0.889,
+      "language_detected_ok": 1.0,
+      "median_s": 14.09,
+      "max_s": 32.34
+    }
+  },
+  "base": {
+    "ru": {
+      "clips": 20,
+      "verdict_agreement": 0.65,
+      "median_wer": 0.433,
+      "language_detected_ok": 1.0,
+      "median_s": 3.9,
+      "max_s": 9.55
     },
-    "base-detect+small": {
-      "ru": {
-        "clips": 20,
-        "verdict_agreement": 0.9,
-        "median_wer": 0.306,
-        "language_detected_ok": 1.0,
-        "median_s": 10.49,
-        "max_s": 21.77
-      },
-      "kk": {
-        "clips": 20,
-        "verdict_agreement": 0.7,
-        "median_wer": 0.913,
-        "language_detected_ok": 1.0,
-        "median_s": 10.3,
-        "max_s": 25.12
-      }
+    "kk": {
+      "clips": 20,
+      "verdict_agreement": 0.55,
+      "median_wer": 1.0,
+      "language_detected_ok": 1.0,
+      "median_s": 4.44,
+      "max_s": 11.61
+    }
+  },
+  "base-detect+small": {
+    "ru": {
+      "clips": 20,
+      "verdict_agreement": 0.8,
+      "median_wer": 0.388,
+      "language_detected_ok": 1.0,
+      "median_s": 8.41,
+      "max_s": 10.2
     },
-    "clip_seconds_median": 8.0
-  }
+    "kk": {
+      "clips": 20,
+      "verdict_agreement": 0.55,
+      "median_wer": 0.889,
+      "language_detected_ok": 1.0,
+      "median_s": 9.97,
+      "max_s": 29.52
+    }
+  },
+  "bot": {
+    "ru": {
+      "clips": 20,
+      "verdict_agreement": 0.8,
+      "median_wer": 0.388,
+      "language_detected_ok": 1.0,
+      "median_s": 8.88,
+      "max_s": 17.77
+    },
+    "kk": {
+      "clips": 20,
+      "verdict_agreement": 0.85,
+      "median_wer": 0.25,
+      "language_detected_ok": 1.0,
+      "median_s": 4.62,
+      "max_s": 6.54
+    }
+  },
+  "clip_seconds_median": 8.0
 }

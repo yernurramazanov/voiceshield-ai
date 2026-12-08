@@ -18,6 +18,8 @@ Synthetic ru/kk clips read FLEURS sentences with off-the-shelf TTS voices. No re
 
 The HF mirror of ASVspoof is unofficial, so the builder compares every eval row (speaker, label, attack ID) with the official eval protocol (`ASVspoof2019.LA.cm.eval.trl.txt`) and stops on any mismatch. All 71,237 rows matched.
 
+Experiment-only sources (2026-12-09; not in the manifest or the bot's model): Piper `en_US-libritts_r` (CC BY 4.0), `en_US-kristin`, `en_US-ljspeech`, `en_GB-cori` (public domain datasets), Windows SAPI "Microsoft Zira Desktop", and [LibriSpeech](https://www.openslr.org/12) dev-clean (CC BY 4.0, real English). See `scripts/unseen_voice_check.py` and `scripts/english_tts_experiment.py`.
+
 ## Splits
 
 Speakers, source sentences/recordings and synthetic generators never cross splits (checked by `scripts/audit_audio_manifest.py`). The test split therefore measures detection of **voices and systems the model never saw in training**, with one caveat: Piper voices appear in every split, so the Piper (VITS) architecture is familiar even though the test voices (`ruslan`, `raya`) are not. MMS-TTS, Windows SAPI (dev) and ASVspoof A13–A18 are genuinely new systems; the report breaks results down per generator so the two cases can be told apart.
