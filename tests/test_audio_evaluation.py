@@ -71,7 +71,7 @@ class ManifestAuditTests(unittest.TestCase):
         self.assertTrue(report["ready_for_split_claim"])
 
 
-@unittest.skipUnless(HAS_AUDIO_DEPS, "optional audio dependencies are not installed")
+@unittest.skipUnless(HAS_AUDIO_DEPS, "dataset-building dependencies (requirements-train.txt) are not installed")
 class DatasetConditioningTests(unittest.TestCase):
     def test_silence_is_trimmed_and_level_normalised(self):
         import numpy as np
