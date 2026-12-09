@@ -119,3 +119,12 @@
 - Dev labels: 7 link-only Safe messages relabeled Suspicious to match `LABELING.md`. Test labels unchanged after an agent review of the 120 Kazakh messages (not a substitute for the human check).
 - AI evaluation: `evaluate.py --predictions ... --batch N` caches each AI verdict so the 300-message run can span several days of free quota. It stops on the first provider error instead of mixing in rules fallbacks.
 - README and `/start` text brought up to date (video and video notes, voice check on by default, team model instead of LCNN).
+
+## 2026-12-09 — Night checks: latency, speech-to-verdict, unseen English voices (Yernur)
+
+- Latency re-measured with the Kazakh model (same 30 clips): median 8.2 s, p95 10.8 s, all within 15 s (was 11.2 s / 18.3 s / 90%).
+- Speech-to-verdict on 40 TTS-read test messages through the bot's own pipeline: Kazakh verdict agreement 85% (Whisper `small` alone 55%), Russian 80%.
+- Unseen English voices (`scripts/unseen_voice_check.py`): Windows Zira 100% caught, Piper ljspeech ~46%. Training has no English VITS voice.
+- Experiment (`scripts/english_tts_experiment.py`): 180 Piper English clips (libritts_r ×5 speakers, CC BY 4.0; kristin, public domain) added to train only; dev/test unchanged. Rule fixed before the run: test EER and real false alarms no worse, and the never-used Piper `cori` voice caught more often. Result: cori 80% → 97%, ljspeech 47% → 93%, but test EER 0.047 → 0.062 and real English (ASVspoof bona fide) false alarms 0.7% → 7.3%. Not adopted.
+- Variant B adds 180 real English clips (LibriSpeech dev-clean, CC BY 4.0, 20 speakers) as well; 120 clips from the other 20 speakers form a real-speech check. Result: test EER 0.062 again, cori 93%, ljspeech down to 28% (LJ Speech and LibriSpeech are both audiobooks, so the model can learn "audiobook sound = real"), real LibriSpeech false alarms 3.3% → 0.8%. Not adopted. The English VITS gap stays documented in README; a fix needs real English speech from varied recording chains, not one more corpus.
+- Voices not used: Piper `alba`, `hfc_female`, `jenny_dioco`, `amy` are fine-tuned on a named reader's voice or have unclear licences.

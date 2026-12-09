@@ -1,0 +1,227 @@
+{
+  "candidate": {
+    "layer": 4,
+    "C": 0.001,
+    "dev_eer": 0.041666666666666664
+  },
+  "extra_train_clips": 180,
+  "extra_real_train_clips": 180,
+  "heads": {
+    "current_head": {
+      "test": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9578,
+          "synthetic_precision": 0.9537,
+          "synthetic_recall": 0.9622,
+          "synthetic_f1": 0.958,
+          "real_recall": 0.9533,
+          "macro_f1": 0.9578,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 429,
+              "predicted_synthetic": 21
+            },
+            "actual_synthetic": {
+              "predicted_real": 17,
+              "predicted_synthetic": 433
+            }
+          }
+        },
+        "eer": 0.0467,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.9733,
+            "eer": 0.02
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.9967,
+            "eer": 0.0067
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.9033,
+            "eer": 0.1
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1267
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 0.9733
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.8933
+          }
+        }
+      },
+      "unseen_english_voices": {
+        "sapi-en-zira": {
+          "detection_rate": 1.0,
+          "median_score": 0.769
+        },
+        "piper-en-ljspeech": {
+          "detection_rate": 0.483,
+          "median_score": 0.447
+        },
+        "piper-en-cori": {
+          "detection_rate": 0.783,
+          "median_score": 0.527
+        },
+        "real-librispeech-unseen-speakers": {
+          "detection_rate": 0.033,
+          "median_score": 0.199
+        }
+      }
+    },
+    "english_tts_plus_real_head": {
+      "test": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9389,
+          "synthetic_precision": 0.9418,
+          "synthetic_recall": 0.9356,
+          "synthetic_f1": 0.9387,
+          "real_recall": 0.9422,
+          "macro_f1": 0.9389,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 424,
+              "predicted_synthetic": 26
+            },
+            "actual_synthetic": {
+              "predicted_real": 29,
+              "predicted_synthetic": 421
+            }
+          }
+        },
+        "eer": 0.0622,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.9233,
+            "eer": 0.1
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.9933,
+            "eer": 0.0067
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.9,
+            "eer": 0.1067
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.0467
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.0133
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1133
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.6333
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.8267
+          }
+        }
+      },
+      "unseen_english_voices": {
+        "sapi-en-zira": {
+          "detection_rate": 1.0,
+          "median_score": 0.961
+        },
+        "piper-en-ljspeech": {
+          "detection_rate": 0.283,
+          "median_score": 0.394
+        },
+        "piper-en-cori": {
+          "detection_rate": 0.933,
+          "median_score": 0.661
+        },
+        "real-librispeech-unseen-speakers": {
+          "detection_rate": 0.008,
+          "median_score": 0.107
+        }
+      }
+    }
+  }
+}
