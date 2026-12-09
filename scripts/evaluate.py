@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -88,16 +89,66 @@ def report_for(rows: list[tuple[str, str, str]], seconds: list[float]) -> dict[s
     return metrics
 
 
+def run_cached_ai(examples: list[dict], args: argparse.Namespace) -> int:
+    """AI verdicts are cached per example id (synthetic test data only) so the run survives quota limits."""
+    cache: dict[str, dict] = {}
+    if args.predictions.exists():
+        for line in args.predictions.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                cache[row["id"]] = row
+    made = 0
+    stopped = None
+    with args.predictions.open("a", encoding="utf-8") as out:
+        # fixed mixed order (hash of the id), so a partial run covers all languages and labels
+        for example in sorted(examples, key=lambda e: hashlib.sha256(e["id"].encode()).hexdigest()):
+            if example["id"] in cache:
+                continue
+            if args.batch is not None and made >= args.batch:
+                break
+            started = time.perf_counter()
+            try:
+                result = analyze(example["text"], use_ai=True)
+            except RuntimeError as exc:  # quota, network or unparsable answer: stop, keep what we have
+                stopped = str(exc)
+                break
+            made += 1
+            row = {"id": example["id"], "label": result.label, "model": result.model, "seconds": round(time.perf_counter() - started, 3)}
+            cache[row["id"]] = row
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            out.flush()
+            print(f"[{len(cache)}/{len(examples)}] {row['label']}", file=sys.stderr)
+    done = [e for e in examples if e["id"] in cache]
+    report: dict[str, object] = {"mode": "ai", "dataset": str(args.data.relative_to(ROOT)) if args.data.is_relative_to(ROOT) else str(args.data),
+                                 "completed": len(done), "total": len(examples), "new_requests": made}
+    if stopped:
+        report["stopped_by"] = stopped
+    if done:
+        rows = [(e.get("language") or "unknown", e["label"], cache[e["id"]]["label"]) for e in done]
+        report.update(report_for(rows, [cache[e["id"]]["seconds"] for e in done]))
+        report["ai_models"] = sorted({cache[e["id"]]["model"] for e in done if cache[e["id"]].get("model")})
+        base = [(e.get("language") or "unknown", e["label"], analyze(e["text"]).label) for e in done]
+        report["baseline_same_rows"] = {k: v for k, v in report_for(base, [0.0] * len(base)).items() if k != "latency_per_message"}
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if not stopped else 2
+
+
 def main() -> int:
     load_local_env(ROOT / ".env")
     parser = argparse.ArgumentParser(description="Evaluate VoiceShield on the fixed labeled set")
     parser.add_argument("--mode", choices=("baseline", "ai", "compare"), default="baseline")
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "evaluation.jsonl")
     parser.add_argument("--limit", type=int, default=0, help="Evaluate only the first N examples (useful for API smoke checks)")
+    parser.add_argument("--predictions", type=Path, help="AI mode: JSONL cache of AI verdicts by example id; reruns skip cached rows, so a large set can be run in daily batches")
+    parser.add_argument("--batch", type=int, default=None, help="With --predictions: make at most N new AI requests in this run (0 = only report the cached ones)")
     args = parser.parse_args()
     examples = [json.loads(line) for line in args.data.read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.limit:
         examples = examples[: args.limit]
+    if args.predictions:
+        if args.mode != "ai":
+            parser.error("--predictions works with --mode ai")
+        return run_cached_ai(examples, args)
     baseline_results: list[tuple[str, str, str]] = []
     ai_results: list[tuple[str, str, str]] = []
     baseline_seconds: list[float] = []

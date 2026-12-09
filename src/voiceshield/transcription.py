@@ -23,7 +23,8 @@ DEFAULT_DETECT_MODEL = "base"
 # 0.11 vs 0.77 for multilingual `small` (evaluation/kazakh-asr-comparison.json).
 DEFAULT_KAZAKH_MODEL = "akuzdeuov-base-kk"
 MAX_AUDIO_SECONDS = 300
-MIN_FALLBACK_PROBABILITY = 0.1
+# Kazakh plus the Turkic languages Whisper confuses it with (evaluation/kazakh-language-routing.json)
+KAZAKH_RELATED = ("kk", "tt", "ky", "uz", "ba", "tk", "az", "tr")
 
 
 class Transcriber(Protocol):
@@ -85,11 +86,12 @@ class LocalWhisperTranscriber:
 
     @staticmethod
     def detect_language(model, samples) -> str | None:
-        """Map Whisper's guess onto ru/kk/en; None lets Whisper decide for clearly other speech.
+        """Map Whisper's guess onto ru/kk/en (None only if detection itself fails).
 
-        Whisper returns a probability for every language, so the supported ones are always
-        present. Kazakh is often misread as a related language (Tatar, Kyrgyz, Uzbek), so we
-        fall back to the best supported language only when it still has meaningful probability.
+        Whisper returns a probability for every language. Kazakh speech is often given to a
+        related Turkic language (Tatar, Kyrgyz, Uzbek, Azerbaijani, Turkish...), so when the top
+        guess is not ru/kk/en, those probabilities count toward Kazakh. On 150 real Kazakh FLEURS
+        dev clips this routes 90% to Kazakh instead of 82%; no Russian clip went to Kazakh.
         """
         try:
             top, _, all_probs = model.detect_language(samples)
@@ -97,9 +99,9 @@ class LocalWhisperTranscriber:
             return None
         if top in SUPPORTED_LANGUAGES:
             return top
-        scores = {lang: prob for lang, prob in (all_probs or []) if lang in SUPPORTED_LANGUAGES}
-        best = max(scores, key=scores.get) if scores else None
-        return best if best is not None and scores[best] >= MIN_FALLBACK_PROBABILITY else None
+        probs = dict(all_probs or [])
+        scores = {"kk": sum(probs.get(lang, 0.0) for lang in KAZAKH_RELATED), "ru": probs.get("ru", 0.0), "en": probs.get("en", 0.0)}
+        return max(scores, key=scores.get)
 
     @staticmethod
     def _decode(audio: bytes):
