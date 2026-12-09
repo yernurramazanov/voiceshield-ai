@@ -41,6 +41,12 @@ class BrokenVoiceDetector:
 
 
 class TelegramPrivacyTests(unittest.TestCase):
+    def setUp(self):
+        # No test reaches the real Telegram API; the progress note silently falls back to a plain reply.
+        patcher = mock.patch.object(TelegramBot, "_telegram", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def bot(self):
         ai = FakeAI()
         bot = TelegramBot("test-token", ai=ai, transcriber=ai)
@@ -145,6 +151,64 @@ class TelegramPrivacyTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"VOICE_DETECTOR_ENABLED": "0"}):
             self.assertFalse(TelegramBot("test-token", ai=ai, transcriber=ai).voice_detection_enabled)
 
+
+
+class ProgressMessageTests(unittest.TestCase):
+    def bot(self, ai=None):
+        ai = ai or FakeAI()
+        bot = TelegramBot("test-token", ai=ai, transcriber=ai)
+        bot.voice_detection_enabled = False
+        bot.calls = []
+
+        def fake_telegram(method, params=None, timeout=40.0):
+            bot.calls.append((method, dict(params or {})))
+            return {"message_id": 55} if method == "sendMessage" else True
+
+        bot._telegram = fake_telegram
+        return bot
+
+    def test_text_gets_checking_note_then_result_replaces_it(self):
+        bot = self.bot()
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "Привет, как дела?"}})
+        (first, sent), (second, edited) = bot.calls
+        self.assertEqual(first, "sendMessage")
+        self.assertIn("Проверяю", sent["text"])
+        self.assertEqual(second, "editMessageText")
+        self.assertEqual(edited["message_id"], 55)
+        self.assertTrue(edited["text"].startswith("VoiceShield:"))
+
+    def test_voice_note_uses_interface_language_and_is_replaced(self):
+        bot = self.bot()
+        bot._download_voice = lambda file_id: b"audio"
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "kk"}, "voice": {"file_id": "v"}}})
+        self.assertIn("Қабылдадым", bot.calls[0][1]["text"])
+        self.assertEqual(bot.calls[-1][0], "editMessageText")
+        self.assertIn("Transcript text", bot.calls[-1][1]["text"])
+
+    def test_failure_turns_checking_note_into_error(self):
+        class BrokenAI(FakeAI):
+            def analyze(self, text):
+                raise RuntimeError("provider down")
+
+        bot = self.bot(BrokenAI())
+        with contextlib.redirect_stdout(io.StringIO()):
+            bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "send money"}})
+        self.assertEqual(bot.calls[-1][0], "editMessageText")
+        self.assertIn("could not analyze", bot.calls[-1][1]["text"])
+
+    def test_failed_edit_falls_back_to_new_message(self):
+        bot = self.bot()
+
+        def flaky(method, params=None, timeout=40.0):
+            bot.calls.append((method, dict(params or {})))
+            if method == "editMessageText":
+                raise RuntimeError("edit failed")
+            return {"message_id": 55}
+
+        bot._telegram = flaky
+        bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "hello"}})
+        self.assertEqual([m for m, _ in bot.calls], ["sendMessage", "editMessageText", "sendMessage"])
+        self.assertIn("Suspicious", bot.calls[-1][1]["text"])
 
 if __name__ == "__main__":
     unittest.main()
