@@ -1,0 +1,21 @@
+{
+  "threshold": 0.4496840536594391,
+  "generators": {
+    "piper-ru-irina": {
+      "in_training": false,
+      "seen": "unseen",
+      "clips": 120,
+      "detection_rate": 0.958,
+      "uncertain": 0,
+      "median_score": 0.669
+    },
+    "sapi-ru-irina": {
+      "in_training": false,
+      "seen": "dev split only",
+      "clips": 120,
+      "detection_rate": 1.0,
+      "uncertain": 0,
+      "median_score": 0.913
+    }
+  }
+}

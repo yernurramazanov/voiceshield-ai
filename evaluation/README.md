@@ -89,6 +89,7 @@ For a defense, show the commands in a terminal rooted at the repository and open
 - Run in daily batches with saved verdicts (`text/ai-test-predictions.jsonl`, synthetic test ids and labels only). Requests go in a fixed hashed order, so each partial run mixes languages and labels.
 - 2026-12-09: 49 of 300 done; the free route answered HTTP 429 (daily quota). 8 different free models answered. Partial numbers are not reported as results until the run is complete.
 - 2026-12-09 (after the 00:00 UTC reset): 99 of 300 done, 50 new requests, no quota stop. 8 free models answered across both batches.
+- 2026-12-15: 148 of 300 done. The run stopped once when a free model returned a reply without a JSON object; that message is retried first on the next run.
 
 ## Earlier AI notes
 

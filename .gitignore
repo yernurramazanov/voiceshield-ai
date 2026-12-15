@@ -16,3 +16,4 @@ data/raw/
 data/audio/
 data/features/
 data/*.log
+demo/audio/
