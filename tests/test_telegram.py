@@ -10,7 +10,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from voiceshield.risk import Analysis  # noqa: E402
-from voiceshield.telegram_bot import TelegramBot, format_result  # noqa: E402
+from voiceshield.telegram_bot import TelegramBot, format_result, polling_backoff  # noqa: E402
 
 
 class FakeAI:
@@ -186,15 +186,41 @@ class ProgressMessageTests(unittest.TestCase):
         self.assertIn("Transcript text", bot.calls[-1][1]["text"])
 
     def test_failure_turns_checking_note_into_error(self):
-        class BrokenAI(FakeAI):
-            def analyze(self, text):
-                raise RuntimeError("provider down")
+        bot = self.bot()
 
-        bot = self.bot(BrokenAI())
+        def broken_download(file_id):
+            raise RuntimeError("download failed")
+
+        bot._download_voice = broken_download
         with contextlib.redirect_stdout(io.StringIO()):
-            bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "send money"}})
+            bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "en"}, "voice": {"file_id": "v"}}})
         self.assertEqual(bot.calls[-1][0], "editMessageText")
         self.assertIn("could not analyze", bot.calls[-1][1]["text"])
+
+    def test_ai_failure_falls_back_to_rules_and_says_so(self):
+        class BrokenAI(FakeAI):
+            def analyze(self, text):
+                raise RuntimeError("AI provider returned HTTP 429")
+
+        bot = self.bot(BrokenAI())
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "Срочно сообщите код из SMS, иначе карта будет заблокирована"}})
+        reply = bot.calls[-1][1]["text"]
+        self.assertTrue(reply.startswith("VoiceShield: Мошенничество") or reply.startswith("VoiceShield: Подозрительно"))
+        self.assertIn("только по правилам", reply)
+        self.assertNotIn("Срочно", output.getvalue())  # the log line never carries message text
+
+    def test_ai_failure_on_voice_still_reports_rules_fallback(self):
+        class BrokenAI(FakeAI):
+            def analyze(self, text):
+                raise RuntimeError("Could not parse model result")
+
+        bot = self.bot(BrokenAI())
+        bot._download_voice = lambda file_id: b"audio"
+        with contextlib.redirect_stdout(io.StringIO()):
+            bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "voice": {"file_id": "v"}}})
+        self.assertIn("rules only", bot.calls[-1][1]["text"])
 
     def test_failed_edit_falls_back_to_new_message(self):
         bot = self.bot()
@@ -209,6 +235,28 @@ class ProgressMessageTests(unittest.TestCase):
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "hello"}})
         self.assertEqual([m for m, _ in bot.calls], ["sendMessage", "editMessageText", "sendMessage"])
         self.assertIn("Suspicious", bot.calls[-1][1]["text"])
+
+
+class PollingBackoffTests(unittest.TestCase):
+    def test_backoff_grows_and_is_capped(self):
+        self.assertEqual([polling_backoff(n) for n in range(1, 8)], [3, 6, 12, 24, 48, 60, 60])
+
+    def test_polling_survives_failures_and_resets_after_success(self):
+        bot = TelegramBot("test-token", ai=FakeAI(), transcriber=FakeAI())
+        results = [RuntimeError("down"), RuntimeError("down"), [], KeyboardInterrupt()]
+
+        def fake_telegram(method, params=None, timeout=40.0):
+            item = results.pop(0)
+            if isinstance(item, BaseException):
+                raise item
+            return item
+
+        bot._telegram = fake_telegram
+        output = io.StringIO()
+        with mock.patch("voiceshield.telegram_bot.time.sleep") as sleep, contextlib.redirect_stdout(output):
+            bot.run()
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [3.0, 6.0])
+        self.assertIn("connection restored", output.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
