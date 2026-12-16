@@ -6,13 +6,14 @@ import json
 import os
 import re
 import time
+from dataclasses import replace
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .ai import OpenAICompatibleClient
 from .config import load_local_env
-from .risk import Analysis, _language, combine_with_voice
+from .risk import Analysis, _language, analyze_baseline, combine_with_voice
 from .transcription import Transcriber, create_transcriber
 
 
@@ -34,6 +35,9 @@ UI = {
         "start": "Пришлите подозрительное сообщение, голосовое, видео или кружок, и я его проверю: на признаки мошенничества и, для голоса, на признаки синтеза ИИ. Голос расшифровывается на этом сервере (или у настроенного провайдера) и ботом не сохраняется. Не присылайте чужие личные записи без разрешения.",
         "private_only": "Ради приватности пишите VoiceShield в личном чате.",
         "unsupported": "Пришлите текст, голосовое, аудио или видео (проверяется его звук).",
+        "checking_text": "⏳ Проверяю сообщение…",
+        "checking_voice": "⏳ Получил. Расшифровываю и проверяю голос, обычно это 10–20 секунд…",
+        "ai_unavailable": "ИИ-анализ сейчас недоступен, поэтому сообщение проверено только по правилам.",
         "error": "Не удалось проверить сообщение. Попробуйте позже; вердикт не вынесен.",
     },
     "kk": {
@@ -51,6 +55,9 @@ UI = {
         "start": "Күдікті хабарламаны, дауыстық хабарды, бейнені немесе дөңгелек бейнені жіберіңіз, мен тексеремін: алаяқтық белгілеріне және дауыс үшін жасанды интеллект синтезінің белгілеріне. Дауыс осы серверде (немесе бапталған провайдерде) мәтінге айналады, бот оны сақтамайды. Басқа адамның жеке жазбаларын рұқсатсыз жібермеңіз.",
         "private_only": "Құпиялылық үшін VoiceShield-ке жеке чатта жазыңыз.",
         "unsupported": "Мәтін, дауыстық хабар, аудио немесе бейне жіберіңіз (оның дыбысы тексеріледі).",
+        "checking_text": "⏳ Хабарламаны тексеріп жатырмын…",
+        "checking_voice": "⏳ Қабылдадым. Дауысты мәтінге айналдырып, тексеріп жатырмын, әдетте 10–20 секунд…",
+        "ai_unavailable": "ЖИ-талдау қазір қолжетімсіз, сондықтан хабарлама тек ережелер бойынша тексерілді.",
         "error": "Хабарламаны тексеру мүмкін болмады. Кейінірек қайталап көріңіз; қорытынды шығарылған жоқ.",
     },
     "en": {
@@ -68,6 +75,9 @@ UI = {
         "start": "Send a suspicious text, voice message, video or video note and I will check it for scam signs and, for voice, for signs of AI-generated speech. Voice is transcribed on this server (or by the configured provider) and is not saved by this bot. Do not send private recordings without permission.",
         "private_only": "For privacy, send messages to VoiceShield in a private chat.",
         "unsupported": "Please send text, a voice message, audio or a video (its sound is checked).",
+        "checking_text": "⏳ Checking the message…",
+        "checking_voice": "⏳ Got it. Transcribing and checking the voice, usually 10–20 seconds…",
+        "ai_unavailable": "AI analysis is unavailable right now, so the message was checked with the rules only.",
         "error": "I could not analyze that message. Please try again later; no verdict was produced.",
     },
 }
@@ -81,6 +91,11 @@ def interface_language(message: object) -> str:
     return code if code in UI else "ru"
 
 
+def polling_backoff(failures: int) -> float:
+    """Seconds to wait after the n-th consecutive polling failure: 3, 6, 12, 24, 48, then 60."""
+    return float(min(60, 3 * 2 ** max(0, failures - 1)))
+
+
 def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None, language: str = "en") -> str:
     ui = UI.get(language, UI["en"])
     lines = [f"VoiceShield: {ui['labels'][result.label]} ({result.confidence:.0%} {ui['confidence']})"]
@@ -90,6 +105,8 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
         lines.extend(("", f"{ui['transcript']}: {safe_transcript}"))
     if result.reasons:
         lines.extend(("", f"{ui['signals']}:", *[f"• {reason}" for reason in result.reasons]))
+    if result.source.startswith("rules-fallback"):
+        lines.extend(("", ui["ai_unavailable"]))
     if voice_signal is not None:
         label = voice_signal.get("label")
         score = voice_signal.get("score")
@@ -170,6 +187,25 @@ class TelegramBot:
     def _reply(self, chat_id: object, text: str) -> None:
         self._telegram("sendMessage", {"chat_id": chat_id, "text": text[:3900]}, timeout=20.0)
 
+    def _progress(self, chat_id: object, text: str) -> int | None:
+        """Send a short "checking..." note so a slow analysis does not look like a dead bot."""
+        try:
+            sent = self._telegram("sendMessage", {"chat_id": chat_id, "text": text}, timeout=10.0)
+        except Exception:
+            return None
+        message_id = sent.get("message_id") if isinstance(sent, dict) else None
+        return message_id if isinstance(message_id, int) else None
+
+    def _deliver(self, chat_id: object, text: str, progress_id: int | None) -> None:
+        """Replace the progress note with the result; send a new message if editing fails."""
+        if progress_id is not None:
+            try:
+                self._telegram("editMessageText", {"chat_id": chat_id, "message_id": progress_id, "text": text[:3900]}, timeout=20.0)
+                return
+            except Exception:
+                pass
+        self._reply(chat_id, text)
+
     def _handle(self, update: dict[str, object]) -> None:
         message = update.get("message")
         if not isinstance(message, dict):
@@ -187,32 +223,57 @@ class TelegramBot:
             self._reply(chat_id, UI[interface_language(message)]["start"])
             return
         if isinstance(text, str) and text.strip():
-            result = self.ai.analyze(text.strip()[:6000])
-            self._reply(chat_id, format_result(result, language=_language(text)))
+            language = _language(text)
+            progress = self._progress(chat_id, UI[language]["checking_text"])
+            self._finish(chat_id, progress, language, lambda: format_result(self._analyze_text(text.strip()[:6000]), language=language))
             return
         # Videos and round video notes are checked through their sound track, like voice.
         voice = message.get("voice") or message.get("audio") or message.get("video_note") or message.get("video")
         if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
-            audio = self._download_voice(str(voice["file_id"]))
-            voice_signal = None
-            if self.voice_detection_enabled:
-                try:
-                    if self.voice_detector is None:
-                        self.voice_detector = create_voice_detector()
-                    voice_signal = self.voice_detector.analyze_telegram_audio(audio)
-                except Exception:
-                    voice_signal = {"label": "unavailable", "score": None}
-            try:
-                transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
-            finally:
-                del audio  # release the voice bytes before the slower LLM call
-            result = combine_with_voice(self.ai.analyze(transcript[:6000]), voice_signal, transcript)
-            self._reply(chat_id, format_result(result, transcript, voice_signal, language=_language(transcript)))
+            language = interface_language(message)
+            progress = self._progress(chat_id, UI[language]["checking_voice"])
+            self._finish(chat_id, progress, language, lambda: self._analyze_voice(str(voice["file_id"])))
             return
         self._reply(chat_id, UI[interface_language(message)]["unsupported"])
 
+    def _finish(self, chat_id: object, progress: int | None, language: str, analyze) -> None:
+        try:
+            reply = analyze()
+        except Exception as exc:
+            if progress is None:
+                raise  # the polling loop sends the error reply
+            print(f"Could not process one update ({type(exc).__name__}).")
+            reply = UI[language]["error"]
+        self._deliver(chat_id, reply, progress)
+
+    def _analyze_text(self, text: str) -> Analysis:
+        """AI verdict; if the AI provider fails (quota, network, malformed answer), use the rules and say so."""
+        try:
+            return self.ai.analyze(text)
+        except Exception as exc:
+            print(f"AI analysis unavailable ({type(exc).__name__}); using the rules.")
+            return replace(analyze_baseline(text), source="rules-fallback")
+
+    def _analyze_voice(self, file_id: str) -> str:
+        audio = self._download_voice(file_id)
+        voice_signal = None
+        if self.voice_detection_enabled:
+            try:
+                if self.voice_detector is None:
+                    self.voice_detector = create_voice_detector()
+                voice_signal = self.voice_detector.analyze_telegram_audio(audio)
+            except Exception:
+                voice_signal = {"label": "unavailable", "score": None}
+        try:
+            transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
+        finally:
+            del audio  # release the voice bytes before the slower LLM call
+        result = combine_with_voice(self._analyze_text(transcript[:6000]), voice_signal, transcript)
+        return format_result(result, transcript, voice_signal, language=_language(transcript))
+
     def run(self) -> None:
         offset: int | None = None
+        failures = 0
         print("VoiceShield bot is running. Submitted content is not logged.")
         while True:
             params: dict[str, object] = {"timeout": 25, "allowed_updates": json.dumps(["message"])}
@@ -220,6 +281,9 @@ class TelegramBot:
                 params["offset"] = offset
             try:
                 updates = self._telegram("getUpdates", params, timeout=35.0)
+                if failures:
+                    print("Telegram connection restored.")
+                failures = 0
                 for update in updates if isinstance(updates, list) else []:
                     if not isinstance(update, dict):
                         continue
@@ -239,8 +303,11 @@ class TelegramBot:
                 print("VoiceShield bot stopped.")
                 return
             except Exception as exc:
-                print(f"Telegram polling failed ({type(exc).__name__}); retrying shortly.")
-                time.sleep(3)
+                # Network drops and sleep/wake are normal; wait longer after each failure (max 60 s) and keep going.
+                failures += 1
+                delay = polling_backoff(failures)
+                print(f"Telegram polling failed ({type(exc).__name__}); retry {failures} in {delay:.0f} s.")
+                time.sleep(delay)
 
 
 def run_from_environment() -> None:

@@ -44,6 +44,10 @@ Start the Telegram bot after setting `TELEGRAM_BOT_TOKEN`, `AI_API_KEY`, and `AI
 python -m voiceshield bot
 ```
 
+While a message is being checked, the bot shows a short "⏳ checking" note and then replaces it with the verdict. If the AI provider fails (daily free quota used up, network error, or a reply that is not valid JSON), the bot gives the rules verdict and says that only the rules were used, instead of no verdict. If the connection to Telegram drops, the bot retries with growing pauses (3 s up to 60 s) and keeps running.
+
+`demo/README.md` has a ready script and synthetic messages for recording a demo video.
+
 ### Voice transcription
 
 Voice messages need FFmpeg on `PATH` and the optional dependencies (`python -m pip install -r requirements-audio.txt`). With the default `TRANSCRIPTION_BACKEND=local`, the bot decodes audio through FFmpeg pipes and runs Whisper `small` (int8, CPU) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper). The model (~480 MB) is downloaded once into `models/whisper/` (ignored by Git) when the bot starts; set `WHISPER_MODEL_DIR` to keep it elsewhere. Language detection is mapped onto Russian, Kazakh, and English. The language is detected with the smaller `base` model (`WHISPER_DETECT_MODEL_SIZE`, ~140 MB extra), which chose ru/kk/en as reliably as `small` at a third of the time; decoding is greedy with no temperature fallback, which had made single clips take up to 99 s.
