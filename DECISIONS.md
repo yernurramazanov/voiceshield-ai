@@ -136,3 +136,11 @@
 - No retraining: the measured unseen ru voices are already caught, and no modern commercial ru/kk TTS data was available offline. The remaining gap is documented, not hidden.
 - Demo kit (`demo/`): 11 synthetic test-set messages, a script for a 2.5-minute video, and `scripts/make_demo_audio.py` for Piper voice notes (audio not committed). The dry run shows the voice model missing the English Piper voice, as expected from the unseen-voice checks.
 
+## 2026-12-16 — MLAAD modern-TTS retraining experiment (Yernur)
+
+- Trigger: in a manual test the bot rated a rugpt.io voice as human-like (26% synthetic). No modern ru/kk TTS data was available offline, so the team used MLAAD (`mueller91/MLAAD`, CC BY-NC 4.0, gated with automatic approval; the user accepted the terms and logged in to Hugging Face). Experiment-only: MLAAD audio is cached outside the repository and is not part of the dataset manifest.
+- Setup (`scripts/mlaad_experiment.py`): 40 clips per system, each turned into an 8 s Opus voice note like the bot receives. Systems were grouped into families (XTTS, Qwen3-TTS, MOSS, Audio8, dots.tts) and every third family plus Kazakh drama-3 was held out: 9 systems held out, 17 (680 clips) added to train. Layer, C and threshold chosen on dev EER as before; dev/test unchanged.
+- Rule fixed before the run: adopt only if test EER is no worse, real-speech false alarms on test are no worse, and held-out MLAAD detection is higher.
+- Result, current → MLAAD head: held-out MLAAD caught 31.4% → 98.6%; rugpt.io clip 0.27 → 0.99. But test EER 0.047 → 0.064, accuracy 0.958 → 0.936, real clips flagged 4.7% → 6.4% (English 0.7% → 7.3%, Kazakh 0.7% → 6.0%, Russian 12.7% → 6.0%), Piper `ruslan` caught 89% → 68%.
+- Decision: keep the current head (fails two of three conditions). The candidate head stays local (`data/features/voice_head_mlaad.json`, ignored by Git); script and report are committed as a documented result. The modern-TTS gap is now measured, not one anecdote: 31% detection on held-out modern ru/kk systems.
+
