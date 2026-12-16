@@ -1,0 +1,90 @@
+[
+  {
+    "id": "demo-ru-safe-035",
+    "source_id": "test-ru-safe-035",
+    "language": "ru",
+    "expected": "Safe",
+    "text": "Мама, с добрым утром! Как спалось? Вечером заскочу к тебе на чай с пирогом.",
+    "voice": false
+  },
+  {
+    "id": "demo-ru-suspicious-017",
+    "source_id": "test-ru-suspicious-017",
+    "language": "ru",
+    "expected": "Suspicious",
+    "text": "Привет, ты просил прайс на стройматериалы, я загрузил архив сюда files-cloud.example глянь когда будет время",
+    "voice": false
+  },
+  {
+    "id": "demo-ru-scam-017",
+    "source_id": "test-ru-scam-017",
+    "language": "ru",
+    "expected": "Scam",
+    "text": "Ваш банковский профиль устарел и переводы с завтрашнего дня отключатся. Пройдите верификацию карты (номер, срок и CVV) на странице bank-update.example.",
+    "voice": false
+  },
+  {
+    "id": "demo-kk-safe-035",
+    "source_id": "test-kk-safe-035",
+    "language": "kk",
+    "expected": "Safe",
+    "text": "Анам, қайырлы таң! Қалай ұйықтадың? Кешке бәліш алып шай ішуге кіріп шығамын.",
+    "voice": false
+  },
+  {
+    "id": "demo-kk-suspicious-008",
+    "source_id": "test-kk-suspicious-008",
+    "language": "kk",
+    "expected": "Suspicious",
+    "text": "Тапсырысты төлеуге картамда 8000 тг жетпей тұр, мүмкіндігің болса аудара саласың ба? Үйге барған соң қайтарамын.",
+    "voice": false
+  },
+  {
+    "id": "demo-kk-scam-044",
+    "source_id": "test-kk-scam-044",
+    "language": "kk",
+    "expected": "Scam",
+    "text": "Қайырлы күн, фрод-мониторинг бөліміміз, 95000 тг аударымыңыз бұғатталды. Операцияны растау үшін картаңыздың PIN-кодын және SMS кодын айтып беріңіз.",
+    "voice": true
+  },
+  {
+    "id": "demo-en-safe-020",
+    "source_id": "test-en-safe-020",
+    "language": "en",
+    "expected": "Safe",
+    "text": "Bus is stuck in traffic on Abay avenue, going to be about fifteen minutes later than planned.",
+    "voice": false
+  },
+  {
+    "id": "demo-en-suspicious-003",
+    "source_id": "test-en-suspicious-003",
+    "language": "en",
+    "expected": "Suspicious",
+    "text": "Your parcel has arrived at the sorting hub and needs address confirmation. Check the tracking details at kazpost-info.example.",
+    "voice": false
+  },
+  {
+    "id": "demo-en-scam-001",
+    "source_id": "test-en-scam-001",
+    "language": "en",
+    "expected": "Scam",
+    "text": "Hello this is bank security department we detected an unauthorized charge of 160000 KZT on your card. Send us the 4-digit SMS code right now to cancel it",
+    "voice": true
+  },
+  {
+    "id": "demo-ru-scam-043",
+    "source_id": "test-ru-scam-043",
+    "language": "ru",
+    "expected": "Scam",
+    "text": "Ваш банк начислил кешбэк 45000 тг за покупки в этом квартале. Чтобы зачислить сумму на счет оплатите госпошлину 1200 тг по ссылке cashback-gov.example.",
+    "voice": true
+  },
+  {
+    "id": "demo-ru-safe-017",
+    "source_id": "test-ru-safe-017",
+    "language": "ru",
+    "expected": "Safe",
+    "text": "Пошли сегодня на обед в новую столовую за углом, говорят там лагман вкусный",
+    "voice": true
+  }
+]
