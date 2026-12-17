@@ -1,0 +1,309 @@
+{
+  "candidate": {
+    "layer": 3,
+    "C": 0.01,
+    "dev_eer": 0.058333333333333334
+  },
+  "systems": {
+    "kk/Higgs-Audio-V3": "train",
+    "kk/drama-3": "held_out",
+    "ru/Audio8-TTS-Realistic-0.6b": "held_out",
+    "ru/Audio8-TTS-Realistic-Air": "held_out",
+    "ru/Chatterbox Multilingual": "train",
+    "ru/Edge-TTS": "train",
+    "ru/Fish-S2-Pro": "held_out",
+    "ru/Higgs-Audio-V3": "train",
+    "ru/LEMAS-TTS": "train",
+    "ru/MOSS-TTS-1.7B": "held_out",
+    "ru/MOSS-TTS-8B": "held_out",
+    "ru/OmniVoice": "train",
+    "ru/OpenAI TTS-1 HD": "train",
+    "ru/OuteTTS": "held_out",
+    "ru/Qwen3-TTS-12Hz-0.6B-Base": "train",
+    "ru/Qwen3-TTS-12Hz-1.7B-Base": "train",
+    "ru/Qwen3-TTS-CustomVoice": "train",
+    "ru/RVC": "train",
+    "ru/VoxCPM2": "held_out",
+    "ru/dots.tts-base": "train",
+    "ru/dots.tts-mf": "train",
+    "ru/dots.tts-soar": "train",
+    "ru/supertonic-3": "held_out",
+    "ru/tts_models_multilingual_multi-dataset_bark": "train",
+    "ru/tts_models_multilingual_multi-dataset_xtts_v1.1": "train",
+    "ru/tts_models_multilingual_multi-dataset_xtts_v2": "train"
+  },
+  "mlaad_train_clips": 680,
+  "clips_per_system": 40,
+  "heads": {
+    "current_head": {
+      "test": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9578,
+          "synthetic_precision": 0.9537,
+          "synthetic_recall": 0.9622,
+          "synthetic_f1": 0.958,
+          "real_recall": 0.9533,
+          "macro_f1": 0.9578,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 429,
+              "predicted_synthetic": 21
+            },
+            "actual_synthetic": {
+              "predicted_real": 17,
+              "predicted_synthetic": 433
+            }
+          }
+        },
+        "eer": 0.0467,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.9733,
+            "eer": 0.02
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.9967,
+            "eer": 0.0067
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.9033,
+            "eer": 0.1
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.0067
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.1267
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 0.9733
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.8933
+          }
+        }
+      },
+      "held_out_mlaad": {
+        "kk/drama-3": {
+          "detection_rate": 0.275,
+          "median_score": 0.345
+        },
+        "ru/Audio8-TTS-Realistic-0.6b": {
+          "detection_rate": 0.25,
+          "median_score": 0.237
+        },
+        "ru/Audio8-TTS-Realistic-Air": {
+          "detection_rate": 0.175,
+          "median_score": 0.212
+        },
+        "ru/Fish-S2-Pro": {
+          "detection_rate": 0.2,
+          "median_score": 0.294
+        },
+        "ru/MOSS-TTS-1.7B": {
+          "detection_rate": 0.175,
+          "median_score": 0.279
+        },
+        "ru/MOSS-TTS-8B": {
+          "detection_rate": 0.175,
+          "median_score": 0.206
+        },
+        "ru/OuteTTS": {
+          "detection_rate": 0.6,
+          "median_score": 0.546
+        },
+        "ru/VoxCPM2": {
+          "detection_rate": 0.45,
+          "median_score": 0.428
+        },
+        "ru/supertonic-3": {
+          "detection_rate": 0.525,
+          "median_score": 0.452
+        }
+      },
+      "held_out_mean_detection": 0.314,
+      "extra_clip": {
+        "label": "more_likely_bona_fide",
+        "score": 0.2697,
+        "windows": 2,
+        "model": "team-wavlm-logreg"
+      }
+    },
+    "mlaad_head": {
+      "test": {
+        "metrics_at_frozen_threshold": {
+          "accuracy": 0.9356,
+          "synthetic_precision": 0.9356,
+          "synthetic_recall": 0.9356,
+          "synthetic_f1": 0.9356,
+          "real_recall": 0.9356,
+          "macro_f1": 0.9356,
+          "confusion_matrix": {
+            "actual_real": {
+              "predicted_real": 421,
+              "predicted_synthetic": 29
+            },
+            "actual_synthetic": {
+              "predicted_real": 29,
+              "predicted_synthetic": 421
+            }
+          }
+        },
+        "eer": 0.0644,
+        "by_language": {
+          "en": {
+            "clips": 300,
+            "accuracy": 0.9467,
+            "eer": 0.0467
+          },
+          "kk": {
+            "clips": 300,
+            "accuracy": 0.97,
+            "eer": 0.0
+          },
+          "ru": {
+            "clips": 300,
+            "accuracy": 0.89,
+            "eer": 0.08
+          }
+        },
+        "by_source_or_generator": {
+          "ASVspoof 2019 LA eval": {
+            "clips": 150,
+            "false_alarm_rate": 0.0733
+          },
+          "FLEURS kk_kz test": {
+            "clips": 150,
+            "false_alarm_rate": 0.06
+          },
+          "FLEURS ru_ru test": {
+            "clips": 150,
+            "false_alarm_rate": 0.06
+          },
+          "asvspoof2019-A13": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A14": {
+            "clips": 30,
+            "detection_rate": 1.0
+          },
+          "asvspoof2019-A15": {
+            "clips": 30,
+            "detection_rate": 0.9
+          },
+          "asvspoof2019-A17": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "asvspoof2019-A18": {
+            "clips": 30,
+            "detection_rate": 0.9667
+          },
+          "mms-tts-kaz": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "mms-tts-rus": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-kk-raya": {
+            "clips": 75,
+            "detection_rate": 1.0
+          },
+          "piper-ru-ruslan": {
+            "clips": 75,
+            "detection_rate": 0.68
+          }
+        }
+      },
+      "held_out_mlaad": {
+        "kk/drama-3": {
+          "detection_rate": 0.925,
+          "median_score": 0.81
+        },
+        "ru/Audio8-TTS-Realistic-0.6b": {
+          "detection_rate": 0.95,
+          "median_score": 0.972
+        },
+        "ru/Audio8-TTS-Realistic-Air": {
+          "detection_rate": 1.0,
+          "median_score": 0.944
+        },
+        "ru/Fish-S2-Pro": {
+          "detection_rate": 1.0,
+          "median_score": 0.981
+        },
+        "ru/MOSS-TTS-1.7B": {
+          "detection_rate": 1.0,
+          "median_score": 0.98
+        },
+        "ru/MOSS-TTS-8B": {
+          "detection_rate": 1.0,
+          "median_score": 0.994
+        },
+        "ru/OuteTTS": {
+          "detection_rate": 1.0,
+          "median_score": 0.991
+        },
+        "ru/VoxCPM2": {
+          "detection_rate": 1.0,
+          "median_score": 0.999
+        },
+        "ru/supertonic-3": {
+          "detection_rate": 1.0,
+          "median_score": 0.969
+        }
+      },
+      "held_out_mean_detection": 0.986,
+      "extra_clip": {
+        "label": "possible_synthetic",
+        "score": 0.9949,
+        "windows": 2,
+        "model": "team-wavlm-logreg"
+      }
+    }
+  }
+}

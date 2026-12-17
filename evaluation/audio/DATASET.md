@@ -20,6 +20,8 @@ The HF mirror of ASVspoof is unofficial, so the builder compares every eval row 
 
 Experiment-only sources (2026-12-09; not in the manifest or the bot's model): Piper `en_US-libritts_r` (CC BY 4.0), `en_US-kristin`, `en_US-ljspeech`, `en_GB-cori` (public domain datasets), Windows SAPI "Microsoft Zira Desktop", and [LibriSpeech](https://www.openslr.org/12) dev-clean (CC BY 4.0, real English). See `scripts/unseen_voice_check.py` and `scripts/english_tts_experiment.py`.
 
+Experiment-only source (2026-12-16; not in the manifest or the bot's model): [MLAAD](https://huggingface.co/datasets/mueller91/MLAAD) (CC BY-NC 4.0, gated, auto-approved), the 26 modern Russian and 2 Kazakh TTS systems, 40 clips each, cached outside the repository. MMS-TTS and Griffin-Lim folders were skipped (MMS is already in our test split). See `scripts/mlaad_experiment.py`.
+
 ## Splits
 
 Speakers, source sentences/recordings and synthetic generators never cross splits (checked by `scripts/audit_audio_manifest.py`). The test split therefore measures detection of **voices and systems the model never saw in training**, with one caveat: Piper voices appear in every split, so the Piper (VITS) architecture is familiar even though the test voices (`ruslan`, `raya`) are not. MMS-TTS, Windows SAPI (dev) and ASVspoof A13–A18 are genuinely new systems; the report breaks results down per generator so the two cases can be told apart.
