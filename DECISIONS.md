@@ -153,3 +153,20 @@
 - "Not sure" does not change the scam verdict; only "synthetic" raises it, as before.
 - GitHub Actions runs the unit tests on Python 3.11 and 3.12 for every pull request and push to `main`. It uses no secrets and downloads no models.
 - The new Kazakh sentences were written by the coding agent and need a native-speaker check.
+
+## 2026-12-20 — Varied real speech: two retraining rounds, not adopted (Yernur)
+
+- Question: do the bot's voice model figures hold on recordings people really send? Both designs and adoption rules were committed before their results (`46b4f23`, `9a2854e`). Data sources and licences: `evaluation/audio/DATASET.md`.
+- **Finding: the current head is unreliable on everyday recordings.** `fresh` group (533 real, 668 synthetic): EER 0.520 (chance level), 41.5% of real clips flagged, 31.9% of synthetic caught. Real clips flagged by source: podcast 95% (only 20 clips), Golos far-field 88%, Kazakh conversation 56%, Common Voice en 26%, ru 20%, LibriSpeech 5%. The test EER of 0.047 describes clean read speech, not field use.
+
+| Head | fresh EER / real flagged / caught | confirm EER / real flagged / caught | old test EER / real flagged / caught |
+|---|---|---|---|
+| Current (bot) | 0.520 / 41.5% / 31.9% | 0.425 / 30.0% / 42.6% | 0.047 / 4.7% / 96.2% |
+| Round 1: varied speech + modern TTS in train | 0.051 / 7.5% / 96.0% | not scored | 0.104 / 2.4% / 80.9% |
+| Round 2: also more Piper voices, mean + std pooling | 0.057 / 6.2% / 94.6% | 0.040 / 4.0% / 96.9% | 0.124 / 6.7% / 79.8% |
+
+- Round 1 failed one condition (old-test EER no worse). Round 2 relaxed that to "at most 0.01 worse", before its run, and still failed it, and also failed "old-test real false alarms no worse". Both miss Piper `ruslan` (89% → 19% and 27%) and ASVspoof A18 (90% → 53% and 33%); round 2 flags 16.7% of real ASVspoof clips.
+- Decision: the rule is applied as written, so the bot's head is unchanged and there is no third round on these groups. Candidate heads stay local (`data/features/`, ignored by Git).
+- Limits: `confirm` uses other files of corpora that are also in training (Common Voice, Golos, KSC2), so its 4% is optimistic for new recording types. Golos and KSC2 speakers are unlabelled, so speaker overlap is possible. Far-field and podcast were never trained on. Per-system rates rest on 7–40 clips.
+- Open for the team: the choice is between a head that is good on clean read speech and older TTS (current) and one that is better on everyday recordings and modern TTS (round 2). Choosing round 2 would be a product decision that overrides the rule and must be recorded as such.
+- Bot change: the "synthetic" answer now says the model often mistakes noisy or distant real speech for synthesis (ru/kk/en). Scores, threshold and verdict rules are unchanged, so a false "synthetic" still raises a harmless message to Suspicious. The Kazakh sentence was written by the coding agent and needs a native-speaker check.

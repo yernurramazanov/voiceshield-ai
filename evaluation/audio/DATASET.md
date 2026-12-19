@@ -22,6 +22,20 @@ Experiment-only sources (2026-12-09; not in the manifest or the bot's model): Pi
 
 Experiment-only source (2026-12-16; not in the manifest or the bot's model): [MLAAD](https://huggingface.co/datasets/mueller91/MLAAD) (CC BY-NC 4.0, gated, auto-approved), the 26 modern Russian and 2 Kazakh TTS systems, 40 clips each, cached outside the repository. MMS-TTS and Griffin-Lim folders were skipped (MMS is already in our test split). See `scripts/mlaad_experiment.py`.
 
+Experiment-only sources (2026-12-20; not in the manifest or the bot's model, cached outside the repository, nothing redistributed). Licences are as shown on the dataset cards:
+
+| Source | Use | Licence |
+|---|---|---|
+| Common Voice 17 ru/en (`fixie-ai/common_voice_17_0`) | real, crowd recordings | CC0 |
+| Golos crowd and far-field (`bond005/sberdevices_golos_*`) | real, phone and far-field | "other" (Sber) |
+| Russian LibriSpeech (`istupakov/russian_librispeech`) | real, audiobooks | CC BY 4.0 |
+| `bond005/podlodka_speech` | real, podcast (20 clips) | no licence stated; check only, never trained on |
+| KSC2 parts (`meetkai/kazakh-asr-eval`) | real Kazakh: read, broadcast, parliament, conversation | CC BY 4.0 / CC0 / MIT tags by part |
+| LibriSpeech dev-clean | real, audiobooks; English TTS texts | CC BY 4.0 |
+| MLAAD ru/kk/en | modern TTS | CC BY-NC 4.0 |
+
+Piper voices denis, dmitri, irina, issai, libritts_r and kristin were synthesized locally. See `scripts/varied_speech_experiment.py` and `scripts/varied_speech_round2.py`.
+
 ## Splits
 
 Speakers, source sentences/recordings and synthetic generators never cross splits (checked by `scripts/audit_audio_manifest.py`). The test split therefore measures detection of **voices and systems the model never saw in training**, with one caveat: Piper voices appear in every split, so the Piper (VITS) architecture is familiar even though the test voices (`ruslan`, `raya`) are not. MMS-TTS, Windows SAPI (dev) and ASVspoof A13–A18 are genuinely new systems; the report breaks results down per generator so the two cases can be told apart.
