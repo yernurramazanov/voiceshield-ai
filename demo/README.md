@@ -39,7 +39,7 @@ Everything needed to record a 2–3 minute screen video of the bot. All messages
 | `demo-ru-scam-043.ogg` | synthetic (0.92) | Scam |
 | `demo-kk-scam-044.ogg` | synthetic (0.90) | Scam |
 | `demo-ru-safe-017.ogg` | synthetic (0.84) | Suspicious (raised by the voice) |
-| `demo-en-scam-001.ogg` | **human-like (0.40)** | Scam (from the words) |
+| `demo-en-scam-001.ogg` | **not sure (0.40)** | Scam (from the words) |
 
 The English clip is a miss by the voice model: `en_US-libritts_r` is not in its training data. It is a fair example of the limitation, so it can be shown as such, or left out. With the AI on, text verdicts may differ; the rules alone call `demo-kk-suspicious-008` Safe.
 

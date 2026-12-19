@@ -144,3 +144,12 @@
 - Result, current → MLAAD head: held-out MLAAD caught 31.4% → 98.6%; rugpt.io clip 0.27 → 0.99. But test EER 0.047 → 0.064, accuracy 0.958 → 0.936, real clips flagged 4.7% → 6.4% (English 0.7% → 7.3%, Kazakh 0.7% → 6.0%, Russian 12.7% → 6.0%), Piper `ruslan` caught 89% → 68%.
 - Decision: keep the current head (fails two of three conditions). The candidate head stays local (`data/features/voice_head_mlaad.json`, ignored by Git); script and report are committed as a documented result. The modern-TTS gap is now measured, not one anecdote: 31% detection on held-out modern ru/kk systems.
 
+## 2026-12-19 — "Not sure" voice answers and automatic tests (Yernur)
+
+- Problem: every score below the threshold was shown as "more human-like", which is false reassurance when modern TTS is mostly missed (31% caught on held-out MLAAD systems).
+- Change: scores in [0.29, 0.4497) get a "not sure, check the person another way" answer; the human-like answer now says modern AI voices are often missed. The start of the band is stored in the head file as `not_sure_from`; a retrained head has none until `scripts/voice_uncertain_band.py` is run for it.
+- Rule fixed before looking at scores: smallest bound (step 0.01) with at most 10% of real dev clips in the band. Test and MLAAD clips were only reported. Weights and threshold are unchanged, so earlier detection and false-alarm figures still hold.
+- Effect, share falling in the band: real test clips 6.9% (Russian 12.0%), synthetic test clips 3.6%, 680 modern MLAAD clips (systems from the train side of the 2026-12-16 experiment, unseen by the bot's model) 22.9%; 30.6% of those MLAAD clips still look human-like. The rugpt.io clip (0.27) stays just below the band; the bound was not moved to fit one clip.
+- "Not sure" does not change the scam verdict; only "synthetic" raises it, as before.
+- GitHub Actions runs the unit tests on Python 3.11 and 3.12 for every pull request and push to `main`. It uses no secrets and downloads no models.
+- The new Kazakh sentences were written by the coding agent and need a native-speaker check.
