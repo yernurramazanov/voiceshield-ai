@@ -1,0 +1,73 @@
+{
+  "rule": "smallest low (step 0.01) with at most 10% of real dev clips in [low, threshold)",
+  "low": 0.29,
+  "threshold": 0.4497,
+  "groups": {
+    "dev_real": {
+      "clips": 240,
+      "synthetic": 0.0458,
+      "not_sure": 0.0875,
+      "human_like": 0.8667
+    },
+    "dev_synthetic": {
+      "clips": 240,
+      "synthetic": 0.9542,
+      "not_sure": 0.0292,
+      "human_like": 0.0167
+    },
+    "dev_real_ru": {
+      "clips": 70,
+      "synthetic": 0.0857,
+      "not_sure": 0.1857,
+      "human_like": 0.7286
+    },
+    "dev_real_kk": {
+      "clips": 70,
+      "synthetic": 0.0143,
+      "not_sure": 0.0286,
+      "human_like": 0.9571
+    },
+    "dev_real_en": {
+      "clips": 100,
+      "synthetic": 0.04,
+      "not_sure": 0.06,
+      "human_like": 0.9
+    },
+    "test_real": {
+      "clips": 450,
+      "synthetic": 0.0467,
+      "not_sure": 0.0689,
+      "human_like": 0.8844
+    },
+    "test_synthetic": {
+      "clips": 450,
+      "synthetic": 0.9622,
+      "not_sure": 0.0356,
+      "human_like": 0.0022
+    },
+    "test_real_ru": {
+      "clips": 150,
+      "synthetic": 0.1267,
+      "not_sure": 0.12,
+      "human_like": 0.7533
+    },
+    "test_real_kk": {
+      "clips": 150,
+      "synthetic": 0.0067,
+      "not_sure": 0.02,
+      "human_like": 0.9733
+    },
+    "test_real_en": {
+      "clips": 150,
+      "synthetic": 0.0067,
+      "not_sure": 0.0667,
+      "human_like": 0.9267
+    },
+    "mlaad_modern_tts": {
+      "clips": 680,
+      "synthetic": 0.4647,
+      "not_sure": 0.2294,
+      "human_like": 0.3059
+    }
+  }
+}

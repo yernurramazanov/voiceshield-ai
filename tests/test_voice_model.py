@@ -69,6 +69,25 @@ class TeamVoiceDetectorTests(unittest.TestCase):
         result = detector.analyze_samples(0.2 * np.ones(16_000, dtype=np.float32))
         self.assertEqual((result["score"], result["label"]), (0.5, "possible_synthetic"))
 
+    def test_middle_scores_are_not_sure_only_when_the_head_has_a_band(self):
+        import numpy as np
+
+        clip = 0.2 * np.ones(16_000, dtype=np.float32)
+        detector = self.detector(threshold=0.5)
+        detector.probability = lambda features: 0.35
+        self.assertEqual(detector.analyze_samples(clip)["label"], "more_likely_bona_fide")
+        detector.head["not_sure_from"] = 0.3
+        for score, label in ((0.29, "more_likely_bona_fide"), (0.3, "not_sure"), (0.49, "not_sure"), (0.5, "possible_synthetic")):
+            detector.probability = lambda features, score=score: score
+            self.assertEqual(detector.analyze_samples(clip)["label"], label)
+
+    def test_shipped_head_has_a_band_below_its_threshold(self):
+        from voiceshield.voice_model import DEFAULT_HEAD
+
+        head = json.loads(DEFAULT_HEAD.read_text(encoding="utf-8"))
+        self.assertLess(0.0, head["not_sure_from"])
+        self.assertLess(head["not_sure_from"], head["threshold"])
+
     def test_silence_is_uncertain_not_a_verdict(self):
         import numpy as np
 

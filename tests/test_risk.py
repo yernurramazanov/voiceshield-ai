@@ -116,7 +116,7 @@ class VoiceCombinationTests(unittest.TestCase):
     def test_human_like_or_missing_voice_never_changes_the_verdict(self):
         from voiceshield.risk import combine_with_voice
         base = self.Analysis("Scam", 0.9, ("code",), "Block.", "rules")
-        for signal in (None, {"label": "more_likely_bona_fide", "score": 0.1}, {"label": "unavailable", "score": None}):
+        for signal in (None, {"label": "more_likely_bona_fide", "score": 0.1}, {"label": "not_sure", "score": 0.4}, {"label": "unavailable", "score": None}):
             self.assertIs(combine_with_voice(base, signal, "code"), base)
 
 if __name__ == "__main__":

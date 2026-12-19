@@ -120,6 +120,15 @@ class TelegramPrivacyTests(unittest.TestCase):
         self.assertTrue(ru.startswith("VoiceShield: Безопасно"))
         self.assertIn("не доказательство", ru)
 
+    def test_unclear_and_human_like_voices_do_not_reassure(self):
+        result = Analysis("Safe", 0.6, (), "advice")
+        for language, unsure, caveat in (("ru", "не уверена", "не гарантия"), ("kk", "сенімді емес", "кепілдік емес"), ("en", "not sure", "no guarantee")):
+            middle = format_result(result, "hi", {"label": "not_sure", "score": 0.35, "model": "team-wavlm-logreg"}, language=language)
+            self.assertIn(unsure, middle)
+            self.assertIn("35%", middle)
+            human = format_result(result, "hi", {"label": "more_likely_bona_fide", "score": 0.1, "model": "team-wavlm-logreg"}, language=language)
+            self.assertIn(caveat, human)
+
     def test_start_uses_telegram_interface_language(self):
         bot = self.bot()
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "kk"}, "text": "/start"}})

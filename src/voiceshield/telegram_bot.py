@@ -28,7 +28,8 @@ UI = {
         "voice_model": "Модель голоса",
         "experimental": "Экспериментальная аудиомодель",
         "synthetic": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не подтверждает личность.",
-        "human": "{name}: больше похоже на живой голос (синтез {score:.0%}). Это не подтверждает личность.",
+        "human": "{name}: больше похоже на живой голос (синтез {score:.0%}). Это не гарантия: современные ИИ-голоса модель часто пропускает. Личность это не подтверждает.",
+        "not_sure": "{name}: не уверена, живой это голос или синтез (синтез {score:.0%}). Проверьте собеседника другим способом, например перезвоните по известному номеру.",
         "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
         "unavailable": "Проверка голоса недоступна; проверено только содержание.",
         "footer": "Это оценка, а не доказательство того, кто отправил сообщение.",
@@ -48,7 +49,8 @@ UI = {
         "voice_model": "Дауыс моделі",
         "experimental": "Тәжірибелік аудио модель",
         "synthetic": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл жіберушінің кім екенін растамайды.",
-        "human": "{name}: тірі дауысқа көбірек ұқсайды (синтез {score:.0%}). Бұл жіберушінің кім екенін растамайды.",
+        "human": "{name}: тірі дауысқа көбірек ұқсайды (синтез {score:.0%}). Бұл кепілдік емес: модель заманауи ЖИ дауыстарын жиі байқамайды. Бұл жіберушінің кім екенін растамайды.",
+        "not_sure": "{name}: тірі дауыс па, әлде синтез бе, сенімді емес (синтез {score:.0%}). Адамды басқа жолмен тексеріңіз, мысалы, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
         "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
         "unavailable": "Дауысты тексеру қолжетімсіз; тек мазмұны тексерілді.",
         "footer": "Бұл тек бағалау, хабарламаны кім жібергенінің дәлелі емес.",
@@ -68,7 +70,8 @@ UI = {
         "voice_model": "Voice model",
         "experimental": "Experimental audio model",
         "synthetic": "{name}: synthetic-like signal (score {score:.0%}). This does not verify identity.",
-        "human": "{name}: more human-like signal (score {score:.0%} synthetic). This does not verify identity.",
+        "human": "{name}: more human-like signal (score {score:.0%} synthetic). This is no guarantee: the model often misses modern AI voices. This does not verify identity.",
+        "not_sure": "{name}: not sure whether this voice is human or synthetic (score {score:.0%} synthetic). Check the person another way, for example call back on a number you already know.",
         "uncertain": "{name}: uncertain (no clear speech signal).",
         "unavailable": "Voice check: unavailable; transcript content was checked only.",
         "footer": "This is an estimate, not proof of who sent the message.",
@@ -115,6 +118,8 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
             lines.extend(("", ui["synthetic"].format(name=name, score=score)))
         elif label == "more_likely_bona_fide" and isinstance(score, (float, int)):
             lines.extend(("", ui["human"].format(name=name, score=score)))
+        elif label == "not_sure" and isinstance(score, (float, int)):
+            lines.extend(("", ui["not_sure"].format(name=name, score=score)))
         elif label == "uncertain":
             lines.extend(("", ui["uncertain"].format(name=name)))
         else:

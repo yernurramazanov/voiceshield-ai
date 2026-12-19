@@ -107,7 +107,14 @@ class TeamVoiceDetector:
         if not scores:
             return {"label": "uncertain", "score": None, "windows": 0}
         score = round(sum(p * n for p, n in scores) / sum(n for _, n in scores), 4)
-        label = "possible_synthetic" if score >= self.head["threshold"] else "more_likely_bona_fide"
+        # Middle scores get "not_sure" instead of false reassurance. The band start is chosen on dev by
+        # scripts/voice_uncertain_band.py; a head without it keeps the plain two-way decision.
+        if score >= self.head["threshold"]:
+            label = "possible_synthetic"
+        elif score >= self.head.get("not_sure_from", self.head["threshold"]):
+            label = "not_sure"
+        else:
+            label = "more_likely_bona_fide"
         return {"label": label, "score": score, "windows": len(scores), "model": "team-wavlm-logreg"}
 
     def analyze_telegram_audio(self, audio: bytes) -> dict[str, object]:
