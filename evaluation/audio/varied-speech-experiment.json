@@ -1,0 +1,966 @@
+{
+ "selected": {
+  "layer": 3,
+  "C": 0.01,
+  "dev_eer": 0.05,
+  "dev2_eer": 0.0506,
+  "mean": 0.0503,
+  "threshold": 0.5245
+ },
+ "clips": {
+  "train": {
+   "real": 900,
+   "synthetic": 900
+  },
+  "dev": {
+   "real": 240,
+   "synthetic": 240
+  },
+  "test": {
+   "real": 450,
+   "synthetic": 450
+  },
+  "train2": {
+   "real": 836,
+   "synthetic": 1116
+  },
+  "dev2": {
+   "real": 260,
+   "synthetic": 332
+  },
+  "fresh": {
+   "real": 533,
+   "synthetic": 668
+  }
+ },
+ "tts_groups": {
+  "kk/Higgs-Audio-V3": "train2",
+  "kk/drama-3": "fresh",
+  "ru/Audio8-TTS-Realistic-0.6b": "fresh",
+  "ru/Audio8-TTS-Realistic-Air": "fresh",
+  "ru/Chatterbox Multilingual": "train2",
+  "ru/Edge-TTS": "dev2",
+  "ru/Fish-S2-Pro": "fresh",
+  "ru/Higgs-Audio-V3": "train2",
+  "ru/LEMAS-TTS": "train2",
+  "ru/MOSS-TTS-1.7B": "fresh",
+  "ru/MOSS-TTS-8B": "fresh",
+  "ru/OmniVoice": "train2",
+  "ru/OpenAI TTS-1 HD": "dev2",
+  "ru/OuteTTS": "fresh",
+  "ru/Qwen3-TTS-12Hz-0.6B-Base": "train2",
+  "ru/Qwen3-TTS-12Hz-1.7B-Base": "train2",
+  "ru/Qwen3-TTS-CustomVoice": "train2",
+  "ru/VoxCPM2": "fresh",
+  "ru/dots.tts-base": "train2",
+  "ru/dots.tts-mf": "train2",
+  "ru/dots.tts-soar": "train2",
+  "ru/supertonic-3": "fresh",
+  "ru/tts_models_multilingual_multi-dataset_bark": "train2",
+  "ru/tts_models_multilingual_multi-dataset_xtts_v1.1": "train2",
+  "ru/tts_models_multilingual_multi-dataset_xtts_v2": "train2",
+  "en/AuK": "train2",
+  "en/Audio8-TTS-Preview-0.1b": "fresh",
+  "en/Breeze-TTS-2": "fresh",
+  "en/ByteDance-Seed-Audio": "train2",
+  "en/Cartesia.ai (Sonic-3)": "dev2",
+  "en/ChatTTS": "train2",
+  "en/Chatterbox": "train2",
+  "en/Confucius4-TTS": "fresh",
+  "en/DeepGram": "train2",
+  "en/Dramabox": "fresh",
+  "en/Echo-TTS": "train2",
+  "en/Edge-TTS": "dev2",
+  "en/ElevenLabs-Turbo-v2.5": "fresh",
+  "en/FireRedTTS-2.0": "dev2",
+  "en/Fish-S2-Pro": "fresh",
+  "en/GLM-TTS": "fresh",
+  "en/GPA-v1.0": "train2",
+  "en/GPT-SoVITS": "dev2",
+  "en/Gemini-3.1-Flash-TTS": "train2",
+  "en/HeyGen-Voice-1": "train2",
+  "en/Higgs-Audio-V2": "train2",
+  "en/Hume TADA-3B-ML": "fresh",
+  "en/Index-TTS-1.5": "fresh",
+  "en/Indri-TTS-0.1": "train2",
+  "en/Inflect-Micro-v2": "dev2",
+  "en/Inworld-TTS-2": "train2",
+  "en/Kani-TTS-370M": "fresh",
+  "en/Kitten-TTS-Nano-0.1": "train2",
+  "en/KugelAudio": "train2",
+  "en/Kyutai-TTS": "fresh",
+  "en/LEMAS-TTS": "train2",
+  "en/LFM2.5-Audio": "train2",
+  "en/Llasa-1B": "dev2",
+  "en/LongCat-AudioDiT": "train2",
+  "en/LuxTTS": "fresh",
+  "en/MOSS-TTS-1.7B": "fresh",
+  "en/Mars5": "train2",
+  "en/Marvis-TTS": "dev2",
+  "en/MatchaTTS": "train2",
+  "en/Maya1 TTS": "fresh",
+  "en/MegaTTS3": "train2",
+  "en/MeloTTS": "dev2",
+  "en/Metavoice-1B": "train2",
+  "en/Microsoft VibeVoice 1.5B": "train2",
+  "en/MingTTS": "fresh",
+  "en/MiniCPM-o-2.6": "train2",
+  "en/MiniMax-Speech-2.8-Turbo": "dev2",
+  "en/MiraTTS": "train2",
+  "en/MisoTTS": "fresh",
+  "en/MoonCast": "train2",
+  "en/Nari Dia-1.6B": "dev2",
+  "en/NeuTTS-Air": "train2",
+  "en/OmniVoice": "train2",
+  "en/OpenAI TTS-1 HD": "dev2",
+  "en/OuteTTS": "fresh",
+  "en/Paradee-8M-v1.0": "dev2",
+  "en/PocketTTS": "train2",
+  "en/PrimeTTS": "dev2",
+  "en/Qwen2.5-Omni": "train2",
+  "en/Raon-OpenTTS": "train2",
+  "en/Resemble.ai (April 12th, 2025)": "fresh",
+  "en/Rime-Coda": "train2",
+  "en/Ringg Squirrel TTS v1.0": "dev2",
+  "en/Robin": "train2",
+  "en/SemBridge": "dev2",
+  "en/Smallest-Lightning-v3.1": "fresh",
+  "en/Soprano11": "train2",
+  "en/Sopro": "dev2",
+  "en/SoulX-Podcast": "train2",
+  "en/Spark-TTS-0.5B": "fresh",
+  "en/Step-Audio-EditX": "dev2",
+  "en/Supertonic": "fresh",
+  "en/SupraTTS-0.1-Beta": "train2",
+  "en/TontaubeV1": "train2",
+  "en/Underdog-Woof": "dev2",
+  "en/Veena": "train2",
+  "en/VelvetVoice": "fresh",
+  "en/VoXtream2": "fresh",
+  "en/VoxCPM-0.5B": "fresh",
+  "en/Voxtral": "train2",
+  "en/WavTTS": "dev2",
+  "en/WhisperSpeech": "train2",
+  "en/ZONOS2": "train2",
+  "en/ZipVoice": "fresh",
+  "en/dots.tts-base": "train2",
+  "en/e2-tts": "dev2",
+  "en/f5-tts": "train2",
+  "en/kokoro": "dev2",
+  "en/microsoft_speecht5_tts": "train2",
+  "en/optispeech": "fresh",
+  "en/orpheus-tts-0.1-finetune": "train2",
+  "en/parler_tts_large_v1": "train2",
+  "en/phonon-40m-multilingual": "fresh",
+  "en/sanoTTS": "fresh",
+  "en/sarashina2.2-tts": "train2",
+  "en/sesame_csm": "train2",
+  "en/suno_bark": "train2",
+  "en/tts_models_multilingual_multi-dataset_xtts_v1.1": "train2",
+  "en/vixTTS": "dev2",
+  "en/vui": "train2"
+ },
+ "heads": {
+  "current_head": {
+   "dev2": {
+    "eer": 0.4106,
+    "false_alarms": 0.3577,
+    "detected": 0.5151,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.1417,
+      "detected": 0.6027
+     },
+     "kk": {
+      "false_alarms": 0.7875,
+      "detected": null
+     },
+     "en": {
+      "false_alarms": 0.2167,
+      "detected": 0.4903
+     }
+    },
+    "by_source": {
+     "false alarms en/common-voice-en": {
+      "clips": 60,
+      "rate": 0.2167
+     },
+     "false alarms kk/ksc2-parliament": {
+      "clips": 80,
+      "rate": 0.7875
+     },
+     "false alarms ru/common-voice-ru": {
+      "clips": 60,
+      "rate": 0.2333
+     },
+     "false alarms ru/golos-crowd": {
+      "clips": 60,
+      "rate": 0.05
+     },
+     "detected en/Cartesia.ai__Sonic-3_": {
+      "clips": 12,
+      "rate": 0.3333
+     },
+     "detected en/Edge-TTS": {
+      "clips": 12,
+      "rate": 0.75
+     },
+     "detected en/FireRedTTS-2.0": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/GPT-SoVITS": {
+      "clips": 12,
+      "rate": 0.6667
+     },
+     "detected en/Inflect-Micro-v2": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/Llasa-1B": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/Marvis-TTS": {
+      "clips": 12,
+      "rate": 0.4167
+     },
+     "detected en/MeloTTS": {
+      "clips": 11,
+      "rate": 0.0909
+     },
+     "detected en/MiniMax-Speech-2.8-Turbo": {
+      "clips": 12,
+      "rate": 0.5
+     },
+     "detected en/Nari_Dia-1.6B": {
+      "clips": 12,
+      "rate": 0.5833
+     },
+     "detected en/OpenAI_TTS-1_HD": {
+      "clips": 12,
+      "rate": 0.4167
+     },
+     "detected en/Paradee-8M-v1.0": {
+      "clips": 11,
+      "rate": 0.6364
+     },
+     "detected en/PrimeTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Ringg_Squirrel_TTS_v1.0": {
+      "clips": 11,
+      "rate": 0.3636
+     },
+     "detected en/SemBridge": {
+      "clips": 12,
+      "rate": 0.0
+     },
+     "detected en/Sopro": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Step-Audio-EditX": {
+      "clips": 12,
+      "rate": 0.0833
+     },
+     "detected en/Underdog-Woof": {
+      "clips": 12,
+      "rate": 0.3333
+     },
+     "detected en/WavTTS": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/e2-tts": {
+      "clips": 11,
+      "rate": 0.6364
+     },
+     "detected en/kokoro": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/vixTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected ru/Edge-TTS": {
+      "clips": 36,
+      "rate": 0.5278
+     },
+     "detected ru/OpenAI_TTS-1_HD": {
+      "clips": 37,
+      "rate": 0.6757
+     }
+    }
+   },
+   "test": {
+    "eer": 0.0467,
+    "false_alarms": 0.0467,
+    "detected": 0.9622,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.1267,
+      "detected": 0.9333
+     },
+     "kk": {
+      "false_alarms": 0.0067,
+      "detected": 1.0
+     },
+     "en": {
+      "false_alarms": 0.0067,
+      "detected": 0.9533
+     }
+    },
+    "by_source": {
+     "false alarms en/ASVspoof 2019 LA eval": {
+      "clips": 150,
+      "rate": 0.0067
+     },
+     "false alarms kk/FLEURS kk_kz test": {
+      "clips": 150,
+      "rate": 0.0067
+     },
+     "false alarms ru/FLEURS ru_ru test": {
+      "clips": 150,
+      "rate": 0.1267
+     },
+     "detected en/asvspoof2019-A13": {
+      "clips": 30,
+      "rate": 1.0
+     },
+     "detected en/asvspoof2019-A14": {
+      "clips": 30,
+      "rate": 0.9667
+     },
+     "detected en/asvspoof2019-A15": {
+      "clips": 30,
+      "rate": 0.9
+     },
+     "detected en/asvspoof2019-A17": {
+      "clips": 30,
+      "rate": 1.0
+     },
+     "detected en/asvspoof2019-A18": {
+      "clips": 30,
+      "rate": 0.9
+     },
+     "detected kk/mms-tts-kaz": {
+      "clips": 75,
+      "rate": 1.0
+     },
+     "detected kk/piper-kk-raya": {
+      "clips": 75,
+      "rate": 1.0
+     },
+     "detected ru/mms-tts-rus": {
+      "clips": 75,
+      "rate": 0.9733
+     },
+     "detected ru/piper-ru-ruslan": {
+      "clips": 75,
+      "rate": 0.8933
+     }
+    }
+   },
+   "fresh": {
+    "eer": 0.5196,
+    "false_alarms": 0.4146,
+    "detected": 0.3189,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.5721,
+      "detected": 0.3355
+     },
+     "kk": {
+      "false_alarms": 0.5583,
+      "detected": 0.2821
+     },
+     "en": {
+      "false_alarms": 0.1566,
+      "detected": 0.3079
+     }
+    },
+    "by_source": {
+     "false alarms en/common-voice-en": {
+      "clips": 100,
+      "rate": 0.26
+     },
+     "false alarms en/librispeech": {
+      "clips": 98,
+      "rate": 0.051
+     },
+     "false alarms kk/ksc2-conversation": {
+      "clips": 120,
+      "rate": 0.5583
+     },
+     "false alarms ru/common-voice-ru": {
+      "clips": 100,
+      "rate": 0.2
+     },
+     "false alarms ru/golos-farfield": {
+      "clips": 95,
+      "rate": 0.8842
+     },
+     "false alarms ru/podlodka-podcast": {
+      "clips": 20,
+      "rate": 0.95
+     },
+     "detected en/Audio8-TTS-Preview-0.1b": {
+      "clips": 11,
+      "rate": 0.1818
+     },
+     "detected en/Breeze-TTS-2": {
+      "clips": 12,
+      "rate": 0.0833
+     },
+     "detected en/Confucius4-TTS": {
+      "clips": 12,
+      "rate": 0.0833
+     },
+     "detected en/Dramabox": {
+      "clips": 12,
+      "rate": 0.1667
+     },
+     "detected en/ElevenLabs-Turbo-v2.5": {
+      "clips": 11,
+      "rate": 0.5455
+     },
+     "detected en/Fish-S2-Pro": {
+      "clips": 11,
+      "rate": 0.0
+     },
+     "detected en/GLM-TTS": {
+      "clips": 11,
+      "rate": 0.0909
+     },
+     "detected en/Hume_TADA-3B-ML": {
+      "clips": 11,
+      "rate": 0.1818
+     },
+     "detected en/Index-TTS-1.5": {
+      "clips": 12,
+      "rate": 0.0833
+     },
+     "detected en/Kani-TTS-370M": {
+      "clips": 11,
+      "rate": 0.2727
+     },
+     "detected en/Kyutai-TTS": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/LuxTTS": {
+      "clips": 12,
+      "rate": 0.3333
+     },
+     "detected en/MOSS-TTS-1.7B": {
+      "clips": 12,
+      "rate": 0.0833
+     },
+     "detected en/Maya1_TTS": {
+      "clips": 12,
+      "rate": 0.6667
+     },
+     "detected en/MingTTS": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/MisoTTS": {
+      "clips": 11,
+      "rate": 0.5455
+     },
+     "detected en/OuteTTS": {
+      "clips": 12,
+      "rate": 0.25
+     },
+     "detected en/Resemble.ai__April_12th__2025_": {
+      "clips": 12,
+      "rate": 0.75
+     },
+     "detected en/Smallest-Lightning-v3.1": {
+      "clips": 12,
+      "rate": 0.5
+     },
+     "detected en/Spark-TTS-0.5B": {
+      "clips": 12,
+      "rate": 0.0
+     },
+     "detected en/Supertonic": {
+      "clips": 12,
+      "rate": 0.1667
+     },
+     "detected en/VelvetVoice": {
+      "clips": 12,
+      "rate": 0.3333
+     },
+     "detected en/VoXtream2": {
+      "clips": 12,
+      "rate": 0.4167
+     },
+     "detected en/VoxCPM-0.5B": {
+      "clips": 11,
+      "rate": 0.0909
+     },
+     "detected en/ZipVoice": {
+      "clips": 12,
+      "rate": 0.5
+     },
+     "detected en/optispeech": {
+      "clips": 12,
+      "rate": 0.3333
+     },
+     "detected en/phonon-40m-multilingual": {
+      "clips": 12,
+      "rate": 0.5833
+     },
+     "detected en/sanoTTS": {
+      "clips": 12,
+      "rate": 0.8333
+     },
+     "detected kk/drama-3": {
+      "clips": 39,
+      "rate": 0.2821
+     },
+     "detected ru/Audio8-TTS-Realistic-0.6b": {
+      "clips": 37,
+      "rate": 0.2703
+     },
+     "detected ru/Audio8-TTS-Realistic-Air": {
+      "clips": 39,
+      "rate": 0.2051
+     },
+     "detected ru/Fish-S2-Pro": {
+      "clips": 38,
+      "rate": 0.3421
+     },
+     "detected ru/MOSS-TTS-1.7B": {
+      "clips": 36,
+      "rate": 0.1667
+     },
+     "detected ru/MOSS-TTS-8B": {
+      "clips": 39,
+      "rate": 0.1538
+     },
+     "detected ru/OuteTTS": {
+      "clips": 38,
+      "rate": 0.6053
+     },
+     "detected ru/VoxCPM2": {
+      "clips": 38,
+      "rate": 0.5263
+     },
+     "detected ru/supertonic-3": {
+      "clips": 36,
+      "rate": 0.4167
+     }
+    }
+   }
+  },
+  "varied_head": {
+   "dev2": {
+    "eer": 0.0506,
+    "false_alarms": 0.0346,
+    "detected": 0.9337,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.0333,
+      "detected": 0.9726
+     },
+     "kk": {
+      "false_alarms": 0.05,
+      "detected": null
+     },
+     "en": {
+      "false_alarms": 0.0167,
+      "detected": 0.9228
+     }
+    },
+    "by_source": {
+     "false alarms en/common-voice-en": {
+      "clips": 60,
+      "rate": 0.0167
+     },
+     "false alarms kk/ksc2-parliament": {
+      "clips": 80,
+      "rate": 0.05
+     },
+     "false alarms ru/common-voice-ru": {
+      "clips": 60,
+      "rate": 0.0167
+     },
+     "false alarms ru/golos-crowd": {
+      "clips": 60,
+      "rate": 0.05
+     },
+     "detected en/Cartesia.ai__Sonic-3_": {
+      "clips": 12,
+      "rate": 0.8333
+     },
+     "detected en/Edge-TTS": {
+      "clips": 12,
+      "rate": 0.9167
+     },
+     "detected en/FireRedTTS-2.0": {
+      "clips": 12,
+      "rate": 0.75
+     },
+     "detected en/GPT-SoVITS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Inflect-Micro-v2": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/Llasa-1B": {
+      "clips": 12,
+      "rate": 0.8333
+     },
+     "detected en/Marvis-TTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/MeloTTS": {
+      "clips": 11,
+      "rate": 0.5455
+     },
+     "detected en/MiniMax-Speech-2.8-Turbo": {
+      "clips": 12,
+      "rate": 0.8333
+     },
+     "detected en/Nari_Dia-1.6B": {
+      "clips": 12,
+      "rate": 0.6667
+     },
+     "detected en/OpenAI_TTS-1_HD": {
+      "clips": 12,
+      "rate": 0.9167
+     },
+     "detected en/Paradee-8M-v1.0": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/PrimeTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Ringg_Squirrel_TTS_v1.0": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/SemBridge": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Sopro": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Step-Audio-EditX": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Underdog-Woof": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/WavTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/e2-tts": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/kokoro": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/vixTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected ru/Edge-TTS": {
+      "clips": 36,
+      "rate": 0.9444
+     },
+     "detected ru/OpenAI_TTS-1_HD": {
+      "clips": 37,
+      "rate": 1.0
+     }
+    }
+   },
+   "test": {
+    "eer": 0.1044,
+    "false_alarms": 0.0244,
+    "detected": 0.8089,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.0133,
+      "detected": 0.5933
+     },
+     "kk": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     },
+     "en": {
+      "false_alarms": 0.06,
+      "detected": 0.8333
+     }
+    },
+    "by_source": {
+     "false alarms en/ASVspoof 2019 LA eval": {
+      "clips": 150,
+      "rate": 0.06
+     },
+     "false alarms kk/FLEURS kk_kz test": {
+      "clips": 150,
+      "rate": 0.0
+     },
+     "false alarms ru/FLEURS ru_ru test": {
+      "clips": 150,
+      "rate": 0.0133
+     },
+     "detected en/asvspoof2019-A13": {
+      "clips": 30,
+      "rate": 0.9333
+     },
+     "detected en/asvspoof2019-A14": {
+      "clips": 30,
+      "rate": 1.0
+     },
+     "detected en/asvspoof2019-A15": {
+      "clips": 30,
+      "rate": 0.9667
+     },
+     "detected en/asvspoof2019-A17": {
+      "clips": 30,
+      "rate": 0.7333
+     },
+     "detected en/asvspoof2019-A18": {
+      "clips": 30,
+      "rate": 0.5333
+     },
+     "detected kk/mms-tts-kaz": {
+      "clips": 75,
+      "rate": 1.0
+     },
+     "detected kk/piper-kk-raya": {
+      "clips": 75,
+      "rate": 1.0
+     },
+     "detected ru/mms-tts-rus": {
+      "clips": 75,
+      "rate": 1.0
+     },
+     "detected ru/piper-ru-ruslan": {
+      "clips": 75,
+      "rate": 0.1867
+     }
+    }
+   },
+   "fresh": {
+    "eer": 0.0508,
+    "false_alarms": 0.075,
+    "detected": 0.9596,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.0372,
+      "detected": 0.9834
+     },
+     "kk": {
+      "false_alarms": 0.1,
+      "detected": 0.9231
+     },
+     "en": {
+      "false_alarms": 0.101,
+      "detected": 0.9421
+     }
+    },
+    "by_source": {
+     "false alarms en/common-voice-en": {
+      "clips": 100,
+      "rate": 0.04
+     },
+     "false alarms en/librispeech": {
+      "clips": 98,
+      "rate": 0.1633
+     },
+     "false alarms kk/ksc2-conversation": {
+      "clips": 120,
+      "rate": 0.1
+     },
+     "false alarms ru/common-voice-ru": {
+      "clips": 100,
+      "rate": 0.03
+     },
+     "false alarms ru/golos-farfield": {
+      "clips": 95,
+      "rate": 0.0526
+     },
+     "false alarms ru/podlodka-podcast": {
+      "clips": 20,
+      "rate": 0.0
+     },
+     "detected en/Audio8-TTS-Preview-0.1b": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/Breeze-TTS-2": {
+      "clips": 12,
+      "rate": 0.8333
+     },
+     "detected en/Confucius4-TTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Dramabox": {
+      "clips": 12,
+      "rate": 0.75
+     },
+     "detected en/ElevenLabs-Turbo-v2.5": {
+      "clips": 11,
+      "rate": 0.9091
+     },
+     "detected en/Fish-S2-Pro": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/GLM-TTS": {
+      "clips": 11,
+      "rate": 1.0
+     },
+     "detected en/Hume_TADA-3B-ML": {
+      "clips": 11,
+      "rate": 0.9091
+     },
+     "detected en/Index-TTS-1.5": {
+      "clips": 12,
+      "rate": 0.9167
+     },
+     "detected en/Kani-TTS-370M": {
+      "clips": 11,
+      "rate": 0.7273
+     },
+     "detected en/Kyutai-TTS": {
+      "clips": 12,
+      "rate": 0.75
+     },
+     "detected en/LuxTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/MOSS-TTS-1.7B": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Maya1_TTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/MingTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/MisoTTS": {
+      "clips": 11,
+      "rate": 0.9091
+     },
+     "detected en/OuteTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Resemble.ai__April_12th__2025_": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Smallest-Lightning-v3.1": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/Spark-TTS-0.5B": {
+      "clips": 12,
+      "rate": 0.8333
+     },
+     "detected en/Supertonic": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/VelvetVoice": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/VoXtream2": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/VoxCPM-0.5B": {
+      "clips": 11,
+      "rate": 0.9091
+     },
+     "detected en/ZipVoice": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/optispeech": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected en/phonon-40m-multilingual": {
+      "clips": 12,
+      "rate": 0.9167
+     },
+     "detected en/sanoTTS": {
+      "clips": 12,
+      "rate": 1.0
+     },
+     "detected kk/drama-3": {
+      "clips": 39,
+      "rate": 0.9231
+     },
+     "detected ru/Audio8-TTS-Realistic-0.6b": {
+      "clips": 37,
+      "rate": 0.9189
+     },
+     "detected ru/Audio8-TTS-Realistic-Air": {
+      "clips": 39,
+      "rate": 0.9744
+     },
+     "detected ru/Fish-S2-Pro": {
+      "clips": 38,
+      "rate": 1.0
+     },
+     "detected ru/MOSS-TTS-1.7B": {
+      "clips": 36,
+      "rate": 0.9722
+     },
+     "detected ru/MOSS-TTS-8B": {
+      "clips": 39,
+      "rate": 1.0
+     },
+     "detected ru/OuteTTS": {
+      "clips": 38,
+      "rate": 1.0
+     },
+     "detected ru/VoxCPM2": {
+      "clips": 38,
+      "rate": 1.0
+     },
+     "detected ru/supertonic-3": {
+      "clips": 36,
+      "rate": 1.0
+     }
+    }
+   }
+  }
+ },
+ "rule": {
+  "fresh_eer_lower_and_detection_higher": true,
+  "fresh_false_alarms_no_worse": true,
+  "old_test_false_alarms_no_worse": true,
+  "old_test_eer_at_most_0.01_worse": false
+ },
+ "adopt": false
+}

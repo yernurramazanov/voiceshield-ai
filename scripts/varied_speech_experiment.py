@@ -328,9 +328,12 @@ def train(output: Path | None) -> None:
             x, y, keys = sets[split]
             s = np.array([round(detector.probability(f), 4) for f in x])
             languages = np.array([k.split("/")[0] for k in keys])
+
+            def rate(mask):  # None when a group is empty (no Kazakh TTS in dev2)
+                return round(float((s[mask] >= threshold).mean()), 4) if mask.any() else None
+
             result[split] = {"eer": round(eer(y, s), 4), "false_alarms": round(float((s[y == 0] >= threshold).mean()), 4), "detected": round(float((s[y == 1] >= threshold).mean()), 4),
-                             "by_language": {l: {"false_alarms": round(float((s[(y == 0) & (languages == l)] >= threshold).mean()), 4),
-                                                 "detected": round(float((s[(y == 1) & (languages == l)] >= threshold).mean()), 4)} for l in ("ru", "kk", "en")},
+                             "by_language": {l: {"false_alarms": rate((y == 0) & (languages == l)), "detected": rate((y == 1) & (languages == l))} for l in ("ru", "kk", "en")},
                              "by_source": source_rates(keys, s, y, threshold)}
             print(name, split, {k: v for k, v in result[split].items() if k != "by_source"}, flush=True)
         report["heads"][name] = result
