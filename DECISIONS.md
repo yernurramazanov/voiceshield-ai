@@ -205,3 +205,10 @@
 - Round 1 was stopped after 17 messages: the AI alone called 2 of 4 Suspicious messages Safe, the current setting none. Round 2 was stopped after 3 messages and has no result.
 - Reason for stopping: about 430 more requests were needed and the free quota is 50 a day. The user decided to finish without it.
 - The bot therefore keeps the free router and its prompt. The script and the saved answers are in the closed pull request 28 (branch `feat/fewer-ai-false-alarms`).
+
+## 2026-12-20 — Claude for the text check: supported, not switched on by the rule
+
+- The client can call Claude through Anthropic's Messages API (`AI_BASE_URL=https://api.anthropic.com/v1`), still with the standard library only. It refuses to send a key to an address of another provider.
+- On the test set Claude Haiku 5.5 with the stricter prompt beat the free router (accuracy 0.917 against 0.830, 17 against 24 of 105 Safe messages flagged, no scam missed by either). Details: `evaluation/README.md`.
+- It failed one condition of the rule fixed in advance: Russian false alarms rose from 5 to 7 of 42. So the bot's setting is unchanged by the rule. Using Claude anyway is a product decision for the team.
+- Privacy: with Claude, message texts and transcripts go to Anthropic instead of OpenRouter. Cost: about $0.0002 per message.
