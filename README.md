@@ -1,6 +1,6 @@
 # VoiceShield AI
 
-VoiceShield checks a suspicious message before you act on it. The local MVP accepts text, Telegram voice messages, videos and round video notes; it transcribes the sound locally, checks the voice for signs of speech synthesis with the team's own model, and analyzes the content for scam patterns. It combines a transparent multilingual baseline with an LLM review and returns a verdict, evidence, and a safe next step.
+VoiceShield checks a suspicious message before you act on it. The local MVP accepts text, Telegram voice messages, videos and round video notes; it transcribes the sound locally, checks the voice for signs of speech synthesis with an open model, and analyzes the content for scam patterns. It combines a transparent multilingual baseline with an LLM review and returns a verdict, evidence, and a safe next step.
 
 ## Current scope
 
@@ -11,7 +11,9 @@ VoiceShield checks a suspicious message before you act on it. The local MVP acce
 - Audio is held in memory for transcription and is not written to disk.
 - The rules baseline runs without an API key. LLM analysis uses an OpenAI-compatible API endpoint.
 - Voice messages are transcribed locally with Whisper (faster-whisper, CPU) by default, so audio does not leave the machine; an OpenAI-compatible transcription API is an option.
-- Voice authenticity check with the team's own model (WavLM encoder + logistic regression), on by default; a borrowed LCNN model is kept as a comparison baseline. The score is a warning signal, not proof of identity.
+- Voice authenticity check, on by default, with the open model tropa-voice-mini, which the team did not train. The team's own model (WavLM encoder + logistic regression) and a borrowed LCNN can be chosen instead (`VOICE_DETECTOR`). The score is a warning signal, not proof of identity.
+
+**Known limits.** With the AI on, the bot flagged 22.9% of the safe test messages (38% of the Kazakh ones); the rules alone flag 6.7% but miss 5% of the scams. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
 
 ## Run locally
 
@@ -108,7 +110,7 @@ Weak spots: real Russian FLEURS clips are flagged 12.7% of the time, and the uns
 
 ## Evaluation
 
-Two synthetic multilingual sets, with no real names, phone numbers, audio, or personal messages:
+Three synthetic multilingual sets, with no real names, phone numbers, audio, or personal messages:
 
 - `data/evaluation.jsonl`: 42-message development pilot. The rules were tuned on it, so it is not a held-out score.
 - `data/messages_dev.jsonl`: 150-message dev set for tuning the rules.
@@ -153,6 +155,6 @@ VoiceShield is a warning aid, not proof that a message or voice is authentic. Us
 
 ## Dependencies and credits
 
-The core MVP uses Python's standard library. The optional voice features need NumPy, ONNX Runtime, faster-whisper (OpenAI Whisper weights, MIT license), PyTorch and Transformers (for the WavLM Base Plus encoder), and FFmpeg. The Kazakh speech model is akuzdeuov/whisper-base.kk (Apache-2.0). The LLM service (and optional transcription API) is an external API configured by the user; no provider is included or paid for by this repository. The evaluation examples are synthetic and written for this project.
+The core MVP uses Python's standard library. The optional voice features need NumPy, ONNX Runtime, faster-whisper (OpenAI Whisper weights, MIT license), PyTorch and Transformers (for the WavLM Base Plus encoder), and FFmpeg. The Kazakh speech model is akuzdeuov/whisper-base.kk (Apache-2.0). The default voice check is wasitaigeneratedcom/ai-voice-detector-small (Apache-2.0). The LLM service (and optional transcription API) is an external API configured by the user; no provider is included or paid for by this repository. The evaluation examples are synthetic and written for this project.
 
 API references: [Telegram Bot API](https://core.telegram.org/bots/api), [OpenAI-compatible chat completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), and [audio transcription endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create).

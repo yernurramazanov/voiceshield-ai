@@ -198,3 +198,10 @@
 - Safety of the file: only safetensors weights and a JSON config are downloaded, from a pinned revision; the weights must match a pinned SHA-256. No code from the model's repository is run. Our network gives the published scores within 0.01 on 10 PyAra clips.
 - Limits: undisclosed training data, so overlap with the test clips cannot be excluded; about 40 clips per source; one older Kazakh TTS system; no real phone calls. The team head's older test set was not scored with the new model.
 - The new Kazakh sentence in the reply was written by the coding agent and needs a native-speaker check.
+
+## 2026-12-20 — The AI setting stays, with its false alarms documented
+
+- The AI + rules mode flags 22.9% of the Safe test messages. A comparison with named models and a stricter prompt was started on dev messages, with its adoption rule committed first.
+- Round 1 was stopped after 17 messages: the AI alone called 2 of 4 Suspicious messages Safe, the current setting none. Round 2 was stopped after 3 messages and has no result.
+- Reason for stopping: about 430 more requests were needed and the free quota is 50 a day. The user decided to finish without it.
+- The bot therefore keeps the free router and its prompt. The script and the saved answers are in the closed pull request 28 (branch `feat/fewer-ai-false-alarms`).
