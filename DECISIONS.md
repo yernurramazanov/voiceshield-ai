@@ -222,5 +222,12 @@
 ## 2026-12-20 — Claude is told which language to answer in
 
 - With the measured prompt Claude explained 13 of 60 Russian and Kazakh dev messages in English, and many Kazakh ones in Russian. The client now names the language it recognized in the message.
-- Checked again on the dev and test messages: every explanation is in the message's language and the verdicts are no worse overall (test: 13 of 105 Safe messages flagged, 17 before; 8 of 75 Suspicious ones called Safe, 7 before). See `evaluation/README.md`.
+- Checked again on the dev and test messages: the count found no explanation in another language (it can miss some, see the next entry) and the verdicts are no worse overall (test: 13 of 105 Safe messages flagged, 17 before; 8 of 75 Suspicious ones called Safe, 7 before). See `evaluation/README.md`.
 - When a recording cannot be transcribed, the bot's window now says why (no words, or a fault), never what was in it.
+
+## 2026-12-20 — Human check of Kazakh labels: the labels stay
+
+- Arnur labeled 40 Kazakh test messages. Arnur agreed with the labels on whether to warn in 33 of 37 decided cases, but on the exact label in only 21 of 40, mostly because of calling Scam messages Suspicious. Details: `evaluation/README.md`.
+- The frozen labels are unchanged. A second Kazakh-speaking labeler is needed before any of them is.
+- The Kazakh phrases of the bot still need careful proofreading.
+- Correction: the earlier statement that every Claude explanation is in the message's language was too strong. A Russian explanation of a Kazakh message was seen once; a stricter recount of 60 answers found none.
