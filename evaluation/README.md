@@ -39,7 +39,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The first command is offline. The compare command reads `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` from a local `.env`, sends one text request per row to the configured provider, and prints the aggregate report. The comparison script labels examples from `data/evaluation.jsonl`, scores the rules and AI-mode outputs on those exact same rows, computes accuracy and per-class precision/recall/F1, then macro-averages each metric across the three labels. Its confusion matrix counts expected label by predicted label. The actual returned model IDs and the saved aggregate results are in `openrouter-free-2026-12-07.json`.
+The first command is offline. It also checks the text datasets and fails if the published rules metrics no longer match the code (`tests/test_datasets.py`); after an intended rule change, commit a new report and update `REPORTS` there. The compare command reads `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` from a local `.env`, sends one text request per row to the configured provider, and prints the aggregate report. The comparison script labels examples from `data/evaluation.jsonl`, scores the rules and AI-mode outputs on those exact same rows, computes accuracy and per-class precision/recall/F1, then macro-averages each metric across the three labels. Its confusion matrix counts expected label by predicted label. The actual returned model IDs and the saved aggregate results are in `openrouter-free-2026-12-07.json`.
 
 For a defense, show the commands in a terminal rooted at the repository and open the JSON report. Keep `.env` closed and never put its API key in screenshots, logs, or the demo video.
 
