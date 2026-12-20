@@ -231,3 +231,8 @@
 - The frozen labels are unchanged. A second Kazakh-speaking labeler is needed before any of them is.
 - The Kazakh phrases of the bot still need careful proofreading.
 - Correction: the earlier statement that every Claude explanation is in the message's language was too strong. A Russian explanation of a Kazakh message was seen once; a stricter recount of 60 answers found none.
+
+## 2026-12-20 — Release v1.0 and the demo video
+
+- The demo is attached to the `v1.0` release and is not stored in Git, to keep the repository small. It shows a face, voices and a first name; the user confirmed that everyone in it agreed to publication. This is material made for the demo, not a message sent to the bot by someone else; the bot still stores nothing.
+- The false alarm in the video was kept and labeled. The rules were not changed for it: they are measured on the frozen test set, and one message is not a reason to tune them.

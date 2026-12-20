@@ -16,7 +16,7 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 
 | Proposal item | Current state | Next evidence needed |
 | --- | --- | --- |
-| Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Run once with a real bot token and record a short demo |
+| Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Done 2026-12-20: live runs in Telegram and a demo video (release `v1.0`) |
 | LLM scam-content check | Implemented. 300 messages, 2026-12-20: Claude Haiku 5.5 (the team's bot) accuracy 0.927, 12.4% false alarms (first run 0.917, 16.2%); free router 0.830, 22.9%; rules 0.760. Neither AI setting missed a scam | Fewer false alarms in Kazakh; real messages |
 | Voice authenticity model | Open model tropa-voice-mini is the default (not trained by the team): EER 0.019 on everyday recordings and modern TTS, where the team head has 0.354. The team head (0.047 on its own test) stays available with `VOICE_DETECTOR=team` | Real phone calls and modern Kazakh AI voices |
 | About 300 labeled RU/KK/EN messages | 300-message frozen held-out set; current rules: accuracy 0.760, macro F1 0.746 (last clean held-out run: 0.677) | 40 Kazakh labels checked by a team member (warn or not: 33 of 37 agree; exact label: 21 of 40); a second labeler and the Russian labels remain |
@@ -43,8 +43,8 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
 - [x] Measure end-to-end latency against the proposal's 15-second target (median 11.2 s, 90% within 15 s, without LLM/Telegram transfer; `evaluation/latency-report.json`).
 - [x] Complete the student reflection (2026-12-20).
-- [ ] Add remaining agent session logs, README screenshots/demo video, and verify a clean setup.
-- [ ] Create the reviewed `v1.0` commit/tag in the canonical GitHub repository after the above evidence exists.
+- [x] Add agent session logs and a demo video, and verify the setup from a fresh clone (2026-12-20: unit tests and the rules evaluation, standard library only, same computer).
+- [x] Create the `v1.0` tag and release in the canonical GitHub repository.
 
 ## Freeze acceptance checklist
 

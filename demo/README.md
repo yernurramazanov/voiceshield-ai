@@ -1,5 +1,7 @@
 # Demo video kit
 
+The team's finished video: [voiceshield-demo.mp4](https://github.com/yernurramazanov/voiceshield-ai/releases/download/v1.0/voiceshield-demo.mp4). It uses the team's own messages instead of the script below.
+
 Everything needed to record a 2–3 minute screen video of the bot. All messages are taken from the synthetic test set (`data/messages_test.jsonl`, no personal data); all AI voices are open TTS voices, not imitations of real people.
 
 ## Prepare
