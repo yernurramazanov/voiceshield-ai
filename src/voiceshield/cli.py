@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 from .ai import analyze
 from .telegram_bot import run_from_environment
@@ -15,6 +16,14 @@ def main() -> int:
     analyze_parser.add_argument("text", nargs="+", help="Message to analyze")
     subparsers.add_parser("bot", help="Run the configured Telegram bot")
     args = parser.parse_args()
+    try:
+        return _run(args)
+    except RuntimeError as exc:  # missing settings, provider down: a message, not a traceback
+        print(f"voiceshield: {exc}", file=sys.stderr)
+        return 1
+
+
+def _run(args: argparse.Namespace) -> int:
     if args.command == "bot":
         run_from_environment()
         return 0

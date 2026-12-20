@@ -1,10 +1,11 @@
 import sys
 from pathlib import Path
+import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from voiceshield.risk import analyze_baseline  # noqa: E402
+from voiceshield.risk import _language, analyze_baseline, normalize_text  # noqa: E402
 
 
 class BaselineTests(unittest.TestCase):
@@ -80,6 +81,47 @@ class BaselineTests(unittest.TestCase):
 
     def test_wifi_password_note_is_not_a_code_request(self):
         self.assertEqual(analyze_baseline("Роутердің құпия коды қораптың артында жазылып тұр").label, "Safe")
+
+
+class EvasionTests(unittest.TestCase):
+    def test_look_alike_letters_do_not_hide_a_scam(self):
+        # Latin letters inside Russian/Kazakh words, Cyrillic letters inside English words
+        for text in ("Скажите к\u006fд из \u0063мс", "\u0405end me the \u0441ode", "Растау к\u006fдын \u0430йтыңыз"):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Scam")
+
+    def test_invisible_characters_do_not_hide_a_scam(self):
+        for hidden in ("\u200b", "\u200d", "\u2060", "\u00ad", "\ufeff"):
+            with self.subTest(hidden=hex(ord(hidden))):
+                self.assertEqual(analyze_baseline(f"Ска{hidden}жите к{hidden}од из с{hidden}мс").label, "Scam")
+
+    def test_decomposed_letters_are_matched(self):
+        # "й" sent as "и" + a combining breve, as some devices do
+        self.assertEqual(normalize_text("дай код".replace("й", "и\u0306")), "дай код")
+
+    def test_ordinary_mixed_text_is_left_alone(self):
+        for text in ("Жду в WhatsApp, wi-fi есть", "WhatsAppтан жазшы", "iPhone-ды алдым", "SMSкод", "Встреча в 18:30, кафе Coffee Room"):
+            with self.subTest(text=text):
+                self.assertEqual(normalize_text(text), text)
+        self.assertEqual(analyze_baseline("Жду в WhatsApp, wi-fi есть").label, "Safe")
+
+    def test_reply_language_is_not_changed_by_one_swapped_letter(self):
+        self.assertEqual(_language("\u0405end me the \u0441ode"), "en")
+        self.assertEqual(_language("Скажите к\u006fд"), "ru")
+        self.assertEqual(_language("Сәлем"), "kk")
+
+    def test_money_amounts_still_match(self):
+        for amount in ("50 мың", "150000 тг", "1 500 000 теңге"):
+            with self.subTest(amount=amount):
+                self.assertNotEqual(analyze_baseline(f"Маған {amount} жіберші").label, "Safe")
+
+    def test_long_hostile_message_is_checked_quickly(self):
+        # Telegram allows 4096 characters; digits followed by spaces used to take minutes.
+        for text in ("1 " * 1000 + " " * 2000 + "x", "1" * 4096, "a-" * 2048, "перевод " * 512, "төле 1 " * 585):
+            with self.subTest(start=text[:8]):
+                started = time.perf_counter()
+                analyze_baseline(text)
+                self.assertLess(time.perf_counter() - started, 2.0)
 
 
 class VoiceCombinationTests(unittest.TestCase):

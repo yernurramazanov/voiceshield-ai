@@ -6,6 +6,8 @@ VoiceShield checks a suspicious message before you act on it. The local MVP acce
 
 - Text analysis in Russian, Kazakh, and English.
 - Telegram long-polling bot for text, voice messages, videos and video notes (their sound track). Replies follow the message language (ru/kk/en); `/start` and errors follow the sender's Telegram interface language.
+- Captions of photos, files and videos are checked as text, together with the addresses hidden behind "click here" links. Pictures and files themselves are not analyzed, and the reply says so.
+- If no words can be recognized in a recording, the bot reports the voice score and states that there is no verdict on the content.
 - Audio is held in memory for transcription and is not written to disk.
 - The rules baseline runs without an API key. LLM analysis uses an OpenAI-compatible API endpoint.
 - Voice messages are transcribed locally with Whisper (faster-whisper, CPU) by default, so audio does not leave the machine; an OpenAI-compatible transcription API is an option.

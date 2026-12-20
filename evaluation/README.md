@@ -39,7 +39,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The first command is offline. The compare command reads `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` from a local `.env`, sends one text request per row to the configured provider, and prints the aggregate report. The comparison script labels examples from `data/evaluation.jsonl`, scores the rules and AI-mode outputs on those exact same rows, computes accuracy and per-class precision/recall/F1, then macro-averages each metric across the three labels. Its confusion matrix counts expected label by predicted label. The actual returned model IDs and the saved aggregate results are in `openrouter-free-2026-12-07.json`.
+The first command is offline. It also checks the text datasets and fails if the published rules metrics no longer match the code (`tests/test_datasets.py`); after an intended rule change, commit a new report and update `REPORTS` there. The compare command reads `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` from a local `.env`, sends one text request per row to the configured provider, and prints the aggregate report. The comparison script labels examples from `data/evaluation.jsonl`, scores the rules and AI-mode outputs on those exact same rows, computes accuracy and per-class precision/recall/F1, then macro-averages each metric across the three labels. Its confusion matrix counts expected label by predicted label. The actual returned model IDs and the saved aggregate results are in `openrouter-free-2026-12-07.json`.
 
 For a defense, show the commands in a terminal rooted at the repository and open the JSON report. Keep `.env` closed and never put its API key in screenshots, logs, or the demo video.
 
@@ -83,6 +83,20 @@ For a defense, show the commands in a terminal rooted at the repository and open
 - The 120 Kazakh test messages were reviewed against `LABELING.md` by the coding agent (Claude), without looking at rule or AI predictions. This is **not** the human native-speaker check, which is still recommended.
 - Result: no clear label errors; labels kept unchanged (the test set stays frozen). Three Suspicious messages could reasonably be Safe (`test-kk-suspicious-014` asks a neighbour for a phone number, `-024` asks whether you are home for a water delivery, `-030` a child asks for lunch money) and two rental prepayment scams are close to Suspicious (`test-kk-scam-023`, `-040`). One hard negative uses "аударым" (money transfer) where "аударма" (translation) is meant (`test-kk-safe-015`).
 - Dev set: 7 Safe messages with a link and no credential request (recipe, cat photo, café menu; ru 3, kk 3, en 1) contradicted the guide ("a link without a credential request" is Suspicious) and were relabeled Suspicious. The test set had no such case. Dev with the current rules: accuracy 0.960 (`text/baseline-dev-v3.json`); the rules were tuned on dev, so this is optimistic.
+
+## Disguised letters (2026-12-20)
+
+- Swapping letters for look-alikes from the other alphabet ("кoд" with a Latin "o") or inserting invisible characters used to hide a message from the rules. Text is now normalized before matching (`normalize_text` in `src/voiceshield/risk.py`).
+- `python scripts/evasion_check.py` disguises the dev set mechanically. Scams that get a warning, out of 60:
+
+| Disguise | Before | Now |
+| --- | --- | --- |
+| None | 60 | 60 |
+| Look-alike letters | 47 (4 called Scam) | 60 (57 called Scam) |
+| Invisible characters | 21 (0 called Scam) | 60 (59 called Scam) |
+
+- One of 45 Safe messages is flagged in every case, as before. All published dev, test and pilot metrics are unchanged.
+- Not covered: spaced-out letters ("к о д"), digits for letters ("к0д"), and words written entirely in the other alphabet.
 
 ## AI evaluation on the 300-message test set — in progress
 

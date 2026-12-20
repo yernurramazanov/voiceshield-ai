@@ -170,3 +170,12 @@
 - Limits: `confirm` uses other files of corpora that are also in training (Common Voice, Golos, KSC2), so its 4% is optimistic for new recording types. Golos and KSC2 speakers are unlabelled, so speaker overlap is possible. Far-field and podcast were never trained on. Per-system rates rest on 7–40 clips.
 - Open for the team: the choice is between a head that is good on clean read speech and older TTS (current) and one that is better on everyday recordings and modern TTS (round 2). Choosing round 2 would be a product decision that overrides the rule and must be recorded as such.
 - Bot change: the "synthetic" answer now says the model often mistakes noisy or distant real speech for synthesis (ru/kk/en). Scores, threshold and verdict rules are unchanged, so a false "synthetic" still raises a harmless message to Suspicious. The Kazakh sentence was written by the coding agent and needs a native-speaker check.
+
+## 2026-12-20 — Captions, hidden links and recordings without words
+
+- The bot now checks captions of photos, files and videos, and the addresses behind text links. Scam messages are often a picture with a caption, or a "click here" whose address is not visible in the text.
+- A video's caption and speech are judged as one message. If the recording cannot be downloaded or transcribed, the caption is still checked.
+- A caption verdict says that the picture or file itself was not analyzed, so Safe is not read as covering the image. Reading text inside images stays out of scope.
+- If no words are recognized and there is no caption, the bot gives the voice score and states that there is no verdict. A synthetic score alone does not raise a verdict here, because the voice model is unreliable on noisy recordings.
+- Any ordinary link hidden behind text now makes a message Suspicious, as `LABELING.md` already says for visible links. This will also flag harmless forwarded posts with links.
+- Privacy is unchanged: captions and links are processed like text, sent only to the configured AI provider, and neither stored nor logged.

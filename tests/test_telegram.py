@@ -9,8 +9,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from voiceshield.risk import Analysis  # noqa: E402
-from voiceshield.telegram_bot import TelegramBot, format_result, polling_backoff  # noqa: E402
+from voiceshield.risk import Analysis, analyze_baseline  # noqa: E402
+from voiceshield.telegram_bot import UI, TelegramBot, format_result, message_text, polling_backoff  # noqa: E402
 
 
 class FakeAI:
@@ -250,6 +250,110 @@ class ProgressMessageTests(unittest.TestCase):
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "text": "hello"}})
         self.assertEqual([m for m, _ in bot.calls], ["sendMessage", "editMessageText", "sendMessage"])
         self.assertIn("Suspicious", bot.calls[-1][1]["text"])
+
+
+class MessageContentTests(unittest.TestCase):
+    """What the bot reads besides plain text: captions, hidden links, recordings without words."""
+
+    class RulesAI(FakeAI):
+        def analyze(self, text):
+            self.calls.append(text)
+            return analyze_baseline(text)
+
+    class Mute(RulesAI):
+        def transcribe(self, audio, filename, content_type):
+            raise RuntimeError("Local transcription returned an empty transcript")
+
+    class Detector:
+        def __init__(self, label, score):
+            self.result = {"label": label, "score": score, "windows": 1, "model": "team-wavlm-logreg"}
+
+        def analyze_telegram_audio(self, audio):
+            return self.result
+
+    def handle(self, message, ai=None, detector=None, download=b"audio", language="ru"):
+        """Process one private message; return (texts sent to the AI, final reply)."""
+        ai = ai or self.RulesAI()
+        bot = TelegramBot("test-token", ai=ai, transcriber=ai, voice_detector=detector)
+        bot.voice_detection_enabled = detector is not None
+        sent = []
+
+        def fake_telegram(method, params=None, timeout=40.0):
+            sent.append(dict(params or {}))
+            return {"message_id": 55}
+
+        bot._telegram = fake_telegram
+        bot._download_voice = mock.Mock(side_effect=download) if isinstance(download, Exception) else lambda file_id: download
+        self.log = io.StringIO()
+        with contextlib.redirect_stdout(self.log):
+            bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": language}, **message}})
+        return ai.calls, sent[-1]["text"]
+
+    def test_photo_caption_is_checked_and_the_limit_is_stated(self):
+        calls, reply = self.handle({"photo": [{"file_id": "p"}], "caption": "Срочно скажите код из смс"})
+        self.assertEqual(calls, ["Срочно скажите код из смс"])
+        self.assertTrue(reply.startswith("VoiceShield: Мошенничество"))
+        self.assertIn("Само изображение или файл бот не анализирует", reply)
+
+    def test_photo_without_caption_is_still_unsupported(self):
+        calls, reply = self.handle({"photo": [{"file_id": "p"}]})
+        self.assertEqual((calls, reply), ([], UI["ru"]["unsupported"]))
+
+    def test_plain_text_gets_no_caption_note(self):
+        _, reply = self.handle({"text": "Привет, как дела?"})
+        self.assertNotIn("подпись", reply)
+
+    def test_address_behind_a_text_link_is_checked(self):
+        entities = [{"type": "bold", "offset": 0, "length": 3}, {"type": "text_link", "offset": 12, "length": 5, "url": "https://bonus.example/login"}]
+        calls, reply = self.handle({"text": "Подробности здесь", "entities": entities})
+        self.assertEqual(calls, ["Подробности здесь\nhttps://bonus.example/login"])
+        self.assertTrue(reply.startswith("VoiceShield: Подозрительно"))
+        calls, _ = self.handle({"photo": [{}], "caption": "Подробности здесь", "caption_entities": entities})
+        self.assertIn("https://bonus.example/login", calls[0])
+
+    def test_malformed_or_repeated_entities_are_harmless(self):
+        link = {"type": "text_link", "url": "https://a.example"}
+        self.assertEqual(message_text({"text": "hi", "entities": [link, link, None, {"type": "text_link"}, {"type": "text_link", "url": 5}]}), "hi\nhttps://a.example")
+        self.assertEqual(message_text({"text": "see https://a.example", "entities": [link]}), "see https://a.example")
+        self.assertEqual(message_text({"text": "hi", "entities": "broken"}), "hi")
+        self.assertEqual(message_text({"caption": "  "}), "")
+
+    def test_video_caption_and_speech_are_judged_together(self):
+        calls, reply = self.handle({"video": {"file_id": "v"}, "caption": "Переведите деньги на карту"})
+        self.assertEqual(calls, ["Переведите деньги на карту\nTranscript text"])
+        self.assertIn("Расшифровка: Transcript text", reply)
+
+    def test_scam_caption_survives_a_recording_without_speech(self):
+        calls, reply = self.handle({"video": {"file_id": "v"}, "caption": "Срочно скажите код из смс"}, ai=self.Mute())
+        self.assertTrue(reply.startswith("VoiceShield: Мошенничество"))
+        self.assertIn(UI["ru"]["no_speech"], reply)
+
+    def test_scam_caption_survives_a_video_that_is_too_large(self):
+        _, reply = self.handle({"video": {"file_id": "v"}, "caption": "Срочно скажите код из смс"}, download=RuntimeError("too large"))
+        self.assertTrue(reply.startswith("VoiceShield: Мошенничество"))
+
+    def test_voice_score_is_reported_when_no_words_are_recognized(self):
+        for language in UI:
+            with self.subTest(language=language):
+                calls, reply = self.handle({"voice": {"file_id": "v"}}, ai=self.Mute(), detector=self.Detector("possible_synthetic", 0.97), language=language)
+                self.assertEqual(calls, [])  # nothing to send to the AI
+                self.assertTrue(reply.startswith(UI[language]["voice_only"]))
+                self.assertIn("97%", reply)
+                for label in UI[language]["labels"].values():
+                    self.assertNotIn(f"VoiceShield: {label}", reply)  # never "Safe" for unheard content
+
+    def test_recording_with_nothing_to_report_is_still_an_error(self):
+        _, reply = self.handle({"voice": {"file_id": "v"}}, ai=self.Mute(), detector=self.Detector("uncertain", None))
+        self.assertEqual(reply, UI["ru"]["error"])
+
+    def test_failures_never_log_message_content(self):
+        self.handle({"video": {"file_id": "v"}, "caption": "Срочно скажите код из смс"}, ai=self.Mute())
+        self.assertNotIn("скажите", self.log.getvalue())
+
+    def test_help_command_explains_the_bot(self):
+        for text in ("/help", "/start", "/start ref123", "/help@VoiceShieldBot"):
+            with self.subTest(text=text):
+                self.assertEqual(self.handle({"text": text}), ([], UI["ru"]["start"]))
 
 
 class PollingBackoffTests(unittest.TestCase):
