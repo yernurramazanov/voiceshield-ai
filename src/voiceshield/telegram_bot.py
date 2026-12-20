@@ -13,9 +13,11 @@ from urllib.request import Request, urlopen
 
 from .ai import OpenAICompatibleClient
 from .config import load_local_env
-from .risk import Analysis, _language, analyze_baseline, combine_with_voice
+from .risk import _ADVICE, Analysis, _language, analyze_baseline, combine_with_voice
 from .transcription import Transcriber, create_transcriber
 
+
+MAX_TEXT_CHARS = 6000
 
 # Fixed reply text per language. The reply follows the language of the analysed message;
 # /start and errors follow the user's Telegram interface language (not stored).
@@ -38,6 +40,9 @@ UI = {
         "unsupported": "Пришлите текст, голосовое, аудио или видео (проверяется его звук).",
         "checking_text": "⏳ Проверяю сообщение…",
         "checking_voice": "⏳ Получил. Расшифровываю и проверяю голос, обычно это 10–20 секунд…",
+        "caption_only": "Проверена только подпись. Само изображение или файл бот не анализирует.",
+        "no_speech": "Разобрать речь не удалось, поэтому содержание записи не проверено.",
+        "voice_only": "VoiceShield: вердикта нет",
         "ai_unavailable": "ИИ-анализ сейчас недоступен, поэтому сообщение проверено только по правилам.",
         "error": "Не удалось проверить сообщение. Попробуйте позже; вердикт не вынесен.",
     },
@@ -59,6 +64,9 @@ UI = {
         "unsupported": "Мәтін, дауыстық хабар, аудио немесе бейне жіберіңіз (оның дыбысы тексеріледі).",
         "checking_text": "⏳ Хабарламаны тексеріп жатырмын…",
         "checking_voice": "⏳ Қабылдадым. Дауысты мәтінге айналдырып, тексеріп жатырмын, әдетте 10–20 секунд…",
+        "caption_only": "Тек жазба мәтіні тексерілді. Бот суреттің немесе файлдың өзін талдамайды.",
+        "no_speech": "Сөзді тану мүмкін болмады, сондықтан жазбаның мазмұны тексерілген жоқ.",
+        "voice_only": "VoiceShield: қорытынды жоқ",
         "ai_unavailable": "ЖИ-талдау қазір қолжетімсіз, сондықтан хабарлама тек ережелер бойынша тексерілді.",
         "error": "Хабарламаны тексеру мүмкін болмады. Кейінірек қайталап көріңіз; қорытынды шығарылған жоқ.",
     },
@@ -80,6 +88,9 @@ UI = {
         "unsupported": "Please send text, a voice message, audio or a video (its sound is checked).",
         "checking_text": "⏳ Checking the message…",
         "checking_voice": "⏳ Got it. Transcribing and checking the voice, usually 10–20 seconds…",
+        "caption_only": "Only the caption was checked. The bot does not analyze the picture or file itself.",
+        "no_speech": "The speech could not be recognized, so the content of the recording was not checked.",
+        "voice_only": "VoiceShield: no verdict",
         "ai_unavailable": "AI analysis is unavailable right now, so the message was checked with the rules only.",
         "error": "I could not analyze that message. Please try again later; no verdict was produced.",
     },
@@ -99,7 +110,43 @@ def polling_backoff(failures: int) -> float:
     return float(min(60, 3 * 2 ** max(0, failures - 1)))
 
 
-def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None, language: str = "en") -> str:
+def message_text(message: dict[str, object]) -> str:
+    """Text or caption of a message, plus the addresses hidden behind its "click here" links."""
+    if isinstance(message.get("text"), str):
+        text, entities = str(message["text"]), message.get("entities")
+    elif isinstance(message.get("caption"), str):
+        text, entities = str(message["caption"]), message.get("caption_entities")
+    else:
+        return ""
+    text = text.strip()[:MAX_TEXT_CHARS]
+    if not text:
+        return ""
+    hidden: list[str] = []
+    for entity in entities if isinstance(entities, list) else []:
+        url = entity.get("url") if isinstance(entity, dict) and entity.get("type") == "text_link" else None
+        if isinstance(url, str) and url not in text and url not in hidden:
+            hidden.append(url[:500])
+    return "\n".join((text, *hidden[:10]))
+
+
+def voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
+    label = voice_signal.get("label")
+    score = voice_signal.get("score")
+    name = ui["voice_model"] if voice_signal.get("model") == "team-wavlm-logreg" else ui["experimental"]
+    key = {"possible_synthetic": "synthetic", "more_likely_bona_fide": "human", "not_sure": "not_sure"}.get(str(label))
+    if key and isinstance(score, (float, int)):
+        return ui[key].format(name=name, score=score)
+    return ui["uncertain"].format(name=name) if label == "uncertain" else ui["unavailable"]
+
+
+def format_voice_only(voice_signal: dict[str, object], language: str) -> str:
+    """Reply for a recording whose words were not recognized: the voice score, and no content verdict."""
+    ui = UI[language]
+    return "\n".join((ui["voice_only"], "", ui["no_speech"], "", voice_line(ui, voice_signal), "", _ADVICE[language]["safe"], "", ui["footer"]))
+
+
+def format_result(result: Analysis, transcript: str | None = None, voice_signal: dict[str, object] | None = None, language: str = "en", notes: tuple[str, ...] = ()) -> str:
+    """``notes`` are UI keys that say what was not checked."""
     ui = UI.get(language, UI["en"])
     lines = [f"VoiceShield: {ui['labels'][result.label]} ({result.confidence:.0%} {ui['confidence']})"]
     if transcript:
@@ -110,20 +157,10 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
         lines.extend(("", f"{ui['signals']}:", *[f"• {reason}" for reason in result.reasons]))
     if result.source.startswith("rules-fallback"):
         lines.extend(("", ui["ai_unavailable"]))
+    for note in notes:
+        lines.extend(("", ui[note]))
     if voice_signal is not None:
-        label = voice_signal.get("label")
-        score = voice_signal.get("score")
-        name = ui["voice_model"] if voice_signal.get("model") == "team-wavlm-logreg" else ui["experimental"]
-        if label == "possible_synthetic" and isinstance(score, (float, int)):
-            lines.extend(("", ui["synthetic"].format(name=name, score=score)))
-        elif label == "more_likely_bona_fide" and isinstance(score, (float, int)):
-            lines.extend(("", ui["human"].format(name=name, score=score)))
-        elif label == "not_sure" and isinstance(score, (float, int)):
-            lines.extend(("", ui["not_sure"].format(name=name, score=score)))
-        elif label == "uncertain":
-            lines.extend(("", ui["uncertain"].format(name=name)))
-        else:
-            lines.extend(("", ui["unavailable"]))
+        lines.extend(("", voice_line(ui, voice_signal)))
     lines.extend(("", result.next_step, "", ui["footer"]))
     return "\n".join(lines)
 
@@ -223,21 +260,24 @@ class TelegramBot:
         if chat_type != "private":
             self._reply(chat_id, UI[interface_language(message)]["private_only"])
             return
-        text = message.get("text")
-        if isinstance(text, str) and text.strip().startswith("/start"):
+        text = message_text(message)
+        command = text.split(maxsplit=1)[0].split("@")[0] if text.startswith("/") else ""
+        if command in ("/start", "/help"):
             self._reply(chat_id, UI[interface_language(message)]["start"])
-            return
-        if isinstance(text, str) and text.strip():
-            language = _language(text)
-            progress = self._progress(chat_id, UI[language]["checking_text"])
-            self._finish(chat_id, progress, language, lambda: format_result(self._analyze_text(text.strip()[:6000]), language=language))
             return
         # Videos and round video notes are checked through their sound track, like voice.
         voice = message.get("voice") or message.get("audio") or message.get("video_note") or message.get("video")
         if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
             language = interface_language(message)
             progress = self._progress(chat_id, UI[language]["checking_voice"])
-            self._finish(chat_id, progress, language, lambda: self._analyze_voice(str(voice["file_id"])))
+            self._finish(chat_id, progress, language, lambda: self._analyze_voice(str(voice["file_id"]), text, language))
+            return
+        if text:
+            language = _language(text)
+            # A caption belongs to a photo or file that this bot cannot look into; say so.
+            notes = () if isinstance(message.get("text"), str) else ("caption_only",)
+            progress = self._progress(chat_id, UI[language]["checking_text"])
+            self._finish(chat_id, progress, language, lambda: format_result(self._analyze_text(text), language=language, notes=notes))
             return
         self._reply(chat_id, UI[interface_language(message)]["unsupported"])
 
@@ -259,22 +299,36 @@ class TelegramBot:
             print(f"AI analysis unavailable ({type(exc).__name__}); using the rules.")
             return replace(analyze_baseline(text), source="rules-fallback")
 
-    def _analyze_voice(self, file_id: str) -> str:
-        audio = self._download_voice(file_id)
-        voice_signal = None
-        if self.voice_detection_enabled:
-            try:
-                if self.voice_detector is None:
-                    self.voice_detector = create_voice_detector()
-                voice_signal = self.voice_detector.analyze_telegram_audio(audio)
-            except Exception:
-                voice_signal = {"label": "unavailable", "score": None}
+    def _voice_signal(self, audio: bytes) -> dict[str, object]:
         try:
-            transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
-        finally:
-            del audio  # release the voice bytes before the slower LLM call
-        result = combine_with_voice(self._analyze_text(transcript[:6000]), voice_signal, transcript)
-        return format_result(result, transcript, voice_signal, language=_language(transcript))
+            if self.voice_detector is None:
+                self.voice_detector = create_voice_detector()
+            return self.voice_detector.analyze_telegram_audio(audio)
+        except Exception:
+            return {"label": "unavailable", "score": None}
+
+    def _analyze_voice(self, file_id: str, caption: str = "", language: str = "ru") -> str:
+        voice_signal, transcript = None, ""
+        try:
+            audio = self._download_voice(file_id)
+            if self.voice_detection_enabled:
+                voice_signal = self._voice_signal(audio)
+            try:
+                transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
+            finally:
+                del audio  # release the voice bytes before the slower LLM call
+        except Exception as exc:
+            # A file that is too large, or no recognizable speech (music, noise). Still report
+            # what could be checked: the caption, the voice score, or both.
+            if not caption and (voice_signal is None or voice_signal.get("score") is None):
+                raise
+            print(f"Recording could not be transcribed ({type(exc).__name__}).")
+        if not transcript and not caption:
+            return format_voice_only(voice_signal, language)
+        # The caption and the speech are one message: judge them together.
+        content = "\n".join(part for part in (caption, transcript[:MAX_TEXT_CHARS]) if part)
+        result = combine_with_voice(self._analyze_text(content), voice_signal, content)
+        return format_result(result, transcript, voice_signal, language=_language(content), notes=() if transcript else ("no_speech",))
 
     def run(self) -> None:
         offset: int | None = None
