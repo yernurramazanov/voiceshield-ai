@@ -158,7 +158,8 @@ The free router was compared with Claude, using the stricter prompt from `script
 - Model and prompt changed together, so the gain cannot be assigned to either. The two runs were made on different days.
 - The stricter prompt was written after the router's per-model errors on this test set were published. The sets are synthetic, with labels written by an LLM.
 - The comparison was run by a Claude agent. All answers are saved in `text/claude-*-predictions.jsonl`.
-- Estimated cost: $0.57 for all 450 requests; about $0.0002 per message with Haiku.
+- **Repeated with the answer language named (the bot's current prompt).** The first version explained 13 of 60 Russian and Kazakh dev messages in English; now all 375 dev and test messages are explained in their own language. The test set gave accuracy 0.927, macro F1 0.918, 13 of 105 Safe messages flagged (ru 4, kk 7, en 2), no scam missed, 8 of 75 Suspicious messages called Safe, median 2.2 s, p95 4.6 s. This was a second look at the test set, made to check the change and not to choose anything. Differences of a few messages between the runs may be chance, so it does not turn the failed rule into a passed one. Files: `text/claude-*-language-*`.
+- Estimated cost: $0.57 for the first 450 requests and $0.08 for the repeat; about $0.0002 per message with Haiku.
 
 ## Earlier AI notes
 
