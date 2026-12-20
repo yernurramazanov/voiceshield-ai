@@ -84,6 +84,23 @@ For a defense, show the commands in a terminal rooted at the repository and open
 - Result: no clear label errors; labels kept unchanged (the test set stays frozen). Three Suspicious messages could reasonably be Safe (`test-kk-suspicious-014` asks a neighbour for a phone number, `-024` asks whether you are home for a water delivery, `-030` a child asks for lunch money) and two rental prepayment scams are close to Suspicious (`test-kk-scam-023`, `-040`). One hard negative uses "аударым" (money transfer) where "аударма" (translation) is meant (`test-kk-safe-015`).
 - Dev set: 7 Safe messages with a link and no credential request (recipe, cat photo, café menu; ru 3, kk 3, en 1) contradicted the guide ("a link without a credential request" is Suspicious) and were relabeled Suspicious. The test set had no such case. Dev with the current rules: accuracy 0.960 (`text/baseline-dev-v3.json`); the rules were tuned on dev, so this is optimistic.
 
+## Human check of Kazakh labels (2026-12-20)
+
+- Arnur, a team member, labeled 40 of the 120 Kazakh test messages (random sample: 20 Scam, 10 Suspicious, 10 Safe) on a page that did not show the saved labels. After the first round the instructions were made clearer, and 32 messages were labeled again: the 25 that differed or were "not sure", and 7 that matched. The page said so, therefore the second round is not independent of the labels.
+
+| | Round 1 (40) | After round 2 (40) |
+| --- | --- | --- |
+| Same label | 15 | 21 |
+| Not sure | 9 | 3 |
+| Agree whether to warn at all (Scam or Suspicious against Safe), "not sure" left out | 26 of 31 | 33 of 37 |
+
+- All 10 Safe messages were confirmed. The main difference is between Scam and Suspicious: 12 of the 20 Scam messages ended as Suspicious, 3 as Scam, 3 as Safe, 2 as not sure.
+- The three Scam messages called Safe imitate a bank or eGov and ask for a code or card data (`test-kk-scam-006`, `-016`, `-017`). Under `LABELING.md` they are Scam. For `-006` the comment was that the eGov site can be trusted; the address in the message is not eGov's. Such messages can look trustworthy to a careful reader.
+- `test-kk-suspicious-013` (a collection for the boss's birthday) was called Safe both times, with the comment that this is normal among colleagues. This is a reasonable objection; the label stays borderline.
+- **No label was changed**, because the test set is frozen and one reviewer is not enough to overrule it. The check supports the Safe labels of the sample and the decision to warn. It does not confirm the line between Scam and Suspicious, so exact accuracy on Kazakh should be read with care.
+- The bot's 46 fixed Kazakh phrases were marked as correct in one quick pass, as were 10 explanations by Claude, one of which was in Russian. This pass is too weak to call the texts proofread.
+- Answers and comments: `text/kazakh-human-review.json`.
+
 ## Disguised letters (2026-12-20)
 
 - Swapping letters for look-alikes from the other alphabet ("кoд" with a Latin "o") or inserting invisible characters used to hide a message from the rules. Text is now normalized before matching (`normalize_text` in `src/voiceshield/risk.py`).
@@ -158,7 +175,7 @@ The free router was compared with Claude, using the stricter prompt from `script
 - Model and prompt changed together, so the gain cannot be assigned to either. The two runs were made on different days.
 - The stricter prompt was written after the router's per-model errors on this test set were published. The sets are synthetic, with labels written by an LLM.
 - The comparison was run by a Claude agent. All answers are saved in `text/claude-*-predictions.jsonl`.
-- **Repeated with the answer language named (the bot's current prompt).** The first version explained 13 of 60 Russian and Kazakh dev messages in English; now all 375 dev and test messages are explained in their own language. The test set gave accuracy 0.927, macro F1 0.918, 13 of 105 Safe messages flagged (ru 4, kk 7, en 2), no scam missed, 8 of 75 Suspicious messages called Safe, median 2.2 s, p95 4.6 s. This was a second look at the test set, made to check the change and not to choose anything. Differences of a few messages between the runs may be chance, so it does not turn the failed rule into a passed one. Files: `text/claude-*-language-*`.
+- **Repeated with the answer language named (the bot's current prompt).** The first version explained 13 of 60 Russian and Kazakh dev messages in English; after the change a count over the 375 dev and test messages found none. That count takes any text with a Kazakh letter for Kazakh, so it misses a Russian explanation that quotes the message, and one such answer was seen later by chance. A stricter recount of 60 new answers on the dev messages, without quoted words, found none. So it is rare, not impossible. The test set gave accuracy 0.927, macro F1 0.918, 13 of 105 Safe messages flagged (ru 4, kk 7, en 2), no scam missed, 8 of 75 Suspicious messages called Safe, median 2.2 s, p95 4.6 s. This was a second look at the test set, made to check the change and not to choose anything. Differences of a few messages between the runs may be chance, so it does not turn the failed rule into a passed one. Files: `text/claude-*-language-*`.
 - Estimated cost: $0.57 for the first 450 requests and $0.08 for the repeat; about $0.0002 per message with Haiku.
 
 ## Earlier AI notes
