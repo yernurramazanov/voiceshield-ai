@@ -170,6 +170,7 @@
 - Limits: `confirm` uses other files of corpora that are also in training (Common Voice, Golos, KSC2), so its 4% is optimistic for new recording types. Golos and KSC2 speakers are unlabelled, so speaker overlap is possible. Far-field and podcast were never trained on. Per-system rates rest on 7–40 clips.
 - Open for the team: the choice is between a head that is good on clean read speech and older TTS (current) and one that is better on everyday recordings and modern TTS (round 2). Choosing round 2 would be a product decision that overrides the rule and must be recorded as such.
 - Bot change: the "synthetic" answer now says the model often mistakes noisy or distant real speech for synthesis (ru/kk/en). Scores, threshold and verdict rules are unchanged, so a false "synthetic" still raises a harmless message to Suspicious. The Kazakh sentence was written by the coding agent and needs a native-speaker check.
+- Added when this entry was merged with `main`: the bot's default is now the open model tropa-voice-mini (see the entry "An open model becomes the default AI-voice detector"). The findings above describe the team head, which stays available with `VOICE_DETECTOR=team`. The caveat about noisy recordings is shown for that head only.
 
 ## 2026-12-20 — Captions, hidden links and recordings without words
 
