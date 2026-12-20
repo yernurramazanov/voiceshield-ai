@@ -81,6 +81,14 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(set(ids) - {r["id"] for r in self.data["messages_test.jsonl"]}, set())
         self.assertEqual([row["id"] for row in predictions if row["label"] not in LABELS], [])
 
+    def test_published_ai_metrics_match_the_saved_verdicts(self):
+        saved = {row["id"]: row["label"] for row in read_jsonl(ROOT / "evaluation" / "text" / "ai-test-predictions.jsonl")}
+        rows = [(r["language"], r["label"], saved[r["id"]]) for r in self.data["messages_test.jsonl"]]
+        committed = json.loads((ROOT / "evaluation" / "text" / "ai-test-report.json").read_text(encoding="utf-8"))
+        for key, value in report_for(rows, []).items():
+            if key not in NOT_METRICS:
+                self.assertEqual(committed[key], value, key)
+
 
 if __name__ == "__main__":
     unittest.main()
