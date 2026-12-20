@@ -4,13 +4,15 @@ import os
 import sys
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest import mock
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from voiceshield.risk import Analysis, analyze_baseline  # noqa: E402
-from voiceshield.telegram_bot import UI, TelegramBot, format_result, message_text, polling_backoff  # noqa: E402
+from voiceshield.telegram_bot import MAX_PENDING_PER_CHAT, UI, TelegramBot, TelegramError, format_result, message_text, polling_backoff, run_from_environment  # noqa: E402
 
 
 class FakeAI:
@@ -326,6 +328,12 @@ class MessageContentTests(unittest.TestCase):
         _, reply = self.handle({"video": {"file_id": "v"}, "caption": "Срочно скажите код из смс"}, download=RuntimeError("too large"))
         self.assertTrue(reply.startswith("VoiceShield: Мошенничество"))
 
+    def test_too_large_recording_is_explained_without_downloading_it(self):
+        for language in UI:
+            with self.subTest(language=language):
+                _, reply = self.handle({"video": {"file_id": "v", "file_size": 50_000_000}}, language=language, download=AssertionError("must not download"))
+                self.assertEqual(reply, UI[language]["too_large"].format(limit=20))
+
     def test_voice_score_is_reported_when_no_words_are_recognized(self):
         for language in UI:
             with self.subTest(language=language):
@@ -370,6 +378,151 @@ class PollingBackoffTests(unittest.TestCase):
             bot.run()
         self.assertEqual([c.args[0] for c in sleep.call_args_list], [3.0, 6.0])
         self.assertIn("connection restored", output.getvalue())
+
+
+class ParallelWorkTests(unittest.TestCase):
+    """Runs the real polling loop against a fake Telegram. ``gate`` holds every transcription back."""
+
+    def start(self, updates, transcribe=None):
+        self.gate = threading.Event()
+        self.transcribing = threading.Event()
+        test = self
+
+        class SlowAI(FakeAI):
+            def transcribe(self, audio, filename, content_type):
+                test.transcribing.set()
+                if not test.gate.wait(10):
+                    raise RuntimeError("test timed out")
+                return "Transcript text"
+
+        ai = SlowAI()
+        bot = TelegramBot("test-token", ai=ai, transcriber=ai)
+        bot.voice_detection_enabled = False
+        bot._download_voice = lambda file_id: b"audio"
+        self.sent, self.changed = [], threading.Condition()
+        batches = [updates]
+        self.stop = threading.Event()
+
+        def fake_telegram(method, params=None, timeout=40.0):
+            if method == "getUpdates":
+                if batches:
+                    return batches.pop()
+                test.stop.wait(10)
+                raise KeyboardInterrupt
+            with self.changed:
+                self.sent.append((params["chat_id"], method, params["text"]))
+                self.changed.notify_all()
+            return {"message_id": 1}
+
+        bot._telegram = fake_telegram
+        self.thread = threading.Thread(target=bot.run, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.finish)
+        return bot
+
+    def finish(self):
+        self.gate.set()
+        self.stop.set()
+        self.thread.join(10)
+        self.assertFalse(self.thread.is_alive())
+
+    def wait_for(self, condition):
+        with self.changed:
+            self.assertTrue(self.changed.wait_for(lambda: condition(self.sent), timeout=10), self.sent)
+
+    @staticmethod
+    def message(chat, **content):
+        return {"update_id": 1, "message": {"chat": {"id": chat, "type": "private"}, "from": {"language_code": "en"}, **content}}
+
+    def setUp(self):
+        output = contextlib.redirect_stdout(io.StringIO())
+        output.__enter__()
+        self.addCleanup(output.__exit__, None, None, None)
+
+    def verdicts(self, chat):
+        return [text for who, method, text in self.sent if who == chat and method == "editMessageText"]
+
+    def test_text_is_answered_while_recordings_are_still_in_work(self):
+        self.start([self.message(1, voice={"file_id": "a"}), self.message(2, voice={"file_id": "b"}), self.message(3, text="hello")])
+        self.wait_for(lambda sent: self.verdicts(3))
+        self.assertEqual(self.verdicts(1) + self.verdicts(2), [])
+        # The second recording waits in the queue, but its sender already sees the "checking" note.
+        self.wait_for(lambda sent: any(who == 2 and "Transcribing" in text for who, _, text in sent))
+
+    def test_stopping_finishes_messages_already_received(self):
+        bot = self.start([self.message(chat, voice={"file_id": "a"}) for chat in (1, 2, 3)])
+        self.assertTrue(self.transcribing.wait(10))
+        self.finish()
+        self.assertEqual([len(self.verdicts(chat)) for chat in (1, 2, 3)], [1, 1, 1])
+        self.assertEqual((bot._pending, bot._warned), ({}, set()))  # no chat ids kept once the work is done
+
+    def test_one_chat_cannot_fill_the_queue(self):
+        self.start([self.message(1, voice={"file_id": "a"}) for _ in range(MAX_PENDING_PER_CHAT + 3)] + [self.message(2, text="hello")])
+        self.wait_for(lambda sent: self.verdicts(2))
+        self.finish()
+        self.assertEqual(len(self.verdicts(1)), MAX_PENDING_PER_CHAT)
+        self.assertEqual([text for who, _, text in self.sent if text == UI["en"]["busy"]], [UI["en"]["busy"]])  # told once
+
+    def test_failed_message_does_not_leak_its_place_in_the_queue(self):
+        bot = self.start([])
+        bot._handle = mock.Mock(side_effect=RuntimeError("broken"))
+        for _ in range(60):  # more than MAX_PENDING
+            bot._dispatch(self.message(9, text="hello"))
+            self.wait_for(lambda sent: not bot._pending or len(sent) > 0)
+            while bot._pending:
+                pass
+        self.assertEqual(self.sent[0][2], UI["en"]["error"])
+        self.assertEqual((bot._pending, bot._slots._value), ({}, bot._slots._initial_value))
+
+
+class TelegramFailureTests(unittest.TestCase):
+    def bot(self):
+        return TelegramBot("secret-token", ai=FakeAI(), transcriber=FakeAI())
+
+    def run_with(self, *failures):
+        output = io.StringIO()
+        with mock.patch("voiceshield.telegram_bot.urlopen", side_effect=failures), mock.patch("voiceshield.telegram_bot.time.sleep") as sleep, \
+                contextlib.redirect_stdout(output):
+            try:
+                self.bot().run()
+                error = None
+            except RuntimeError as exc:
+                error = str(exc)
+        return error, output.getvalue(), sleep.call_count
+
+    @staticmethod
+    def http(code, body=b""):
+        return HTTPError("https://example.test", code, "error", {}, io.BytesIO(body))
+
+    def test_wrong_token_stops_the_bot_with_an_explanation(self):
+        for code in (401, 404):
+            with self.subTest(code=code):
+                error, output, sleeps = self.run_with(self.http(code))
+                self.assertIn("TELEGRAM_BOT_TOKEN", error)
+                self.assertNotIn("secret-token", error + output)
+                self.assertEqual(sleeps, 0)
+
+    def test_second_copy_of_the_bot_is_named_and_retried(self):
+        error, output, sleeps = self.run_with(self.http(409), KeyboardInterrupt())
+        self.assertIsNone(error)
+        self.assertIn("another copy", output)
+        self.assertEqual(sleeps, 1)
+
+    def test_reply_is_repeated_after_the_pause_telegram_asks_for(self):
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok": true, "result": {"message_id": 1}}'
+        busy = self.http(429, b'{"ok": false, "parameters": {"retry_after": 7}}')
+        with mock.patch("voiceshield.telegram_bot.urlopen", side_effect=[busy, ok]), mock.patch("voiceshield.telegram_bot.time.sleep") as sleep:
+            self.assertEqual(self.bot()._telegram("sendMessage", {"chat_id": 1, "text": "hi"}), {"message_id": 1})
+        sleep.assert_called_once_with(7.0)
+        with mock.patch("voiceshield.telegram_bot.urlopen", side_effect=[self.http(400)]), self.assertRaises(TelegramError) as caught:
+            self.bot()._telegram("sendMessage", {})
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_invalid_size_limit_is_explained(self):
+        with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "t", "AI_API_KEY": "k", "AI_MODEL": "m", "MAX_AUDIO_BYTES": "20MB"}), \
+                self.assertRaisesRegex(RuntimeError, "MAX_AUDIO_BYTES"):
+            run_from_environment()
 
 if __name__ == "__main__":
     unittest.main()
