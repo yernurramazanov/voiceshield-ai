@@ -47,6 +47,8 @@ Use an LLM for the second opinion:
 python -m voiceshield analyze --ai "Срочно сообщите код из SMS, иначе карту заблокируют"
 ```
 
+A server error, a dropped connection or an unreadable AI answer is retried once; the retry counts toward the daily quota. Quota, key and timeout errors are not retried.
+
 Start the Telegram bot after setting `TELEGRAM_BOT_TOKEN`, `AI_API_KEY`, and `AI_MODEL`:
 
 ```powershell
