@@ -11,4 +11,6 @@ Agent: Claude (Claude Code desktop), working for Yernur, who asked for the team'
 
 Then Yernur asked for a 51/49 vote with the team's model as the main one. The agent committed the formula, computed the vote on the saved scores and replaced the second opinion by the vote. It was run through the bot's code on six real and synthetic clips.
 
+Yernur then asked for faster replies. The agent timed each part, kept three speedups (parallel voice check, 3 encoder layers, one window for the open model; the last with a condition committed first) and dropped two. An 8 s clip went from 19-24 s to about 12-13 s.
+
 Open: a larger check on other sources, a faster reply, and a native-speaker check of the Kazakh phrases.

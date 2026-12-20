@@ -268,10 +268,15 @@
 | All 188 clips | Real flagged / not sure (of 82) | Synthetic caught / not sure / called human (of 106) |
 |---|---|---|
 | Vote 51/49 | 0 / 10 | 104 / 2 / 0 |
+| Vote, open model on one window (shipped) | 0 / 10 | 103 / 3 / 0 |
 | Team model alone | 6 / 9 | 95 / 11 / 0 |
 | Open model alone | 0 / 7 | 101 / 2 / 3 |
 
 - **What this does not show.** The vote and the open model differ by three synthetic clips, which can be chance. With nearly equal weights, 51/49 and 50/50 would differ only when the two are almost equally sure of opposite answers; "main" is mostly a matter of presentation and ties. Modern synthetic clips all come from MLAAD, which is also in the team model's training data (other systems).
 - The result can raise the verdict, as a single model's did before.
-- Cost: 11-24 s for a voice reply on an i5-8265U (six clips of 4-8 s, before the LLM call), above the proposal's 15 s. `VOICE_DETECTOR=open` or `team` uses one model.
+- Cost before speedups: 19-24 s for an 8 s clip on an i5-8265U, before the LLM call. **Speedups (same day): about 12-13 s.**
+  - The voice check runs in parallel with transcription.
+  - Our encoder keeps only the 3 WavLM layers the head reads; scores are identical (checked on 3 clips).
+  - The open model scores only the middle 6 s. Condition committed before scoring (`2ae0876`): the vote may flag at most one more real clip and catch at most one fewer synthetic clip. Result on the 188 clips: real flagged 0 (same), synthetic caught 103 instead of 104. Met. Alone, the one-window open model caught 98 instead of 101.
+  - Tried and dropped: int8 quantization of the open model and 8 threads (under 10% faster). `VOICE_DETECTOR=open` or `team` uses one model.
 - The new Kazakh phrases need a native-speaker check. The demo video of `v1.0` shows the earlier reply.

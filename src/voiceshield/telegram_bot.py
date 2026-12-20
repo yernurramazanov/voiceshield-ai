@@ -52,7 +52,7 @@ UI = {
         "private_only": "Ради приватности пишите VoiceShield в личном чате.",
         "unsupported": "Пришлите текст, голосовое, аудио или видео (проверяется его звук).",
         "checking_text": "⏳ Проверяю сообщение…",
-        "checking_voice": "⏳ Получил. Расшифровываю и проверяю голос, обычно это 15–30 секунд…",
+        "checking_voice": "⏳ Получил. Расшифровываю и проверяю голос, обычно это 10–20 секунд…",
         "caption_only": "Проверена только подпись. Само изображение или файл бот не анализирует.",
         "no_speech": "Разобрать речь не удалось, поэтому содержание записи не проверено.",
         "voice_only": "VoiceShield: вердикта нет",
@@ -85,7 +85,7 @@ UI = {
         "private_only": "Құпиялылық үшін VoiceShield-ке жеке чатта жазыңыз.",
         "unsupported": "Мәтін, дауыстық хабар, аудио немесе бейне жіберіңіз (оның дыбысы тексеріледі).",
         "checking_text": "⏳ Хабарламаны тексеріп жатырмын…",
-        "checking_voice": "⏳ Қабылдадым. Дауысты мәтінге айналдырып, тексеріп жатырмын, әдетте 15–30 секунд…",
+        "checking_voice": "⏳ Қабылдадым. Дауысты мәтінге айналдырып, тексеріп жатырмын, әдетте 10–20 секунд…",
         "caption_only": "Тек жазба мәтіні тексерілді. Бот суреттің немесе файлдың өзін талдамайды.",
         "no_speech": "Сөзді тану мүмкін болмады, сондықтан жазбаның мазмұны тексерілген жоқ.",
         "voice_only": "VoiceShield: қорытынды жоқ",
@@ -118,7 +118,7 @@ UI = {
         "private_only": "For privacy, send messages to VoiceShield in a private chat.",
         "unsupported": "Please send text, a voice message, audio or a video (its sound is checked).",
         "checking_text": "⏳ Checking the message…",
-        "checking_voice": "⏳ Got it. Transcribing and checking the voice, usually 15–30 seconds…",
+        "checking_voice": "⏳ Got it. Transcribing and checking the voice, usually 10–20 seconds…",
         "caption_only": "Only the caption was checked. The bot does not analyze the picture or file itself.",
         "no_speech": "The speech could not be recognized, so the content of the recording was not checked.",
         "voice_only": "VoiceShield: no verdict",
@@ -274,6 +274,7 @@ class TelegramBot:
         # one recording at a time, in its own queue, so text never waits for it.
         self._text_pool = ThreadPoolExecutor(TEXT_WORKERS, thread_name_prefix="text")
         self._voice_pool = ThreadPoolExecutor(1, thread_name_prefix="voice")
+        self._signal_pool = ThreadPoolExecutor(1, thread_name_prefix="voice-check")  # runs while the speech is transcribed
         self._slots = threading.BoundedSemaphore(MAX_PENDING)
         self._lock = threading.Lock()
         self._pending: dict[object, int] = {}  # chat id -> messages in work; removed when done
@@ -411,18 +412,19 @@ class TelegramBot:
             return {"label": "unavailable", "score": None}
 
     def _analyze_voice(self, file_id: str, caption: str = "", language: str = "ru", size: int = 0) -> str:
-        voice_signal, transcript = None, ""
+        voice_signal, transcript, pending = None, "", None
         try:
             if size > self.max_audio_bytes:  # Telegram told us the size, so do not even ask for the file
                 raise MediaTooLarge("Voice message exceeds the configured size limit")
             audio = self._download_voice(file_id)
             if self.voice_detection_enabled:
-                voice_signal = self._voice_signal(audio)
+                pending = self._signal_pool.submit(self._voice_signal, audio)  # _voice_signal never raises
             try:
                 transcript = self.transcriber.transcribe(audio, "voice.ogg", "audio/ogg")
             finally:
                 del audio  # release the voice bytes before the slower LLM call
         except Exception as exc:
+            voice_signal = pending.result() if pending else None
             # A file that is too large, or no recognizable speech (music, noise). Still report
             # what could be checked: the caption, the voice score, or both.
             if not caption and (voice_signal is None or voice_signal.get("score") is None):
@@ -430,11 +432,16 @@ class TelegramBot:
             # The transcriber's own messages are fixed texts, so they tell silence from a fault without any content.
             reason = exc if type(exc) is RuntimeError else type(exc).__name__
             print(f"Recording could not be transcribed ({reason}).")
+        if voice_signal is None and pending is not None and not transcript and not caption:
+            voice_signal = pending.result()
         if not transcript and not caption:
             return format_voice_only(voice_signal, language)
         # The caption and the speech are one message: judge them together.
         content = "\n".join(part for part in (caption, transcript[:MAX_TEXT_CHARS]) if part)
-        result = combine_with_voice(self._analyze_text(content), voice_signal, content)
+        analysis = self._analyze_text(content)  # the voice check may still be running
+        if voice_signal is None and pending is not None:
+            voice_signal = pending.result()
+        result = combine_with_voice(analysis, voice_signal, content)
         return format_result(result, transcript, voice_signal, language=_language(content), notes=() if transcript else ("no_speech",))
 
     def _guarded(self, update: dict[str, object], work) -> None:
@@ -505,6 +512,7 @@ class TelegramBot:
         """Finish the messages already taken from Telegram; it will not send them again."""
         self._text_pool.shutdown(wait=True)  # first: text workers may still add to the voice queue
         self._voice_pool.shutdown(wait=True)
+        self._signal_pool.shutdown(wait=True)
 
     def run(self) -> None:
         print("VoiceShield bot is running. Submitted content is not logged.")

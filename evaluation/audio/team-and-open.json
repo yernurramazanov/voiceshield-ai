@@ -534,6 +534,14 @@
    "vote": {
     "more_likely_bona_fide": 72,
     "not_sure": 10
+   },
+   "open_one_window": {
+    "more_likely_bona_fide": 77,
+    "not_sure": 5
+   },
+   "vote_one_window": {
+    "more_likely_bona_fide": 72,
+    "not_sure": 10
    }
   },
   "synthetic": {
@@ -550,9 +558,19 @@
    "vote": {
     "possible_synthetic": 104,
     "not_sure": 2
+   },
+   "open_one_window": {
+    "possible_synthetic": 98,
+    "not_sure": 5,
+    "more_likely_bona_fide": 3
+   },
+   "vote_one_window": {
+    "possible_synthetic": 103,
+    "not_sure": 3
    }
   }
  },
  "vote_condition_met": true,
+ "one_window_condition_met": true,
  "team_suffices_alone": false
 }

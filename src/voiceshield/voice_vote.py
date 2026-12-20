@@ -40,7 +40,7 @@ class VotingVoiceDetector:
             team = TeamVoiceDetector(VOTE_HEAD)
         if open_ is None:
             from .open_voice_model import OpenVoiceDetector
-            open_ = OpenVoiceDetector()
+            open_ = OpenVoiceDetector(single_window=True)  # 2-3 times faster; checked in scripts/compare_team_and_open.py
         self.team, self.open = team, open_
 
     def load(self) -> None:

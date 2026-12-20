@@ -49,7 +49,7 @@ def default_cache_dir() -> Path:
 class WavLMEncoder:
     """Per-layer mean-pooled WavLM hidden states for one conditioned clip."""
 
-    def __init__(self, cache_dir: str | Path | None = None):
+    def __init__(self, cache_dir: str | Path | None = None, keep_layers: int | None = None):
         try:
             import torch
             from transformers import AutoFeatureExtractor, WavLMModel
@@ -59,6 +59,10 @@ class WavLMEncoder:
         self._torch = torch
         self._extractor = AutoFeatureExtractor.from_pretrained(ENCODER_NAME, revision=ENCODER_REVISION, cache_dir=cache)
         self._model = WavLMModel.from_pretrained(ENCODER_NAME, revision=ENCODER_REVISION, cache_dir=cache).eval()
+        if keep_layers is not None:
+            # Hidden state i depends only on the layers below it, so layers above the highest one a head
+            # reads change nothing; dropping them makes the encoder several times faster.
+            self._model.encoder.layers = self._model.encoder.layers[:keep_layers]
 
     def _hidden_states(self, samples):
         inputs = self._extractor(samples, sampling_rate=SAMPLE_RATE, return_tensors="pt")
@@ -96,7 +100,7 @@ class TeamVoiceDetector:
     @property
     def encoder(self):
         if self._encoder is None:
-            self._encoder = WavLMEncoder()
+            self._encoder = WavLMEncoder(keep_layers=max(self.head.get("layers") or [self.head["layer"]]))
         return self._encoder
 
     def _select(self, features) -> list[float]:
