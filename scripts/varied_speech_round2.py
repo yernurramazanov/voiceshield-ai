@@ -3,6 +3,7 @@
   python scripts/varied_speech_round2.py collect
   python scripts/varied_speech_round2.py extract --shard 0/2
   python scripts/varied_speech_round2.py train --output evaluation/audio/varied-speech-round2.json
+  python scripts/varied_speech_round2.py band --output evaluation/audio/second-opinion-band.json
 
 Round 1 fixed everyday recordings and modern TTS but missed older Piper (VITS) speech, so it failed its
 rule. Round 2 adds to training: Piper denis/dmitri/issai/libritts_r with varied speed and noise; to dev2:
@@ -21,6 +22,9 @@ Adoption rule, written before any round-2 result:
   2. confirm: false alarms on real speech no worse than the current head;
   3. old test: false alarms on real speech no worse, and EER at most 0.01 worse.
 One candidate is tested. There is no third round on these groups.
+
+`band` was added later, when the rejected head became a second opinion that does not affect the verdict. It
+applies the rule of voice_uncertain_band.py to real clips of dev and dev2 and writes the head the bot ships.
 """
 
 from __future__ import annotations
@@ -280,13 +284,37 @@ def train(output: Path | None) -> None:
         output.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def band(output: Path | None) -> None:
+    from voice_uncertain_band import choose_low, shares
+    from voiceshield.voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
+    from train_voice_model import MANIFEST, load_rows
+
+    detector = TeamVoiceDetector(CANDIDATE, encoder=object())
+    split = {"manifest/" + r["sample_id"]: f"{r['split']}/{'synthetic' if r['label'] == 'synthetic' else 'real'}" for r in load_rows(MANIFEST)}
+    groups = {}
+    for file in (CACHE / "stats").glob("*.npz"):
+        with np.load(file) as data:
+            for key in data.files:
+                group = split.get(key) or "/".join(key.split("/")[:2])
+                if not group.startswith("train"):
+                    groups.setdefault(group, []).append(round(detector.probability(data[key]), 4))
+    threshold = detector.head["threshold"]
+    low = choose_low(groups["dev/real"] + groups["dev2/real"], threshold)
+    SECOND_OPINION_HEAD.write_text(json.dumps({**detector.head, "not_sure_from": low}) + "\n", encoding="utf-8")
+    report = {"rule": "smallest low (step 0.01) with at most 10% of real dev and dev2 clips in [low, threshold)", "low": low, "threshold": threshold,
+              "groups": {name: shares(scores, low, threshold) for name, scores in sorted(groups.items())}}
+    print(json.dumps(report, indent=1))
+    if output:
+        output.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("collect", "extract", "train"))
+    parser.add_argument("command", choices=("collect", "extract", "train", "band"))
     parser.add_argument("--shard", default="0/1")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    {"collect": collect, "extract": lambda: extract(args.shard), "train": lambda: train(args.output)}[args.command]()
+    {"collect": collect, "extract": lambda: extract(args.shard), "train": lambda: train(args.output), "band": lambda: band(args.output)}[args.command]()
     return 0
 
 

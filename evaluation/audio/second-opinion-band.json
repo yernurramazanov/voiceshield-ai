@@ -1,0 +1,67 @@
+{
+ "rule": "smallest low (step 0.01) with at most 10% of real dev and dev2 clips in [low, threshold)",
+ "low": 0.25,
+ "threshold": 0.4864,
+ "groups": {
+  "confirm/real": {
+   "clips": 400,
+   "synthetic": 0.04,
+   "not_sure": 0.0975,
+   "human_like": 0.8625
+  },
+  "confirm/synthetic": {
+   "clips": 357,
+   "synthetic": 0.9692,
+   "not_sure": 0.0308,
+   "human_like": 0.0
+  },
+  "dev/real": {
+   "clips": 240,
+   "synthetic": 0.0375,
+   "not_sure": 0.1417,
+   "human_like": 0.8208
+  },
+  "dev/synthetic": {
+   "clips": 240,
+   "synthetic": 0.9583,
+   "not_sure": 0.0208,
+   "human_like": 0.0208
+  },
+  "dev2/real": {
+   "clips": 260,
+   "synthetic": 0.0385,
+   "not_sure": 0.0538,
+   "human_like": 0.9077
+  },
+  "dev2/synthetic": {
+   "clips": 382,
+   "synthetic": 0.9241,
+   "not_sure": 0.0654,
+   "human_like": 0.0105
+  },
+  "fresh/real": {
+   "clips": 533,
+   "synthetic": 0.0619,
+   "not_sure": 0.1388,
+   "human_like": 0.7992
+  },
+  "fresh/synthetic": {
+   "clips": 668,
+   "synthetic": 0.9461,
+   "not_sure": 0.0464,
+   "human_like": 0.0075
+  },
+  "test/real": {
+   "clips": 450,
+   "synthetic": 0.0667,
+   "not_sure": 0.1267,
+   "human_like": 0.8067
+  },
+  "test/synthetic": {
+   "clips": 450,
+   "synthetic": 0.7978,
+   "not_sure": 0.1333,
+   "human_like": 0.0689
+  }
+ }
+}

@@ -145,6 +145,54 @@ class TelegramPrivacyTests(unittest.TestCase):
                 self.assertIn(proof, reply)
                 self.assertEqual(noise in reply, shown)
 
+    def test_second_opinion_is_shown_but_never_changes_the_verdict(self):
+        class Fixed:
+            def __init__(self, label, score, model):
+                self.signal = {"label": label, "score": score, "windows": 1, "model": model}
+
+            def analyze_telegram_audio(self, audio):
+                return dict(self.signal)
+
+        class Calm(FakeAI):
+            def analyze(self, text):
+                return Analysis("Safe", 0.7, (), "Advice.")
+
+            def transcribe(self, audio, filename, content_type):
+                return "See you at dinner"
+
+        def reply(main, second):
+            ai = Calm()
+            bot = TelegramBot("test-token", ai=ai, voice_detector=main, transcriber=ai)
+            bot.second_opinion = second
+            bot._download_voice = lambda file_id: b"audio"
+            return bot._analyze_voice("file")
+
+        human, team = Fixed("more_likely_bona_fide", 0.05, "tropa-voice-mini"), "team-wavlm-logreg"
+        plain = reply(human, None)
+        self.assertNotIn("Second opinion", plain)
+        disagree = reply(human, Fixed("possible_synthetic", 0.9, team))
+        self.assertTrue(disagree.startswith("VoiceShield: Safe"))
+        self.assertIn("Second opinion, the team's model: synthetic-like (score 90%)", disagree)
+        self.assertIn("The models disagree", disagree)
+        self.assertNotIn("The models disagree", reply(human, Fixed("not_sure", 0.4, team)))
+        self.assertEqual(reply(human, BrokenVoiceDetector()), plain)  # a fault in it changes nothing
+        self.assertEqual(reply(human, Fixed("uncertain", None, team)), plain)
+        raised = reply(Fixed("possible_synthetic", 0.9, "tropa-voice-mini"), Fixed("more_likely_bona_fide", 0.1, team))
+        self.assertTrue(raised.startswith("VoiceShield: Suspicious"))
+
+    def test_second_opinion_exists_in_every_language(self):
+        signal = {"label": "possible_synthetic", "score": 0.9, "model": "tropa-voice-mini", "second_opinion": {"label": "more_likely_bona_fide", "score": 0.12}}
+        for language, name in (("ru", "Второе мнение"), ("kk", "Екінші пікір"), ("en", "Second opinion")):
+            reply = format_result(Analysis("Safe", 0.6, (), "advice"), "hi", signal, language=language)
+            self.assertIn(name, reply)
+            self.assertIn("12%", reply)
+
+    def test_second_opinion_only_accompanies_the_open_model(self):
+        from voiceshield.config import second_opinion_enabled
+        for env, expected in (({}, True), ({"VOICE_SECOND_OPINION": "0"}, False), ({"VOICE_DETECTOR": "team"}, False), ({"VOICE_DETECTOR": "lcnn"}, False)):
+            with mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual(second_opinion_enabled(), expected)
+
     def test_start_uses_telegram_interface_language(self):
         bot = self.bot()
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "kk"}, "text": "/start"}})

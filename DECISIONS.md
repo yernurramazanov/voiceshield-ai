@@ -236,3 +236,14 @@
 
 - The demo is attached to the `v1.0` release and is not stored in Git, to keep the repository small. It shows a face, voices and a first name; the user confirmed that everyone in it agreed to publication. This is material made for the demo, not a message sent to the bot by someone else; the bot still stores nothing.
 - The false alarm in the video was kept and labeled. The rules were not changed for it: they are measured on the frozen test set, and one message is not a reason to tune them.
+
+## 2026-12-20 — The team's model returns as a second opinion
+
+- Why: the proposal promises a voice check by our own model, but after the switch to tropa-voice-mini our model no longer ran in the bot. Yernur decided to show it as well.
+- **tropa-voice-mini still decides.** The team model's answer is an extra line and never changes the verdict. When one model says synthetic and the other human-like, the bot says that they disagree and advises calling back.
+- Head: the round-2 candidate of `scripts/varied_speech_round2.py`. **Its adoption rule rejected it as the main model** (old-test EER 0.124 against 0.047, 80% of synthetic clips caught against 96%), and that result stands. It is used here in a weaker role because the current team head flags 30-48% of everyday real recordings, which would make a second opinion useless. No new training was done.
+- "Not sure" range: 0.25 to 0.4864, chosen on real clips of dev and dev2 with the rule of `scripts/voice_uncertain_band.py` (`evaluation/audio/second-opinion-band.json`). On the confirm group, real clips: 4.0% synthetic-like, 9.8% not sure; synthetic clips: 96.9% synthetic-like, 3.1% not sure, none human-like.
+- Checked through the bot's own code on 46 confirm clips: features match training, 40 real clips gave no "synthetic-like", 6 synthetic ones were all caught. Cost: about 2-3 s per 8 s clip on an i5-8265U, so a voice reply may exceed the 15 s target on this laptop; the total time with both models was not measured.
+- **Not done yet: both models on the same clips.** How often they disagree is unknown.
+- Training data include MLAAD (CC BY-NC 4.0), so this head is for non-commercial use.
+- `VOICE_SECOND_OPINION=0` turns it off; it is also off with `VOICE_DETECTOR=team` or `lcnn`. The code that loads this kind of head is Aibyn's, from the closed pull request 26. The new Kazakh phrases need a native-speaker check.

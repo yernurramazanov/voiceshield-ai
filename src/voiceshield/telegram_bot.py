@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .ai import OpenAICompatibleClient
-from .config import load_local_env
+from .config import load_local_env, second_opinion_enabled
 from .risk import _ADVICE, Analysis, _language, analyze_baseline, combine_with_voice
 from .transcription import Transcriber, create_transcriber
 
@@ -40,6 +40,9 @@ UI = {
         "synthetic_open": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не доказательство: модель может ошибиться. Личность это не подтверждает.",
         "human_open": "{name}: признаков ИИ-голоса не найдено (синтез {score:.0%}). Это не гарантия: модель может ошибиться, особенно на новых ИИ-голосах. Личность это не подтверждает.",
         "not_sure": "{name}: не уверена, живой это голос или синтез (синтез {score:.0%}). Проверьте собеседника другим способом, например перезвоните по известному номеру.",
+        "second": "Второе мнение, модель команды: {opinion} (синтез {score:.0%}). На вердикт не влияет.",
+        "second_labels": {"possible_synthetic": "похоже на синтез", "not_sure": "не уверена", "more_likely_bona_fide": "больше похоже на живой голос"},
+        "disagree": "Модели разошлись: не полагайтесь на проверку голоса, перезвоните по известному номеру.",
         "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
         "unavailable": "Проверка голоса недоступна; проверено только содержание.",
         "footer": "Это оценка, а не доказательство того, кто отправил сообщение.",
@@ -68,6 +71,9 @@ UI = {
         "synthetic_open": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл дәлел емес: модель қателесуі мүмкін. Бұл жіберушінің кім екенін растамайды.",
         "human_open": "{name}: ЖИ дауысының белгілері табылмады (синтез {score:.0%}). Бұл кепілдік емес: модель қателесуі мүмкін, әсіресе жаңа ЖИ дауыстарында. Бұл жіберушінің кім екенін растамайды.",
         "not_sure": "{name}: тірі дауыс па, әлде синтез бе, сенімді емес (синтез {score:.0%}). Адамды басқа жолмен тексеріңіз, мысалы, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
+        "second": "Екінші пікір, команданың моделі: {opinion} (синтез {score:.0%}). Қорытындыға әсер етпейді.",
+        "second_labels": {"possible_synthetic": "синтезге ұқсайды", "not_sure": "сенімді емес", "more_likely_bona_fide": "тірі дауысқа көбірек ұқсайды"},
+        "disagree": "Модельдердің жауабы екі түрлі: дауыс тексерісіне сенбей, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
         "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
         "unavailable": "Дауысты тексеру қолжетімсіз; тек мазмұны тексерілді.",
         "footer": "Бұл тек бағалау, хабарламаны кім жібергенінің дәлелі емес.",
@@ -96,6 +102,9 @@ UI = {
         "synthetic_open": "{name}: synthetic-like signal (score {score:.0%}). This is not proof: the model can be wrong. This does not verify identity.",
         "human_open": "{name}: no signs of an AI voice found (score {score:.0%} synthetic). This is no guarantee: the model can be wrong, especially about new AI voices. This does not verify identity.",
         "not_sure": "{name}: not sure whether this voice is human or synthetic (score {score:.0%} synthetic). Check the person another way, for example call back on a number you already know.",
+        "second": "Second opinion, the team's model: {opinion} (score {score:.0%}). It does not affect the verdict.",
+        "second_labels": {"possible_synthetic": "synthetic-like", "not_sure": "not sure", "more_likely_bona_fide": "more human-like"},
+        "disagree": "The models disagree: do not rely on the voice check, call back on a number you already know.",
         "uncertain": "{name}: uncertain (no clear speech signal).",
         "unavailable": "Voice check: unavailable; transcript content was checked only.",
         "footer": "This is an estimate, not proof of who sent the message.",
@@ -154,6 +163,17 @@ def message_text(message: dict[str, object]) -> str:
 
 
 def voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
+    """The main model's answer and, if there is one, the team model's second opinion."""
+    lines = [_main_voice_line(ui, voice_signal)]
+    second = voice_signal.get("second_opinion")
+    if isinstance(second, dict) and second.get("label") in ui["second_labels"] and isinstance(second.get("score"), (float, int)):
+        lines.append(ui["second"].format(opinion=ui["second_labels"][second["label"]], score=second["score"]))
+        if {voice_signal.get("label"), second["label"]} == {"possible_synthetic", "more_likely_bona_fide"}:
+            lines.append(ui["disagree"])
+    return "\n".join(lines)
+
+
+def _main_voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
     label = voice_signal.get("label")
     score = voice_signal.get("score")
     model = voice_signal.get("model")
@@ -207,6 +227,14 @@ def create_voice_detector():
     raise RuntimeError("VOICE_DETECTOR must be 'open', 'team' or 'lcnn'")
 
 
+def create_second_opinion():
+    """The team's retrained head next to the open model; None if it is off or the team model already decides."""
+    if not second_opinion_enabled():
+        return None
+    from .voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
+    return TeamVoiceDetector(SECOND_OPINION_HEAD)
+
+
 class TelegramError(RuntimeError):
     """A failed Bot API call. ``code`` is the HTTP status, if Telegram answered at all."""
 
@@ -237,6 +265,7 @@ class TelegramBot:
         self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
+        self.second_opinion = None  # set by run_from_environment; its answer is shown but never changes the verdict
         # On by default; VOICE_DETECTOR_ENABLED=0 turns it off.
         self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() not in {"0", "false", "no"}
         self.api = f"https://api.telegram.org/bot{token}"
@@ -376,9 +405,15 @@ class TelegramBot:
         try:
             if self.voice_detector is None:
                 self.voice_detector = create_voice_detector()
-            return self.voice_detector.analyze_telegram_audio(audio)
+            signal = self.voice_detector.analyze_telegram_audio(audio)
         except Exception:
-            return {"label": "unavailable", "score": None}
+            signal = {"label": "unavailable", "score": None}
+        if self.second_opinion is not None:
+            try:
+                signal = {**signal, "second_opinion": self.second_opinion.analyze_telegram_audio(audio)}
+            except Exception as exc:  # the main answer still stands
+                print(f"The second opinion failed ({type(exc).__name__}).")
+        return signal
 
     def _analyze_voice(self, file_id: str, caption: str = "", language: str = "ru", size: int = 0) -> str:
         voice_signal, transcript = None, ""
@@ -538,4 +573,12 @@ def run_from_environment() -> None:
                 bot.voice_detector.load()
             except Exception as exc:  # text and transcription still work; replies say the voice was not checked
                 print(f"The voice check is unavailable ({type(exc).__name__}: {exc})")
+        try:
+            bot.second_opinion = create_second_opinion()
+            if bot.second_opinion is not None:
+                print("Loading the team's voice model (first run downloads about 380 MB)...")
+                bot.second_opinion.encoder
+        except Exception as exc:
+            bot.second_opinion = None
+            print(f"The team model's second opinion is unavailable ({type(exc).__name__}: {exc})")
     bot.run()

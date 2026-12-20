@@ -12,7 +12,7 @@ import shutil
 import sys
 from typing import NamedTuple
 
-from .config import load_local_env
+from .config import load_local_env, second_opinion_enabled
 from .open_voice_model import REPO
 from .transcription import DEFAULT_DETECT_MODEL, DEFAULT_LOCAL_MODEL, default_kazakh_dir, default_whisper_dir
 from .voice_detector import default_model_path
@@ -70,6 +70,11 @@ def _provider_match() -> list[Finding]:
     return [Finding(MISSING, "AI_BASE_URL", "belongs to another provider than AI_API_KEY; for a Claude key set https://api.anthropic.com/v1 and a Claude model")]
 
 
+def _encoder(name: str) -> Finding:
+    ready = _has_files(default_cache_dir() / f"models--{ENCODER_NAME.replace('/', '--')}")
+    return Finding(OK, name, "downloaded") if ready else Finding(NOTE, name, "WavLM, about 380 MB, will be downloaded on first use")
+
+
 def _voice_check() -> list[Finding]:
     if os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() in {"0", "false", "no"}:
         return [Finding(NOTE, "voice check", "turned off by VOICE_DETECTOR_ENABLED")]
@@ -80,15 +85,13 @@ def _voice_check() -> list[Finding]:
     if choice == "open":
         ready = any((default_cache_dir() / f"models--{REPO.replace('/', '--')}").glob("snapshots/*/model.safetensors"))
         model = Finding(OK, "voice model", "downloaded") if ready else Finding(NOTE, "voice model", "1.3 GB will be downloaded when the bot first starts")
-        return [_packages(("numpy", "torch", "transformers"), "voice check"), model]
+        return [_packages(("numpy", "torch", "transformers"), "voice check"), model, *([_encoder("second opinion")] if second_opinion_enabled() else [])]
     if choice != "team":
         return [Finding(MISSING, "VOICE_DETECTOR", "must be 'open', 'team' or 'lcnn'")]
     findings = [_packages(("numpy", "torch", "transformers"), "voice check")]
     if not DEFAULT_HEAD.exists():
         findings.append(Finding(MISSING, "team voice model", "src/voiceshield/models/voice_head.json is missing"))
-    encoder = default_cache_dir() / f"models--{ENCODER_NAME.replace('/', '--')}"
-    findings.append(Finding(OK, "WavLM encoder", "downloaded") if _has_files(encoder) else Finding(NOTE, "WavLM encoder", "will be downloaded on first use"))
-    return findings
+    return [*findings, _encoder("WavLM encoder")]
 
 
 def collect() -> list[Finding]:

@@ -32,3 +32,9 @@ def load_local_env(path: Path | None = None) -> None:
             value = value[1:-1]
         if key and key.replace("_", "").isalnum() and key not in os.environ:
             os.environ[key] = value
+
+
+def second_opinion_enabled() -> bool:
+    """VOICE_SECOND_OPINION=0 turns the team model's second opinion off; it only accompanies the open model."""
+    choice = os.getenv("VOICE_DETECTOR", "open").strip().casefold() or "open"
+    return choice == "open" and os.getenv("VOICE_SECOND_OPINION", "1").strip().casefold() not in {"0", "false", "no"}
