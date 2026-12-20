@@ -13,7 +13,7 @@ VoiceShield checks a suspicious message before you act on it. The local MVP acce
 - Voice messages are transcribed locally with Whisper (faster-whisper, CPU) by default, so audio does not leave the machine; an OpenAI-compatible transcription API is an option.
 - Voice authenticity check, on by default, with the open model tropa-voice-mini, which the team did not train. The team's own model (WavLM encoder + logistic regression) and a borrowed LCNN can be chosen instead (`VOICE_DETECTOR`). The score is a warning signal, not proof of identity.
 
-**Known limits.** With the AI on, the bot flagged 22.9% of the safe test messages (38% of the Kazakh ones); the rules alone flag 6.7% but miss 5% of the scams. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
+**Known limits.** With Claude Haiku 5.5, the bot flagged 17 of 105 safe test messages (16%) and missed none of the 120 scams; with the free models it flagged 24 (23%), above all in Kazakh; the rules alone flag 7 but miss 6 scams. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
 
 ## Run locally
 
@@ -26,6 +26,8 @@ Copy-Item .env.example .env
 ```
 
 The example defaults to OpenRouter's free-model router. Create an API key in your OpenRouter account, then set `AI_API_KEY` in `.env`; the router currently selects a compatible free model for each request, so evaluation output records the actual model IDs returned. The free-model route is rate limited (currently up to 50 requests/day on a free account); a full 42-message comparison uses up to 42 requests, so avoid repeating it in the same day. Free model availability and quotas can change. See [OpenRouter free models](https://openrouter.ai/collections/free-models).
+
+The team's own bot uses Claude instead (since 2026-12-20): set `AI_BASE_URL=https://api.anthropic.com/v1`, `AI_MODEL=claude-haiku-5-5` and a Claude Console key. This is paid, about $0.0002 per message. A key is never sent to an address of another provider.
 
 The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat. `AI_TRANSCRIPTION_MODEL` is only needed when `TRANSCRIPTION_BACKEND=api`.
 
@@ -125,7 +127,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. The run is complete: with the AI, accuracy is 0.830 (rules 0.760) and no scam goes without a warning (rules 95%), but 22.9% of safe messages are flagged (rules 6.7%). Details and limits are in `evaluation/README.md`.
+The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. The run is complete: with the AI, accuracy is 0.830 (rules 0.760) and no scam goes without a warning (rules 95%), but 22.9% of safe messages are flagged (rules 6.7%). Details and limits are in `evaluation/README.md`, together with the later run with Claude Haiku 5.5 (accuracy 0.917, 16.2% of safe messages flagged).
 
 ### Optional audio-model evaluation
 

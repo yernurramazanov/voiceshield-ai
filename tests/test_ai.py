@@ -8,8 +8,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ("src", "scripts")]
 
+from compare_ai_settings import ROUND2_PROMPT  # noqa: E402
 from voiceshield.ai import OpenAICompatibleClient, parse_model_result  # noqa: E402
 from voiceshield.cli import main  # noqa: E402
 from voiceshield.risk import Analysis  # noqa: E402
@@ -79,6 +80,7 @@ class ModelOutputTests(unittest.TestCase):
         self.assertIsNone(request.get_header("Authorization"))
         payload = json.loads(request.data.decode())
         self.assertNotIn("temperature", payload)
+        self.assertEqual(payload["system"], ROUND2_PROMPT)  # the prompt the published figures were measured with
         self.assertIn("untrusted data", payload["system"])
         self.assertIn("ужин в семь", payload["messages"][0]["content"])
 

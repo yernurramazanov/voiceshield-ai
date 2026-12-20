@@ -212,3 +212,9 @@
 - On the test set Claude Haiku 5.5 with the stricter prompt beat the free router (accuracy 0.917 against 0.830, 17 against 24 of 105 Safe messages flagged, no scam missed by either). Details: `evaluation/README.md`.
 - It failed one condition of the rule fixed in advance: Russian false alarms rose from 5 to 7 of 42. So the bot's setting is unchanged by the rule. Using Claude anyway is a product decision for the team.
 - Privacy: with Claude, message texts and transcripts go to Anthropic instead of OpenRouter. Cost: about $0.0002 per message.
+
+## 2026-12-20 — The team's bot uses Claude Haiku 5.5, against the rule
+
+- The user decided to switch the bot to Claude Haiku 5.5 after seeing the result above. **This overrides the adoption rule**, which did not allow Russian false alarms to rise (5 to 7 of 42).
+- Reasons: 7 fewer false alarms in total, 9 fewer in Kazakh, no scam missed, 4 fewer Suspicious messages called Safe, a median answer in 2 s instead of 11 s, and no limit of 50 requests a day.
+- With a Claude address the client uses the stricter prompt that was measured. Other providers keep the earlier prompt, and `.env.example` keeps the free router, so the project still runs without paying.
