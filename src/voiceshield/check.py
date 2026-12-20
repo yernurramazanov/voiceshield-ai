@@ -12,7 +12,7 @@ import shutil
 import sys
 from typing import NamedTuple
 
-from .config import load_local_env, second_opinion_enabled
+from .config import load_local_env, voice_detector_choice
 from .open_voice_model import REPO
 from .transcription import DEFAULT_DETECT_MODEL, DEFAULT_LOCAL_MODEL, default_kazakh_dir, default_whisper_dir
 from .voice_detector import default_model_path
@@ -78,16 +78,16 @@ def _encoder(name: str) -> Finding:
 def _voice_check() -> list[Finding]:
     if os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() in {"0", "false", "no"}:
         return [Finding(NOTE, "voice check", "turned off by VOICE_DETECTOR_ENABLED")]
-    choice = os.getenv("VOICE_DETECTOR", "open").strip().casefold() or "open"
+    choice = voice_detector_choice()
     if choice == "lcnn":
         model = Finding(OK, "LCNN model", "downloaded") if default_model_path().exists() else Finding(NOTE, "LCNN model", "will be downloaded on first use")
         return [_packages(("numpy", "onnxruntime"), "voice check"), model]
-    if choice == "open":
+    if choice in {"vote", "open"}:
         ready = any((default_cache_dir() / f"models--{REPO.replace('/', '--')}").glob("snapshots/*/model.safetensors"))
         model = Finding(OK, "voice model", "downloaded") if ready else Finding(NOTE, "voice model", "1.3 GB will be downloaded when the bot first starts")
-        return [_packages(("numpy", "torch", "transformers"), "voice check"), model, *([_encoder("second opinion")] if second_opinion_enabled() else [])]
+        return [_packages(("numpy", "torch", "transformers"), "voice check"), model, *([_encoder("team voice model")] if choice == "vote" else [])]
     if choice != "team":
-        return [Finding(MISSING, "VOICE_DETECTOR", "must be 'open', 'team' or 'lcnn'")]
+        return [Finding(MISSING, "VOICE_DETECTOR", "must be 'vote', 'open', 'team' or 'lcnn'")]
     findings = [_packages(("numpy", "torch", "transformers"), "voice check")]
     if not DEFAULT_HEAD.exists():
         findings.append(Finding(MISSING, "team voice model", "src/voiceshield/models/voice_head.json is missing"))

@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .ai import OpenAICompatibleClient
-from .config import load_local_env, second_opinion_enabled
+from .config import load_local_env, voice_detector_choice
 from .risk import _ADVICE, Analysis, _language, analyze_baseline, combine_with_voice
 from .transcription import Transcriber, create_transcriber
 
@@ -40,8 +40,10 @@ UI = {
         "synthetic_open": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не доказательство: модель может ошибиться. Личность это не подтверждает.",
         "human_open": "{name}: признаков ИИ-голоса не найдено (синтез {score:.0%}). Это не гарантия: модель может ошибиться, особенно на новых ИИ-голосах. Личность это не подтверждает.",
         "not_sure": "{name}: не уверена, живой это голос или синтез (синтез {score:.0%}). Проверьте собеседника другим способом, например перезвоните по известному номеру.",
-        "second": "Второе мнение, модель команды: {opinion} (синтез {score:.0%}). На вердикт не влияет.",
-        "second_labels": {"possible_synthetic": "похоже на синтез", "not_sure": "не уверена", "more_likely_bona_fide": "больше похоже на живой голос"},
+        "voice_vote": "Проверка голоса",
+        "vote_team": "• Наша модель (главная, 51% голоса): {opinion} ({score:.0%})",
+        "vote_open": "• Открытая модель tropa-voice-mini (49%): {opinion} ({score:.0%})",
+        "vote_labels": {"possible_synthetic": "похоже на синтез", "not_sure": "не уверена", "more_likely_bona_fide": "больше похоже на живой голос"},
         "disagree": "Модели разошлись: не полагайтесь на проверку голоса, перезвоните по известному номеру.",
         "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
         "unavailable": "Проверка голоса недоступна; проверено только содержание.",
@@ -50,7 +52,7 @@ UI = {
         "private_only": "Ради приватности пишите VoiceShield в личном чате.",
         "unsupported": "Пришлите текст, голосовое, аудио или видео (проверяется его звук).",
         "checking_text": "⏳ Проверяю сообщение…",
-        "checking_voice": "⏳ Получил. Расшифровываю и проверяю голос, обычно это 10–20 секунд…",
+        "checking_voice": "⏳ Получил. Расшифровываю и проверяю голос, обычно это 15–30 секунд…",
         "caption_only": "Проверена только подпись. Само изображение или файл бот не анализирует.",
         "no_speech": "Разобрать речь не удалось, поэтому содержание записи не проверено.",
         "voice_only": "VoiceShield: вердикта нет",
@@ -71,8 +73,10 @@ UI = {
         "synthetic_open": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл дәлел емес: модель қателесуі мүмкін. Бұл жіберушінің кім екенін растамайды.",
         "human_open": "{name}: ЖИ дауысының белгілері табылмады (синтез {score:.0%}). Бұл кепілдік емес: модель қателесуі мүмкін, әсіресе жаңа ЖИ дауыстарында. Бұл жіберушінің кім екенін растамайды.",
         "not_sure": "{name}: тірі дауыс па, әлде синтез бе, сенімді емес (синтез {score:.0%}). Адамды басқа жолмен тексеріңіз, мысалы, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
-        "second": "Екінші пікір, команданың моделі: {opinion} (синтез {score:.0%}). Қорытындыға әсер етпейді.",
-        "second_labels": {"possible_synthetic": "синтезге ұқсайды", "not_sure": "сенімді емес", "more_likely_bona_fide": "тірі дауысқа көбірек ұқсайды"},
+        "voice_vote": "Дауыс тексерісі",
+        "vote_team": "• Біздің модель (негізгі, дауыстың 51%-ы): {opinion} ({score:.0%})",
+        "vote_open": "• Ашық модель tropa-voice-mini (49%): {opinion} ({score:.0%})",
+        "vote_labels": {"possible_synthetic": "синтезге ұқсайды", "not_sure": "сенімді емес", "more_likely_bona_fide": "тірі дауысқа көбірек ұқсайды"},
         "disagree": "Модельдердің жауабы екі түрлі: дауыс тексерісіне сенбей, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
         "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
         "unavailable": "Дауысты тексеру қолжетімсіз; тек мазмұны тексерілді.",
@@ -81,7 +85,7 @@ UI = {
         "private_only": "Құпиялылық үшін VoiceShield-ке жеке чатта жазыңыз.",
         "unsupported": "Мәтін, дауыстық хабар, аудио немесе бейне жіберіңіз (оның дыбысы тексеріледі).",
         "checking_text": "⏳ Хабарламаны тексеріп жатырмын…",
-        "checking_voice": "⏳ Қабылдадым. Дауысты мәтінге айналдырып, тексеріп жатырмын, әдетте 10–20 секунд…",
+        "checking_voice": "⏳ Қабылдадым. Дауысты мәтінге айналдырып, тексеріп жатырмын, әдетте 15–30 секунд…",
         "caption_only": "Тек жазба мәтіні тексерілді. Бот суреттің немесе файлдың өзін талдамайды.",
         "no_speech": "Сөзді тану мүмкін болмады, сондықтан жазбаның мазмұны тексерілген жоқ.",
         "voice_only": "VoiceShield: қорытынды жоқ",
@@ -102,8 +106,10 @@ UI = {
         "synthetic_open": "{name}: synthetic-like signal (score {score:.0%}). This is not proof: the model can be wrong. This does not verify identity.",
         "human_open": "{name}: no signs of an AI voice found (score {score:.0%} synthetic). This is no guarantee: the model can be wrong, especially about new AI voices. This does not verify identity.",
         "not_sure": "{name}: not sure whether this voice is human or synthetic (score {score:.0%} synthetic). Check the person another way, for example call back on a number you already know.",
-        "second": "Second opinion, the team's model: {opinion} (score {score:.0%}). It does not affect the verdict.",
-        "second_labels": {"possible_synthetic": "synthetic-like", "not_sure": "not sure", "more_likely_bona_fide": "more human-like"},
+        "voice_vote": "Voice check",
+        "vote_team": "• Our model (main, 51% of the vote): {opinion} ({score:.0%})",
+        "vote_open": "• Open model tropa-voice-mini (49%): {opinion} ({score:.0%})",
+        "vote_labels": {"possible_synthetic": "synthetic-like", "not_sure": "not sure", "more_likely_bona_fide": "more human-like"},
         "disagree": "The models disagree: do not rely on the voice check, call back on a number you already know.",
         "uncertain": "{name}: uncertain (no clear speech signal).",
         "unavailable": "Voice check: unavailable; transcript content was checked only.",
@@ -112,7 +118,7 @@ UI = {
         "private_only": "For privacy, send messages to VoiceShield in a private chat.",
         "unsupported": "Please send text, a voice message, audio or a video (its sound is checked).",
         "checking_text": "⏳ Checking the message…",
-        "checking_voice": "⏳ Got it. Transcribing and checking the voice, usually 10–20 seconds…",
+        "checking_voice": "⏳ Got it. Transcribing and checking the voice, usually 15–30 seconds…",
         "caption_only": "Only the caption was checked. The bot does not analyze the picture or file itself.",
         "no_speech": "The speech could not be recognized, so the content of the recording was not checked.",
         "voice_only": "VoiceShield: no verdict",
@@ -163,12 +169,13 @@ def message_text(message: dict[str, object]) -> str:
 
 
 def voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
-    """The main model's answer and, if there is one, the team model's second opinion."""
-    lines = [_main_voice_line(ui, voice_signal)]
-    second = voice_signal.get("second_opinion")
-    if isinstance(second, dict) and second.get("label") in ui["second_labels"] and isinstance(second.get("score"), (float, int)):
-        lines.append(ui["second"].format(opinion=ui["second_labels"][second["label"]], score=second["score"]))
-        if {voice_signal.get("label"), second["label"]} == {"possible_synthetic", "more_likely_bona_fide"}:
+    """The answer on the voice and, if two models voted, how each of them answered."""
+    lines, votes = [_main_voice_line(ui, voice_signal)], voice_signal.get("votes")
+    if isinstance(votes, dict) and len(votes) == 2:
+        from .voice_vote import label_for
+        labels = {name: label_for(votes[name]) for name in ("team", "open")}
+        lines += [ui[f"vote_{name}"].format(opinion=ui["vote_labels"][label], score=votes[name]) for name, label in labels.items()]
+        if set(labels.values()) == {"possible_synthetic", "more_likely_bona_fide"}:
             lines.append(ui["disagree"])
     return "\n".join(lines)
 
@@ -177,10 +184,10 @@ def _main_voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
     label = voice_signal.get("label")
     score = voice_signal.get("score")
     model = voice_signal.get("model")
-    name = ui["voice_model"] if model in {"team-wavlm-logreg", "tropa-voice-mini"} else ui["experimental"]
+    name = ui["voice_vote"] if model == "team-open-vote" else ui["voice_model"] if model in {"team-wavlm-logreg", "tropa-voice-mini"} else ui["experimental"]
     key = {"possible_synthetic": "synthetic", "more_likely_bona_fide": "human", "not_sure": "not_sure"}.get(str(label))
-    if key in {"synthetic", "human"} and model == "tropa-voice-mini":
-        key += "_open"  # it is wrong far less often than the other models, so its caveats differ
+    if key in {"synthetic", "human"} and model in {"tropa-voice-mini", "team-open-vote"}:
+        key += "_open"  # these are wrong far less often than the other models, so their caveats differ
     if key and isinstance(score, (float, int)):
         return ui[key].format(name=name, score=score)
     return ui["uncertain"].format(name=name) if label == "uncertain" else ui["unavailable"]
@@ -213,8 +220,11 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
 
 
 def create_voice_detector():
-    """VOICE_DETECTOR=open (default, tropa-voice-mini), team (our trained head) or lcnn (research baseline)."""
-    choice = os.getenv("VOICE_DETECTOR", "open").strip().casefold() or "open"
+    """VOICE_DETECTOR=vote (default: our model 51%, tropa-voice-mini 49%), open, team or lcnn (research baseline)."""
+    choice = voice_detector_choice()
+    if choice == "vote":
+        from .voice_vote import VotingVoiceDetector
+        return VotingVoiceDetector()
     if choice == "open":
         from .open_voice_model import OpenVoiceDetector
         return OpenVoiceDetector()
@@ -224,15 +234,7 @@ def create_voice_detector():
     if choice == "lcnn":
         from .voice_detector import VoiceAuthenticityDetector
         return VoiceAuthenticityDetector()
-    raise RuntimeError("VOICE_DETECTOR must be 'open', 'team' or 'lcnn'")
-
-
-def create_second_opinion():
-    """The team's retrained head next to the open model; None if it is off or the team model already decides."""
-    if not second_opinion_enabled():
-        return None
-    from .voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
-    return TeamVoiceDetector(SECOND_OPINION_HEAD)
+    raise RuntimeError("VOICE_DETECTOR must be 'vote', 'open', 'team' or 'lcnn'")
 
 
 class TelegramError(RuntimeError):
@@ -265,7 +267,6 @@ class TelegramBot:
         self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
-        self.second_opinion = None  # set by run_from_environment; its answer is shown but never changes the verdict
         # On by default; VOICE_DETECTOR_ENABLED=0 turns it off.
         self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() not in {"0", "false", "no"}
         self.api = f"https://api.telegram.org/bot{token}"
@@ -405,15 +406,9 @@ class TelegramBot:
         try:
             if self.voice_detector is None:
                 self.voice_detector = create_voice_detector()
-            signal = self.voice_detector.analyze_telegram_audio(audio)
+            return self.voice_detector.analyze_telegram_audio(audio)
         except Exception:
-            signal = {"label": "unavailable", "score": None}
-        if self.second_opinion is not None:
-            try:
-                signal = {**signal, "second_opinion": self.second_opinion.analyze_telegram_audio(audio)}
-            except Exception as exc:  # the main answer still stands
-                print(f"The second opinion failed ({type(exc).__name__}).")
-        return signal
+            return {"label": "unavailable", "score": None}
 
     def _analyze_voice(self, file_id: str, caption: str = "", language: str = "ru", size: int = 0) -> str:
         voice_signal, transcript = None, ""
@@ -568,17 +563,9 @@ def run_from_environment() -> None:
     if bot.voice_detection_enabled:
         bot.voice_detector = create_voice_detector()
         if hasattr(bot.voice_detector, "load"):
-            print("Loading the voice model (first run downloads 1.3 GB)...")
+            print("Loading the voice models (first run downloads up to 1.7 GB)...")
             try:
                 bot.voice_detector.load()
             except Exception as exc:  # text and transcription still work; replies say the voice was not checked
                 print(f"The voice check is unavailable ({type(exc).__name__}: {exc})")
-        try:
-            bot.second_opinion = create_second_opinion()
-            if bot.second_opinion is not None:
-                print("Loading the team's voice model (first run downloads about 380 MB)...")
-                bot.second_opinion.encoder
-        except Exception as exc:
-            bot.second_opinion = None
-            print(f"The team model's second opinion is unavailable ({type(exc).__name__}: {exc})")
     bot.run()

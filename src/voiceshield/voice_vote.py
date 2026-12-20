@@ -36,8 +36,8 @@ class VotingVoiceDetector:
 
     def __init__(self, team=None, open_=None):
         if team is None:
-            from .voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
-            team = TeamVoiceDetector(SECOND_OPINION_HEAD)
+            from .voice_model import VOTE_HEAD, TeamVoiceDetector
+            team = TeamVoiceDetector(VOTE_HEAD)
         if open_ is None:
             from .open_voice_model import OpenVoiceDetector
             open_ = OpenVoiceDetector()

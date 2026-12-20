@@ -4,7 +4,7 @@
   python scripts/compare_team_and_open.py score --model open --shard 0/2    # likewise 1/2, and --model team
   python scripts/compare_team_and_open.py report --output evaluation/audio/team-and-open.json
 
-`open` is tropa-voice-mini, `team` is the second-opinion head. Both are used as shipped, with their own
+`open` is tropa-voice-mini, `team` is the retrained head (voice_head_vote.json). Both are used as shipped, with their own
 thresholds. Nothing is trained or tuned here. Clips are a fixed random sample with a cap per source:
 
   familiar    new clips from corpora that are also in the team model's training data (`confirm` group and
@@ -80,8 +80,8 @@ def detector(model: str):
         result = OpenVoiceDetector()
         result.load()
     else:
-        from voiceshield.voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
-        result = TeamVoiceDetector(SECOND_OPINION_HEAD)
+        from voiceshield.voice_model import VOTE_HEAD, TeamVoiceDetector
+        result = TeamVoiceDetector(VOTE_HEAD)
         result.encoder
     return result
 
@@ -146,10 +146,10 @@ def report(output: Path | None, partial: bool) -> None:
     flagged["either_is_enough"] = {k: flagged["team"][k] or flagged["open"][k] for k in keys}
 
     from voiceshield.open_voice_model import NOT_SURE_FROM, THRESHOLD
-    from voiceshield.voice_model import SECOND_OPINION_HEAD
+    from voiceshield.voice_model import VOTE_HEAD
     from voiceshield.voice_vote import common_scale, label_for, vote
 
-    head = json.loads(SECOND_OPINION_HEAD.read_text(encoding="utf-8"))
+    head = json.loads(VOTE_HEAD.read_text(encoding="utf-8"))
     votes = {k: vote(common_scale(scores["team"][k][1], head["not_sure_from"], head["threshold"]), common_scale(scores["open"][k][1], NOT_SURE_FROM, THRESHOLD)) for k in keys}
     flagged["vote"] = {k: label_for(v) == "possible_synthetic" for k, v in votes.items()}
 

@@ -94,10 +94,10 @@ class TeamVoiceDetectorTests(unittest.TestCase):
         self.assertLess(0.0, head["not_sure_from"])
         self.assertLess(head["not_sure_from"], head["threshold"])
 
-    def test_second_opinion_head_is_complete(self):
-        from voiceshield.voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
+    def test_vote_head_is_complete(self):
+        from voiceshield.voice_model import VOTE_HEAD, TeamVoiceDetector
 
-        head = TeamVoiceDetector(SECOND_OPINION_HEAD, encoder=FakeEncoder()).head
+        head = TeamVoiceDetector(VOTE_HEAD, encoder=FakeEncoder()).head
         self.assertEqual((head["layers"], head["pooling"], len(head["coef"])), ([3], "mean_std", 1536))
         self.assertTrue(0.0 < head["not_sure_from"] < head["threshold"])
 

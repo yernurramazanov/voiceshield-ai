@@ -28,6 +28,10 @@
     "false_alarms": 0.093,
     "detected": 1.0
    },
+   "vote": {
+    "false_alarms": 0.0,
+    "detected": 1.0
+   },
    "contradict": {
     "real": 0.093,
     "synthetic": 0.0588
@@ -91,6 +95,10 @@
     "false_alarms": 0.0,
     "detected": 1.0
    },
+   "vote": {
+    "false_alarms": 0.0,
+    "detected": 0.9744
+   },
    "contradict": {
     "real": 0.0,
     "synthetic": 0.0256
@@ -152,6 +160,10 @@
    },
    "either_is_enough": {
     "false_alarms": 0.0645,
+    "detected": 0.9697
+   },
+   "vote": {
+    "false_alarms": 0.0,
     "detected": 0.9697
    },
    "contradict": {
@@ -507,5 +519,40 @@
    "slowest": 10.88
   }
  },
+ "all_clips": {
+  "real": {
+   "clips": 82,
+   "team": {
+    "more_likely_bona_fide": 67,
+    "not_sure": 9,
+    "possible_synthetic": 6
+   },
+   "open": {
+    "more_likely_bona_fide": 75,
+    "not_sure": 7
+   },
+   "vote": {
+    "more_likely_bona_fide": 72,
+    "not_sure": 10
+   }
+  },
+  "synthetic": {
+   "clips": 106,
+   "team": {
+    "possible_synthetic": 95,
+    "not_sure": 11
+   },
+   "open": {
+    "possible_synthetic": 101,
+    "more_likely_bona_fide": 3,
+    "not_sure": 2
+   },
+   "vote": {
+    "possible_synthetic": 104,
+    "not_sure": 2
+   }
+  }
+ },
+ "vote_condition_met": true,
  "team_suffices_alone": false
 }

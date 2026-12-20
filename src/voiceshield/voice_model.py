@@ -21,8 +21,8 @@ from .audio import SAMPLE_RATE, condition_audio, decode_to_float32
 ENCODER_NAME = "microsoft/wavlm-base-plus"
 ENCODER_REVISION = "4c66d4806a428f2e922ccfa1a962776e232d487b"
 DEFAULT_HEAD = Path(__file__).resolve().parent / "models" / "voice_head.json"
-# scripts/varied_speech_round2.py: better on everyday recordings, worse on the old test set; shown as a second opinion.
-SECOND_OPINION_HEAD = DEFAULT_HEAD.with_name("voice_head_second.json")
+# scripts/varied_speech_round2.py: better on everyday recordings, worse on the old test set; votes with the open model (voice_vote.py).
+VOTE_HEAD = DEFAULT_HEAD.with_name("voice_head_vote.json")
 MAX_INPUT_SECONDS = 60
 MIN_RMS = 0.003  # quieter input is treated as "no clear speech"
 MIN_WINDOW_SECONDS = 0.5

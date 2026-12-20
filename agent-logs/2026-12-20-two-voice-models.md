@@ -1,4 +1,4 @@
-# 2026-12-20 — The team's model as a second opinion
+# 2026-12-20/21 — The team's model next to the open one
 
 Agent: Claude (Claude Code desktop), working for Yernur, who asked for the team's model to be used as the second one.
 
@@ -9,4 +9,6 @@ Agent: Claude (Claude Code desktop), working for Yernur, who asked for the team'
 
 21 December: Yernur asked whether the team model alone would be enough. Both models were scored on the same clips with a rule committed first. The sample was cut from 952 to 200 clips at Yernur's request, before any result was seen. Answer by the rule: no.
 
-Open: measure the full reply time, and have the Kazakh phrases checked.
+Then Yernur asked for a 51/49 vote with the team's model as the main one. The agent committed the formula, computed the vote on the saved scores and replaced the second opinion by the vote. It was run through the bot's code on six real and synthetic clips.
+
+Open: a larger check on other sources, a faster reply, and a native-speaker check of the Kazakh phrases.

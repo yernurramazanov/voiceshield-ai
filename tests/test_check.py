@@ -79,7 +79,7 @@ class SetupCheckTests(unittest.TestCase):
         self.assertIn("turned off", text)
         code, text = self.report({**SECRETS, "VOICE_DETECTOR": "other", "TRANSCRIPTION_BACKEND": "other"})
         self.assertEqual(code, 1)
-        self.assertIn("must be 'open', 'team' or 'lcnn'", text)
+        self.assertIn("must be 'vote', 'open', 'team' or 'lcnn'", text)
 
 
 if __name__ == "__main__":

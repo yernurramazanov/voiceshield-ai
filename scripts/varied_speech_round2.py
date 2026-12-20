@@ -3,7 +3,7 @@
   python scripts/varied_speech_round2.py collect
   python scripts/varied_speech_round2.py extract --shard 0/2
   python scripts/varied_speech_round2.py train --output evaluation/audio/varied-speech-round2.json
-  python scripts/varied_speech_round2.py band --output evaluation/audio/second-opinion-band.json
+  python scripts/varied_speech_round2.py band --output evaluation/audio/vote-band.json
 
 Round 1 fixed everyday recordings and modern TTS but missed older Piper (VITS) speech, so it failed its
 rule. Round 2 adds to training: Piper denis/dmitri/issai/libritts_r with varied speed and noise; to dev2:
@@ -23,7 +23,7 @@ Adoption rule, written before any round-2 result:
   3. old test: false alarms on real speech no worse, and EER at most 0.01 worse.
 One candidate is tested. There is no third round on these groups.
 
-`band` was added later, when the rejected head became a second opinion that does not affect the verdict. It
+`band` was added later, when the rejected head got a role next to the open model. It
 applies the rule of voice_uncertain_band.py to real clips of dev and dev2 and writes the head the bot ships.
 """
 
@@ -286,7 +286,7 @@ def train(output: Path | None) -> None:
 
 def band(output: Path | None) -> None:
     from voice_uncertain_band import choose_low, shares
-    from voiceshield.voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
+    from voiceshield.voice_model import VOTE_HEAD, TeamVoiceDetector
     from train_voice_model import MANIFEST, load_rows
 
     detector = TeamVoiceDetector(CANDIDATE, encoder=object())
@@ -300,7 +300,7 @@ def band(output: Path | None) -> None:
                     groups.setdefault(group, []).append(round(detector.probability(data[key]), 4))
     threshold = detector.head["threshold"]
     low = choose_low(groups["dev/real"] + groups["dev2/real"], threshold)
-    SECOND_OPINION_HEAD.write_text(json.dumps({**detector.head, "not_sure_from": low}) + "\n", encoding="utf-8")
+    VOTE_HEAD.write_text(json.dumps({**detector.head, "not_sure_from": low}) + "\n", encoding="utf-8")
     report = {"rule": "smallest low (step 0.01) with at most 10% of real dev and dev2 clips in [low, threshold)", "low": low, "threshold": threshold,
               "groups": {name: shares(scores, low, threshold) for name, scores in sorted(groups.items())}}
     print(json.dumps(report, indent=1))
