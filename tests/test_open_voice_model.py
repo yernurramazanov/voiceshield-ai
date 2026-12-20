@@ -24,8 +24,8 @@ class OpenVoiceModelTests(unittest.TestCase):
         self.assertEqual(window_starts(8, 6), [0, 2])  # the last window ends with the clip
         self.assertEqual(window_starts(18, 6), [0, 6, 12])
 
-    def test_it_is_the_default_and_the_band_is_below_the_threshold(self):
-        with mock.patch.dict(os.environ, {"VOICE_DETECTOR": ""}):
+    def test_it_can_be_chosen_and_the_band_is_below_the_threshold(self):
+        with mock.patch.dict(os.environ, {"VOICE_DETECTOR": "open"}):
             detector = create_voice_detector()  # nothing is downloaded here
         self.assertIsInstance(detector, OpenVoiceDetector)
         self.assertLess(0.0, detector.not_sure_from)

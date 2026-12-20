@@ -32,3 +32,7 @@ def load_local_env(path: Path | None = None) -> None:
             value = value[1:-1]
         if key and key.replace("_", "").isalnum() and key not in os.environ:
             os.environ[key] = value
+
+
+def voice_detector_choice() -> str:
+    return os.getenv("VOICE_DETECTOR", "vote").strip().casefold() or "vote"

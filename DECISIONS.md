@@ -245,3 +245,47 @@
 - **Aibyn and Arnur moved from Codex to Claude Code because Codex refused some work on this project.** As Yernur describes it, Codex suspected them of being scammers and asked them to prove who they are. The exact message was not saved. It resembles OpenAI's cyber safety checks, which can limit an account until the user verifies their identity ([Trusted Access for Cyber](https://openai.com/index/trusted-access-for-cyber/), [Codex documentation](https://developers.openai.com/codex/concepts/cyber-safety)); that this was the cause is our guess. The project itself warns people about scams.
 - Gemini, through the Antigravity CLI, reviewed the transcription and voice-model code and wrote the 300 test and 150 development messages (7–8 December). It did not write the program code.
 - This changed only who writes the code, not what the bot does. Claude Haiku 5.5 inside the bot is a separate decision (see "The team's bot uses Claude Haiku 5.5, against the rule").
+
+## 2026-12-20 — The team's model returns as a second opinion (replaced on 21 December by the vote below)
+
+- Why: the proposal promises a voice check by our own model, but after the switch to tropa-voice-mini our model no longer ran in the bot. Yernur decided to show it as well.
+- **tropa-voice-mini still decides.** The team model's answer is an extra line and never changes the verdict. When one model says synthetic and the other human-like, the bot says that they disagree and advises calling back.
+- Head: the round-2 candidate of `scripts/varied_speech_round2.py`. **Its adoption rule rejected it as the main model** (old-test EER 0.124 against 0.047, 80% of synthetic clips caught against 96%), and that result stands. It is used here in a weaker role because the current team head flags 30-48% of everyday real recordings, which would make a second opinion useless. No new training was done.
+- "Not sure" range: 0.25 to 0.4864, chosen on real clips of dev and dev2 with the rule of `scripts/voice_uncertain_band.py` (`evaluation/audio/vote-band.json`). On the confirm group, real clips: 4.0% synthetic-like, 9.8% not sure; synthetic clips: 96.9% synthetic-like, 3.1% not sure, none human-like.
+- Checked through the bot's own code on 46 confirm clips: features match training, 40 real clips gave no "synthetic-like", 6 synthetic ones were all caught. Cost: about 2-3 s per 8 s clip on an i5-8265U, so a voice reply may exceed the 15 s target on this laptop; the total time with both models was not measured.
+- **Both models on the same clips (21 December): the team model does not suffice alone.** `scripts/compare_team_and_open.py`; the rule was committed before any result: in each of three groups the team model may be at most 2 points worse. It failed in two.
+
+| Group (real / synthetic clips) | Real flagged: team / open | Synthetic caught: team / open |
+|---|---|---|
+| Familiar corpora, modern TTS (43 / 34) | 4 / 0 | 34 / 32 |
+| Unfamiliar recordings, modern TTS (8 / 39) | 0 / 0 | 38 / 37 |
+| Old test set, older TTS (31 / 33) | 2 / 0 | 23 / 32 |
+| All (82 / 106) | 6 / 0 | 95 / 101 |
+
+- Of 10 synthetic clips the team model missed or was unsure about on the old test, 6 are the Piper `ruslan` voice. It called none of the 106 synthetic clips human; the open model called 3 human. The two contradicted each other on 6 of 82 real and 3 of 106 synthetic clips.
+- The planned sample was 952 clips. It was cut to 200 for lack of time, before any result was seen; the order was random, and 12 clips were too quiet or short. With so few clips, differences of one to three clips mean nothing, and there are only 8 unfamiliar real clips.
+- Speed on an i5-8265U, 8 s clip: team 2.3 s, open 9.6 s (4 clips each). With transcription, a voice reply with both models is likely to take longer than 15 s on this laptop.
+- Training data include MLAAD (CC BY-NC 4.0), so this head is for non-commercial use.
+- The code that loads this kind of head is Aibyn's, from the closed pull request 26. The new Kazakh phrases need a native-speaker check.
+
+## 2026-12-21 — The two voice models vote, the team's model has 51%
+
+- Yernur decided that the team's model should be the main one and that both should vote 51/49, with the surer model winning. The "second opinion that never changes the verdict" was not released.
+- Formula (`src/voiceshield/voice_vote.py`): each score is put on a common scale (0.25 = start of the model's "not sure" range, 0.5 = its threshold); the result is 0.51 x team + 0.49 x open, read on the same scale. A model far from 0.5 pulls the result its way; equally sure and opposite answers are decided by the team model. If one model fails, the other answers alone.
+- The formula and a condition were committed (`1a69fe6`) before the vote was computed on the clips; their scores for each single model were already known. Condition: no more real clips flagged and no fewer synthetic ones caught than the team model alone. It was met.
+
+| All 188 clips | Real flagged / not sure (of 82) | Synthetic caught / not sure / called human (of 106) |
+|---|---|---|
+| Vote 51/49 | 0 / 10 | 104 / 2 / 0 |
+| Vote, open model on one window (shipped) | 0 / 10 | 103 / 3 / 0 |
+| Team model alone | 6 / 9 | 95 / 11 / 0 |
+| Open model alone | 0 / 7 | 101 / 2 / 3 |
+
+- **What this does not show.** The vote and the open model differ by three synthetic clips, which can be chance. With nearly equal weights, 51/49 and 50/50 would differ only when the two are almost equally sure of opposite answers; "main" is mostly a matter of presentation and ties. Modern synthetic clips all come from MLAAD, which is also in the team model's training data (other systems).
+- The result can raise the verdict, as a single model's did before.
+- Cost before speedups: 19-24 s for an 8 s clip on an i5-8265U, before the LLM call. **Speedups (same day): about 12-13 s.**
+  - The voice check runs in parallel with transcription.
+  - Our encoder keeps only the 3 WavLM layers the head reads; scores are identical (checked on 3 clips).
+  - The open model scores only the middle 6 s. Condition committed before scoring (`2ae0876`): the vote may flag at most one more real clip and catch at most one fewer synthetic clip. Result on the 188 clips: real flagged 0 (same), synthetic caught 103 instead of 104. Met. Alone, the one-window open model caught 98 instead of 101.
+  - Tried and dropped: int8 quantization of the open model and 8 threads (under 10% faster). `VOICE_DETECTOR=open` or `team` uses one model.
+- The new Kazakh phrases need a native-speaker check. The demo video of `v1.0` shows the earlier reply.

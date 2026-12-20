@@ -107,7 +107,8 @@ def build_network(config: dict, weights: Path):
 class OpenVoiceDetector:
     """Same result format as TeamVoiceDetector."""
 
-    def __init__(self, threshold: float = THRESHOLD, not_sure_from: float = NOT_SURE_FROM, *, score_window=None, cache_dir: str | Path | None = None):
+    def __init__(self, threshold: float = THRESHOLD, not_sure_from: float = NOT_SURE_FROM, *, single_window: bool = False, score_window=None, cache_dir: str | Path | None = None):
+        self.single_window = single_window  # only the middle 6 s: two to three times faster
         self.threshold, self.not_sure_from = threshold, not_sure_from
         self._score_window, self._cache_dir = score_window, cache_dir
 
@@ -136,7 +137,8 @@ class OpenVoiceDetector:
         samples = np.asarray(samples, dtype=np.float32)[: int(MAX_SECONDS * SAMPLE_RATE)]
         self.load()
         window, logits = int(WINDOW_SECONDS * SAMPLE_RATE), []
-        for start in window_starts(len(samples), window):
+        starts = [max(0, (len(samples) - window) // 2)] if self.single_window else window_starts(len(samples), window)
+        for start in starts:
             chunk = samples[start:start + window]
             if len(chunk) >= MIN_WINDOW_SECONDS * SAMPLE_RATE and float(np.sqrt(np.mean(chunk**2))) >= MIN_RMS:
                 logits.append(self._score_window(chunk))

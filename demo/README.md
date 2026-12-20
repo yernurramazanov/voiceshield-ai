@@ -31,7 +31,7 @@ Everything needed to record a 2–3 minute screen video of the bot. All messages
 
 ## Be honest in the video
 
-- The voice check uses an open model that the team did not train. Say so.
+- Two models vote on the voice: the team's own (51%) and an open one that the team did not train (49%). Say so.
 - With `VOICE_DETECTOR=team`: the Russian and Kazakh AI voices in this kit (`ru_RU-denis`, `kk_KZ-issai`) are in the team model's training data, so they are easier to catch than an unknown voice. The English voice (`en_US-libritts_r`) is not, and the model misses it (see the dry run below). Say this if you show it. `README.md` reports detection on voices the model never saw.
 - The text verdicts depend on the free AI route of the day; if the AI is unavailable the bot says so and uses the rules.
 

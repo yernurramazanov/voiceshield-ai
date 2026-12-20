@@ -145,6 +145,15 @@ class TelegramPrivacyTests(unittest.TestCase):
                 self.assertIn(proof, reply)
                 self.assertEqual(noise in reply, shown)
 
+    def test_reply_shows_the_result_and_both_votes(self):
+        signal = {"label": "not_sure", "score": 0.48, "model": "team-open-vote", "votes": {"team": 0.9, "open": 0.05}}
+        for language, ours, differ in (("ru", "Наша модель", "Модели разошлись"), ("kk", "Біздің модель", "екі түрлі"), ("en", "Our model", "The models disagree")):
+            reply = format_result(Analysis("Safe", 0.6, (), "advice"), "hi", signal, language=language)
+            for part in (ours, differ, "48%", "90%", "5%", "tropa-voice-mini"):
+                self.assertIn(part, reply)
+        agreed = format_result(Analysis("Safe", 0.6, (), "advice"), "hi", {**signal, "votes": {"team": 0.4, "open": 0.05}}, language="en")
+        self.assertNotIn("The models disagree", agreed)
+
     def test_start_uses_telegram_interface_language(self):
         bot = self.bot()
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "kk"}, "text": "/start"}})

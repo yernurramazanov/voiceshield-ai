@@ -1,0 +1,576 @@
+{
+ "partial": true,
+ "rule_margin": 0.02,
+ "too_quiet_or_short_for_one_model": 12,
+ "groups": {
+  "familiar": {
+   "real": 43,
+   "synthetic": 34,
+   "team": {
+    "false_alarms": 0.093,
+    "detected": 1.0,
+    "eer": 0.0263,
+    "real_not_sure": 0.1628,
+    "synthetic_called_human": 0.0
+   },
+   "open": {
+    "false_alarms": 0.0,
+    "detected": 0.9412,
+    "eer": 0.0643,
+    "real_not_sure": 0.1628,
+    "synthetic_called_human": 0.0588
+   },
+   "both_must_agree": {
+    "false_alarms": 0.0,
+    "detected": 0.9412
+   },
+   "either_is_enough": {
+    "false_alarms": 0.093,
+    "detected": 1.0
+   },
+   "vote": {
+    "false_alarms": 0.0,
+    "detected": 1.0
+   },
+   "contradict": {
+    "real": 0.093,
+    "synthetic": 0.0588
+   },
+   "by_language": {
+    "ru": {
+     "team": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     }
+    },
+    "kk": {
+     "team": {
+      "false_alarms": 0.1333,
+      "detected": null
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": null
+     }
+    },
+    "en": {
+     "team": {
+      "false_alarms": 0.1176,
+      "detected": 1.0
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": 0.92
+     }
+    }
+   },
+   "team_suffices": false
+  },
+  "unfamiliar": {
+   "real": 8,
+   "synthetic": 39,
+   "team": {
+    "false_alarms": 0.0,
+    "detected": 0.9744,
+    "eer": 0.0,
+    "real_not_sure": 0.0,
+    "synthetic_called_human": 0.0
+   },
+   "open": {
+    "false_alarms": 0.0,
+    "detected": 0.9487,
+    "eer": 0.0128,
+    "real_not_sure": 0.0,
+    "synthetic_called_human": 0.0256
+   },
+   "both_must_agree": {
+    "false_alarms": 0.0,
+    "detected": 0.9231
+   },
+   "either_is_enough": {
+    "false_alarms": 0.0,
+    "detected": 1.0
+   },
+   "vote": {
+    "false_alarms": 0.0,
+    "detected": 0.9744
+   },
+   "contradict": {
+    "real": 0.0,
+    "synthetic": 0.0256
+   },
+   "by_language": {
+    "ru": {
+     "team": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     }
+    },
+    "kk": {
+     "team": {
+      "false_alarms": null,
+      "detected": null
+     },
+     "open": {
+      "false_alarms": null,
+      "detected": null
+     }
+    },
+    "en": {
+     "team": {
+      "false_alarms": null,
+      "detected": 0.9615
+     },
+     "open": {
+      "false_alarms": null,
+      "detected": 0.9231
+     }
+    }
+   },
+   "team_suffices": true
+  },
+  "old_test": {
+   "real": 31,
+   "synthetic": 33,
+   "team": {
+    "false_alarms": 0.0645,
+    "detected": 0.697,
+    "eer": 0.0938,
+    "real_not_sure": 0.0645,
+    "synthetic_called_human": 0.0
+   },
+   "open": {
+    "false_alarms": 0.0,
+    "detected": 0.9697,
+    "eer": 0.0,
+    "real_not_sure": 0.0,
+    "synthetic_called_human": 0.0
+   },
+   "both_must_agree": {
+    "false_alarms": 0.0,
+    "detected": 0.697
+   },
+   "either_is_enough": {
+    "false_alarms": 0.0645,
+    "detected": 0.9697
+   },
+   "vote": {
+    "false_alarms": 0.0,
+    "detected": 0.9697
+   },
+   "contradict": {
+    "real": 0.0645,
+    "synthetic": 0.0
+   },
+   "by_language": {
+    "ru": {
+     "team": {
+      "false_alarms": 0.0,
+      "detected": 0.4545
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": 0.9091
+     }
+    },
+    "kk": {
+     "team": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     }
+    },
+    "en": {
+     "team": {
+      "false_alarms": 0.2857,
+      "detected": 0.7647
+     },
+     "open": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     }
+    }
+   },
+   "team_suffices": false
+  }
+ },
+ "by_source": {
+  "familiar/real/en/common-voice-en": {
+   "clips": 8,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "familiar/real/en/librispeech": {
+   "clips": 9,
+   "team_flagged": 0.2222,
+   "open_flagged": 0.0
+  },
+  "familiar/real/kk/ksc2-conversation": {
+   "clips": 15,
+   "team_flagged": 0.1333,
+   "open_flagged": 0.0
+  },
+  "familiar/real/ru/common-voice-ru": {
+   "clips": 2,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "familiar/real/ru/golos-crowd": {
+   "clips": 9,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "familiar/synthetic/en/Audio8-TTS-Preview-0.6b": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/Audio8-TTS-Realistic-Air": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/ElevenLabs-v2-Multilingual": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/ElevenLabs-v3": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/Fish-S2.1-Pro": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/FishTTS": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/IndexTTS-2.5": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/MOSS-TTS-8B": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/MOSS-TTS-Nano-100M": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/VoxCPM-1.5": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 0.5
+  },
+  "familiar/synthetic/en/VoxCPM2": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 0.0
+  },
+  "familiar/synthetic/en/Voxtream": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/en/supertonic-3": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/ru/Fish-S2-Pro": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/ru/MOSS-TTS-1.7B": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/ru/VoxCPM2": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "familiar/synthetic/ru/piper-ru_RU-irina-medium": {
+   "clips": 6,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "old_test/real/en/ASVspoof 2019 LA eval": {
+   "clips": 7,
+   "team_flagged": 0.2857,
+   "open_flagged": 0.0
+  },
+  "old_test/real/kk/FLEURS kk_kz test": {
+   "clips": 13,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "old_test/real/ru/FLEURS ru_ru test": {
+   "clips": 11,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "old_test/synthetic/en/asvspoof2019-A13": {
+   "clips": 4,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/en/asvspoof2019-A14": {
+   "clips": 5,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/en/asvspoof2019-A17": {
+   "clips": 5,
+   "team_flagged": 0.6,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/en/asvspoof2019-A18": {
+   "clips": 3,
+   "team_flagged": 0.3333,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/kk/mms-tts-kaz": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/kk/piper-kk-raya": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/ru/mms-tts-rus": {
+   "clips": 4,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "old_test/synthetic/ru/piper-ru-ruslan": {
+   "clips": 7,
+   "team_flagged": 0.1429,
+   "open_flagged": 0.8571
+  },
+  "unfamiliar/real/ru/golos-farfield": {
+   "clips": 3,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "unfamiliar/real/ru/podlodka-podcast": {
+   "clips": 5,
+   "team_flagged": 0.0,
+   "open_flagged": 0.0
+  },
+  "unfamiliar/synthetic/en/Breeze-TTS-2": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 0.5
+  },
+  "unfamiliar/synthetic/en/Confucius4-TTS": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Dramabox": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/ElevenLabs-Turbo-v2.5": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Fish-S2-Pro": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/GLM-TTS": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Index-TTS-1.5": {
+   "clips": 1,
+   "team_flagged": 0.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/LuxTTS": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Maya1_TTS": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/MingTTS": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/MisoTTS": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Resemble.ai__April_12th__2025_": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Smallest-Lightning-v3.1": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/Supertonic": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/VelvetVoice": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/VoXtream2": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/en/VoxCPM-0.5B": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 0.0
+  },
+  "unfamiliar/synthetic/en/sanoTTS": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/Audio8-TTS-Realistic-0.6b": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/Fish-S2-Pro": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/MOSS-TTS-1.7B": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/MOSS-TTS-8B": {
+   "clips": 3,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/OuteTTS": {
+   "clips": 1,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/VoxCPM2": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  },
+  "unfamiliar/synthetic/ru/supertonic-3": {
+   "clips": 2,
+   "team_flagged": 1.0,
+   "open_flagged": 1.0
+  }
+ },
+ "seconds_per_8s_clip": {
+  "team": {
+   "clips": 4,
+   "median_seconds": 2.29,
+   "slowest": 2.65
+  },
+  "open": {
+   "clips": 4,
+   "median_seconds": 9.55,
+   "slowest": 10.88
+  }
+ },
+ "all_clips": {
+  "real": {
+   "clips": 82,
+   "team": {
+    "more_likely_bona_fide": 67,
+    "not_sure": 9,
+    "possible_synthetic": 6
+   },
+   "open": {
+    "more_likely_bona_fide": 75,
+    "not_sure": 7
+   },
+   "vote": {
+    "more_likely_bona_fide": 72,
+    "not_sure": 10
+   },
+   "open_one_window": {
+    "more_likely_bona_fide": 77,
+    "not_sure": 5
+   },
+   "vote_one_window": {
+    "more_likely_bona_fide": 72,
+    "not_sure": 10
+   }
+  },
+  "synthetic": {
+   "clips": 106,
+   "team": {
+    "possible_synthetic": 95,
+    "not_sure": 11
+   },
+   "open": {
+    "possible_synthetic": 101,
+    "more_likely_bona_fide": 3,
+    "not_sure": 2
+   },
+   "vote": {
+    "possible_synthetic": 104,
+    "not_sure": 2
+   },
+   "open_one_window": {
+    "possible_synthetic": 98,
+    "not_sure": 5,
+    "more_likely_bona_fide": 3
+   },
+   "vote_one_window": {
+    "possible_synthetic": 103,
+    "not_sure": 3
+   }
+  }
+ },
+ "vote_condition_met": true,
+ "one_window_condition_met": true,
+ "team_suffices_alone": false
+}

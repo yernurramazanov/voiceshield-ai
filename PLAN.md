@@ -18,7 +18,7 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 | --- | --- | --- |
 | Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Done 2026-12-20: live runs in Telegram and a demo video (release `v1.0`) |
 | LLM scam-content check | Implemented. 300 messages, 2026-12-20: Claude Haiku 5.5 (the team's bot) accuracy 0.927, 12.4% false alarms (first run 0.917, 16.2%); free router 0.830, 22.9%; rules 0.760. Neither AI setting missed a scam | Fewer false alarms in Kazakh; real messages |
-| Voice authenticity model | Open model tropa-voice-mini is the default (not trained by the team): EER 0.019 on everyday recordings and modern TTS, where the team head has 0.354. The team head (0.047 on its own test) stays available with `VOICE_DETECTOR=team` | Real phone calls and modern Kazakh AI voices |
+| Voice authenticity model | Two models vote: the team's retrained WavLM head (51%) and the open tropa-voice-mini (49%, not trained by the team). Same 188 clips: 104 of 106 AI voices caught, 0 of 82 real voices flagged | A larger check on other sources, real phone calls, modern Kazakh AI voices, a faster reply |
 | About 300 labeled RU/KK/EN messages | 300-message frozen held-out set; current rules: accuracy 0.760, macro F1 0.746 (last clean held-out run: 0.677) | 40 Kazakh labels checked by a team member (warn or not: 33 of 37 agree; exact label: 21 of 40); a second labeler and the Russian labels remain |
 | About 15-second response target | Voice path median 11.2 s, 90% within 15 s (no LLM call, no Telegram transfer) | Measure once with the LLM and real Telegram transfer |
 | Google Safe Browsing and family mode | Stretch goals; not started | Optional |
@@ -39,7 +39,7 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Run the initial AI evaluation; record provider, returned model IDs, date, metrics, and errors.
 - [x] Run a controlled AI evaluation on the larger frozen held-out set with a fixed model or a clearly defined routing policy (Claude Haiku 5.5, 2026-12-20; `evaluation/text/claude-test-report.json`).
 - [x] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split (team WavLM + logistic-regression head; test EER 0.047, `evaluation/audio/team-model-report.json`).
-- [x] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model (LCNN test EER 0.158). On 2026-12-20 an open model replaced the team's as the default, see `DECISIONS.md`.
+- [x] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model (LCNN test EER 0.158). On 2026-12-20 an open model replaced the team's as the default; since 2026-12-21 both vote, see `DECISIONS.md`.
 - [x] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
 - [x] Measure end-to-end latency against the proposal's 15-second target (median 11.2 s, 90% within 15 s, without LLM/Telegram transfer; `evaluation/latency-report.json`).
 - [x] Complete the student reflection (2026-12-20).
