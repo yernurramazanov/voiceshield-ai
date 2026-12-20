@@ -1,0 +1,191 @@
+"""Does the team's voice model suffice on its own? Both bot models on the same clips, through the bot's code.
+
+  python scripts/compare_team_and_open.py time                       # first, on an otherwise idle computer
+  python scripts/compare_team_and_open.py score --model open --shard 0/2    # likewise 1/2, and --model team
+  python scripts/compare_team_and_open.py report --output evaluation/audio/team-and-open.json
+
+`open` is tropa-voice-mini, `team` is the second-opinion head. Both are used as shipped, with their own
+thresholds. Nothing is trained or tuned here. Clips are a fixed random sample with a cap per source:
+
+  familiar    new clips from corpora that are also in the team model's training data (`confirm` group and
+              LibriSpeech with other speakers); synthetic clips from held-out TTS families
+  unfamiliar  `fresh` group: real recordings of kinds never in its training (Russian far-field and podcast; no
+              Kazakh or English was available) and MLAAD systems from held-out families
+  old_test    test split of the team data set: new speakers and generators, clean read speech and older TTS
+
+Some of these clips were used in earlier reports on the team model, but not to choose its weights or threshold.
+The authors of tropa-voice-mini do not disclose their training data, so it may know some of them.
+
+Rule, written before any clip was scored by the open model:
+  The team model suffices alone if, in EACH of the three groups, it flags at most 2 points more real clips and
+  catches at most 2 points fewer synthetic clips than the open model. Otherwise the open model keeps deciding.
+Also reported, without a rule: how often the models contradict each other, and two ways to combine them.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import random
+import statistics
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
+
+CACHE = Path("D:/voiceshield-cache/varied")
+SCORES = ROOT / "data/features/team-and-open"
+UNFAMILIAR_REAL = {"golos-farfield", "podlodka-podcast"}
+CAPS = {"real": 50, "synthetic": 5}  # per source; MLAAD has many systems
+OLD_CAPS = {"real": 40, "synthetic": 18}
+MARGIN = 0.02
+
+
+def sample() -> dict[str, Path]:
+    """{"group/label/language/source/name": file}"""
+    from train_voice_model import MANIFEST, load_rows
+
+    sources = defaultdict(list)
+    for group, folder in (("familiar", "confirm"), ("unfamiliar", "fresh")):
+        for path in sorted((CACHE / folder).rglob("*.ogg")):
+            label, language, source = path.relative_to(CACHE / folder).parts[:3]
+            if group == "familiar" or label == "synthetic" or source in UNFAMILIAR_REAL:
+                sources[group, label, language, source].append((path.stem, path))
+            elif source == "librispeech":
+                sources["familiar", label, language, source].append((path.stem, path))
+    for row in load_rows(MANIFEST):
+        if row["split"] == "test":
+            label = "synthetic" if row["label"] == "synthetic" else "real"
+            source = (row.get("generator_group_id") or row["source"]).replace("/", "_")
+            sources["old_test", label, row["language"], source].append((row["sample_id"], MANIFEST.parent / row["path"]))
+    chosen = {}
+    for key, files in sorted(sources.items()):
+        cap = 30 if key[3].startswith("piper-") and key[0] == "familiar" else (OLD_CAPS if key[0] == "old_test" else CAPS)[key[1]]
+        files = sorted(files, key=lambda f: f[0])
+        for name, path in random.Random("/".join(key)).sample(files, min(cap, len(files))):
+            chosen["/".join((*key, name))] = path
+    return chosen
+
+
+def detector(model: str):
+    if model == "open":
+        from voiceshield.open_voice_model import OpenVoiceDetector
+        result = OpenVoiceDetector()
+        result.load()
+    else:
+        from voiceshield.voice_model import SECOND_OPINION_HEAD, TeamVoiceDetector
+        result = TeamVoiceDetector(SECOND_OPINION_HEAD)
+        result.encoder
+    return result
+
+
+def score(model: str, shard: str) -> None:
+    import torch
+
+    index, total = map(int, shard.split("/"))
+    torch.set_num_threads(max(1, 4 // total))
+    SCORES.mkdir(parents=True, exist_ok=True)
+    target = SCORES / f"{model}-{index}of{total}.json"
+    saved = json.loads(target.read_text()) if target.exists() else {}
+    todo = list(sample().items())
+    random.Random(0).shuffle(todo)  # a stopped run still covers every group
+    todo = [item for item in todo[index::total] if item[0] not in saved]
+    model_detector = detector(model)
+    for n, (key, path) in enumerate(todo, 1):
+        result = model_detector.analyze_telegram_audio(path.read_bytes())
+        saved[key] = [result["label"], result["score"]]
+        if n % 20 == 0 or n == len(todo):
+            target.write_text(json.dumps(saved))
+            print(model, shard, f"{n}/{len(todo)}", flush=True)
+
+
+def timing() -> None:
+    from voiceshield.audio import SAMPLE_RATE, decode_to_float32
+
+    files = []
+    for path in sample().values():
+        if len(files) == 8:
+            break
+        if len(decode_to_float32(path.read_bytes(), 30)) >= 7.5 * SAMPLE_RATE:
+            files.append(path)
+    result = {}
+    for model in ("team", "open"):
+        model_detector, seconds = detector(model), []
+        model_detector.analyze_telegram_audio(files[0].read_bytes())  # warm-up, not counted
+        for path in files[1:]:
+            started = time.perf_counter()
+            model_detector.analyze_telegram_audio(path.read_bytes())
+            seconds.append(time.perf_counter() - started)
+        result[model] = {"clips": len(seconds), "median_seconds": round(statistics.median(seconds), 2), "slowest": round(max(seconds), 2)}
+        del model_detector
+    SCORES.mkdir(parents=True, exist_ok=True)
+    (SCORES / "timing.json").write_text(json.dumps(result))
+    print(result)
+
+
+def report(output: Path | None) -> None:
+    from compare_open_voice_models import eer
+
+    scores = {model: {k: v for f in SCORES.glob(f"{model}-*.json") for k, v in json.loads(f.read_text()).items()} for model in ("team", "open")}
+    wanted = sample()
+    missing = {m: sum(k not in s for k in wanted) for m, s in scores.items()}
+    if any(missing.values()):
+        raise SystemExit(f"not scored yet: {missing}")
+    keys = [k for k in wanted if all(s[k][1] is not None for s in scores.values())]
+    flagged = {m: {k: s[k][0] == "possible_synthetic" for k in keys} for m, s in scores.items()}
+    flagged["both_must_agree"] = {k: flagged["team"][k] and flagged["open"][k] for k in keys}
+    flagged["either_is_enough"] = {k: flagged["team"][k] or flagged["open"][k] for k in keys}
+
+    def rate(values):
+        values = list(values)
+        return round(sum(values) / len(values), 4) if values else None
+
+    result = {"rule_margin": MARGIN, "too_quiet_or_short_for_one_model": len(wanted) - len(keys), "groups": {}, "by_source": {}}
+    timing_file = SCORES / "timing.json"
+    if timing_file.exists():
+        result["seconds_per_8s_clip"] = json.loads(timing_file.read_text())
+    for group in ("familiar", "unfamiliar", "old_test"):
+        real, synthetic = ([k for k in keys if k.startswith(f"{group}/{label}/")] for label in ("real", "synthetic"))
+        entry = {"real": len(real), "synthetic": len(synthetic)}
+        for model, flags in flagged.items():
+            entry[model] = {"false_alarms": rate(flags[k] for k in real), "detected": rate(flags[k] for k in synthetic)}
+            if model in scores:
+                s = scores[model]
+                entry[model].update({"eer": round(eer([s[k][1] for k in real], [s[k][1] for k in synthetic]), 4),
+                                     "real_not_sure": rate(s[k][0] == "not_sure" for k in real),
+                                     "synthetic_called_human": rate(s[k][0] == "more_likely_bona_fide" for k in synthetic)})
+        opposite = {"possible_synthetic", "more_likely_bona_fide"}
+        entry["contradict"] = {"real": rate({scores[m][k][0] for m in scores} == opposite for k in real),
+                               "synthetic": rate({scores[m][k][0] for m in scores} == opposite for k in synthetic)}
+        entry["by_language"] = {x: {m: {"false_alarms": rate(flagged[m][k] for k in real if k.split("/")[2] == x), "detected": rate(flagged[m][k] for k in synthetic if k.split("/")[2] == x)} for m in scores} for x in ("ru", "kk", "en")}
+        entry["team_suffices"] = entry["team"]["false_alarms"] <= entry["open"]["false_alarms"] + MARGIN and entry["team"]["detected"] >= entry["open"]["detected"] - MARGIN
+        result["groups"][group] = entry
+    result["team_suffices_alone"] = all(g["team_suffices"] for g in result["groups"].values())
+    sources = defaultdict(list)
+    for k in keys:
+        sources[k.rsplit("/", 1)[0]].append(k)
+    for source, part in sorted(sources.items()):
+        result["by_source"][source] = {"clips": len(part), **{f"{m}_flagged": rate(flagged[m][k] for k in part) for m in scores}}
+    text = json.dumps(result, ensure_ascii=False, indent=1)
+    print(text)
+    if output:
+        output.write_text(text + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("count", "time", "score", "report"))
+    parser.add_argument("--model", choices=("open", "team"), default="open")
+    parser.add_argument("--shard", default="0/1")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    {"count": lambda: print(Counter("/".join(k.split("/")[:2]) for k in sample())), "time": timing,
+     "score": lambda: score(args.model, args.shard), "report": lambda: report(args.output)}[args.command]()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
