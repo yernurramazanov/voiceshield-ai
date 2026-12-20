@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import math
 import re
 from typing import Literal
+import unicodedata
 
 Label = Literal["Safe", "Suspicious", "Scam"]
 
@@ -41,7 +42,7 @@ _CUES: tuple[tuple[str, int, tuple[str, ...]], ...] = (
         r"\bпереве(?:д|ст|ди)\w*\b", r"\bперевод\w* на (?:карт|сч[её]т)", r"\bскин\w*.{0,20}(?:деньг|денег|тенге|тг|на карт)",
         r"\bотправ\w*.{0,15}(?:деньг|денег)", r"\bоплат\w*.{0,20}(?:комисси|доставк|сбор|налог|штраф)", r"\bна (?:эту|мою|новую|этот|мой) (?:карт|сч[её]т|номер)",
         r"\bпредоплат\w*", r"\b(?:задат|залог)\w*", r"\bзайм[иу]\b", r"\bодолж\w*", r"\bоплат(?:ите|и|ив)\b", r"\bзакин\w*", r"\bоплат\w*.{0,30}(?:страхов|пошлин)", r"\bштраф\w*.{0,40}оплат\w*",
-        r"\bақша.{0,20}(?:жібер|аудар|сал)\w*", r"\bаудар(?:ып|ыңыз|ың|)\b", r"\bкартаға\b.{0,20}(?:сал|аудар|жібер)\w*", r"\bтөле(?:ңіз|п жібер)\w*", r"\bтөлем жаса\w*", r"\b\d[\d\s]*\s*(?:теңге|тг|мың)\w*.{0,30}(?:сал|аудар|жібер|лақтыр)\w*", r"\bайыппұл\w*.{0,40}төле\w*", r"\bкартамен төле\w*", r"\bқарыз\w*.{0,15}(?:бер|жібер)\w*",
+        r"\bақша.{0,20}(?:жібер|аудар|сал)\w*", r"\bаудар(?:ып|ыңыз|ың|)\b", r"\bкартаға\b.{0,20}(?:сал|аудар|жібер)\w*", r"\bтөле(?:ңіз|п жібер)\w*", r"\bтөлем жаса\w*", r"\b\d[\d\s]{0,20}(?:теңге|тг|мың)\w*.{0,30}(?:сал|аудар|жібер|лақтыр)\w*", r"\bайыппұл\w*.{0,40}төле\w*", r"\bкартамен төле\w*", r"\bқарыз\w*.{0,15}(?:бер|жібер)\w*",
         r"\b(?:transfer|send|wire)\b.{0,20}\b(?:money|funds|\$|usd|tenge|kzt)", r"\b(?:pay|cover)\b.{0,25}\b(?:fee|deposit|tax|fine|commission)\b", r"\b(?:to|on) (?:this|my|the new) (?:card|account)\b", r"\blend me\b", r"\bborrow\b",
     )),
     ("card_number_shared", 2, (
@@ -145,7 +146,39 @@ _ADVICE = {
 }
 
 
+# Letters that look the same in Latin and Cyrillic. Scammers swap them ("кoд" with a Latin "o")
+# so that the word reads normally but no pattern matches it.
+_LATIN_TO_CYRILLIC = str.maketrans("ABCEHIKMOPTXYaceikmoptxyh", "АВСЕНІКМОРТХУасеікмортхуһ")
+_CYRILLIC_TO_LATIN = str.maketrans("АВСЕНІКМОРТХУЅЈасеікмортхуѕјһ", "ABCEHIKMOPTXYSJaceikmoptxysjh")
+_CYRILLIC = re.compile(r"[\u0400-\u052f]")
+_LATIN = re.compile(r"[A-Za-z]")
+
+
+def _unmix_word(match: re.Match[str]) -> str:
+    """Rewrite a word that mixes Latin and Cyrillic look-alikes in one alphabet."""
+    word = match.group()
+    latin, cyrillic = len(_LATIN.findall(word)), len(_CYRILLIC.findall(word))
+    if not latin or not cyrillic:
+        return word
+    as_cyrillic, as_latin = word.translate(_LATIN_TO_CYRILLIC), word.translate(_CYRILLIC_TO_LATIN)
+    candidates = []
+    if not _LATIN.search(as_cyrillic):
+        candidates.append((cyrillic, 1, as_cyrillic))
+    if not _CYRILLIC.search(as_latin):
+        candidates.append((latin, 0, as_latin))
+    # Neither alphabet fits ("WhatsAppтан"): a real mixed word, leave it alone.
+    return max(candidates)[2] if candidates else word
+
+
+def normalize_text(text: str) -> str:
+    """Undo invisible characters and look-alike letters before matching. Used for matching only."""
+    composed = unicodedata.normalize("NFKC", text)
+    visible = "".join(char for char in composed if unicodedata.category(char) != "Cf")
+    return re.sub(r"[^\W\d_]+", _unmix_word, visible)
+
+
 def _language(text: str) -> str:
+    text = normalize_text(text)
     if any(char in text for char in "әғқңөұүһіӘҒҚҢӨҰҮҺІ"):
         return "kk"
     if re.search(r"[а-яёА-ЯЁ]", text):
@@ -160,7 +193,7 @@ def analyze_baseline(text: str) -> Analysis:
     if not cleaned:
         return Analysis("Suspicious", 0.0, ("Нет текста для анализа." if language == "ru" else "Талдауға мәтін жоқ." if language == "kk" else "No message text was available to analyze.",), _ADVICE[language]["suspicious"])
 
-    lowered = cleaned.casefold()
+    lowered = normalize_text(cleaned).casefold()
     found: list[str] = []
     score = 0
     for cue_name, weight, patterns in _CUES:
