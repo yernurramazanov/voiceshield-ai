@@ -19,6 +19,9 @@ Rule, committed before the first Claude request.
     false alarms are lower overall and no higher in any language, accuracy is higher, and at most 1 of 120 scams
     gets no warning. The result is reported whatever it is.
 
+`--run language` repeats the sets after the bot began to name the answer language in the prompt. It chooses nothing: it
+checks that the verdicts stay about the same and counts answers explained in another language than the message's.
+
 Limits known in advance: the sets are small and synthetic, and the dev messages were used to tune the rules.
 The comparison is run by a Claude agent, so the thresholds are fixed here and every answer is saved for checking.
 """
@@ -37,7 +40,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from compare_ai_settings import ROUND2_PROMPT, sample  # noqa: E402
 from voiceshield import ai  # noqa: E402
-from voiceshield.risk import analyze_baseline  # noqa: E402
+from voiceshield.risk import _language, analyze_baseline  # noqa: E402
 
 PRICES = {"claude-opus-5-5": (4.0, 20.0), "claude-haiku-5-5": (0.10, 0.50)}  # US dollars per million input / output tokens, 2026-12
 LANGUAGES = ("ru", "kk", "en")
@@ -49,8 +52,11 @@ def messages(name: str) -> list[dict]:
     return [json.loads(line) for line in (ROOT / "data/messages_test.jsonl").read_text(encoding="utf-8").splitlines()]
 
 
+RUN = ""  # suffix of the files of a repeated run
+
+
 def saved_path(name: str) -> Path:
-    return ROOT / f"evaluation/text/claude-{name}-predictions.jsonl"
+    return ROOT / f"evaluation/text/claude-{name}{RUN}-predictions.jsonl"
 
 
 def load(name: str, model: str) -> dict[str, dict]:
@@ -89,7 +95,8 @@ def run(name: str, model: str, budget: float) -> int:
         answer = {"asked": model, "id": row["id"]}
         try:
             opinion = client.opinion(row["text"])
-            answer |= {"ai": opinion[0], "confidence": opinion[1], "label": ai.combine_with_rules(row["text"], *opinion).label, "model": opinion[4]}
+            answer |= {"ai": opinion[0], "confidence": opinion[1], "label": ai.combine_with_rules(row["text"], *opinion).label, "model": opinion[4],
+                       "reasons_language": _language(" ".join(opinion[2])) if opinion[2] else None}
         except ai.ProviderError as exc:
             if "HTTP 4" in str(exc) or "unreachable" in str(exc):  # key, credit, limit or network: nothing to learn
                 print(f"{model}: stopped, {exc}", file=sys.stderr)
@@ -113,6 +120,8 @@ def summary(rows: list[dict], answers: dict[str, dict], model: str) -> dict:
             "accuracy_by_language": {x: round(statistics.mean(answers[r["id"]]["label"] == r["label"] for r in rows if r["language"] == x), 3) for x in LANGUAGES},
             "scam_warned": share("Scam", "label"), "scam_warned_ai_alone": share("Scam", "ai"),
             "suspicious_warned": share("Suspicious", "label"), "suspicious_warned_ai_alone": share("Suspicious", "ai"),
+            "explained_in_another_language": {x: sum(answers[r["id"]].get("reasons_language") not in (None, x) for r in rows if r["language"] == x) for x in LANGUAGES}
+            if any("reasons_language" in a for a in answers.values()) else "not recorded",
             "no_usable_answer": sum(answers[r["id"]]["ai"] is None for r in rows),
             "median_seconds": statistics.median(answers[r["id"]]["seconds"] for r in rows), "slowest_seconds": max(answers[r["id"]]["seconds"] for r in rows),
             "cost_usd": round(cost(model, answers.values()), 3)}
@@ -131,8 +140,11 @@ def main() -> int:
     parser.add_argument("--set", choices=("dev", "test"), default="dev")
     parser.add_argument("--model", choices=tuple(PRICES))
     parser.add_argument("--budget", type=float, default=0.50)
+    parser.add_argument("--run", choices=("language",), dest="repeat")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    global RUN
+    RUN = f"-{args.repeat}" if args.repeat else ""
     if args.command == "run":
         if not args.model:
             parser.error("run needs --model")
