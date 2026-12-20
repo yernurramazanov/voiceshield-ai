@@ -239,8 +239,9 @@
 
 ## 2026-12-20 — Coding agents used, and the switch from Codex to Claude Code
 
-- Recorded late: the switch happened on 2026-12-07, but this file did not say so. The course asks for it. The facts below come from `agent-logs/` and `REFLECTION.md`.
-- Codex was used on 2026-12-07 for the first documentation, the first version of the bot with its tests, the free AI route, the first voice detector and the audio evaluation scripts.
-- Claude Code has been the main coding agent since later on 2026-12-07, starting with local voice transcription. The proposal already named it as the main agent, with Codex and Antigravity for code review.
+- Recorded late; the course asks for tool switches to be written here. Who did what comes from `agent-logs/` and `REFLECTION.md`, the reason from Yernur (21 December).
+- Codex was used for Aibyn's and Arnur's work of 2026-12-07: the first documentation, the first version of the bot with its tests, the free AI route, the first voice detector and the audio evaluation scripts.
+- Yernur did not switch: the work from Yernur's account used Claude Code from the start (2026-12-07, local voice transcription). The proposal names Claude Code as the main agent.
+- **Aibyn and Arnur moved from Codex to Claude Code because Codex refused some work on this project.** As Yernur describes it, Codex suspected them of being scammers and asked them to prove who they are. The exact message was not saved. It resembles OpenAI's cyber safety checks, which can limit an account until the user verifies their identity ([Trusted Access for Cyber](https://openai.com/index/trusted-access-for-cyber/), [Codex documentation](https://developers.openai.com/codex/concepts/cyber-safety)); that this was the cause is our guess. The project itself warns people about scams.
 - Gemini, through the Antigravity CLI, reviewed the transcription and voice-model code and wrote the 300 test and 150 development messages (7–8 December). It did not write the program code.
 - This changed only who writes the code, not what the bot does. Claude Haiku 5.5 inside the bot is a separate decision (see "The team's bot uses Claude Haiku 5.5, against the rule").
