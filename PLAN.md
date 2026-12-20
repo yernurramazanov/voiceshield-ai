@@ -18,7 +18,7 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 | --- | --- | --- |
 | Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Run once with a real bot token and record a short demo |
 | LLM scam-content check | Implemented; 300-message run completed 2026-12-20: accuracy 0.830 vs 0.760 for rules, no missed scam, 22.9% false alarms | Fewer false alarms, above all in Kazakh; a fixed model instead of the free router |
-| Voice authenticity model | Team WavLM + logistic-regression head is the default; test EER 0.047 vs borrowed LCNN 0.158 | Optional: test against modern commercial voice clones |
+| Voice authenticity model | Open model tropa-voice-mini is the default (not trained by the team): EER 0.019 on everyday recordings and modern TTS, where the team head has 0.354. The team head (0.047 on its own test) stays available with `VOICE_DETECTOR=team` | Real phone calls and modern Kazakh AI voices |
 | About 300 labeled RU/KK/EN messages | 300-message frozen held-out set; rules baseline accuracy 0.647, macro F1 0.622 | Human check of the Gemini-written labels, especially Kazakh |
 | About 15-second response target | Voice path median 11.2 s, 90% within 15 s (no LLM call, no Telegram transfer) | Measure once with the LLM and real Telegram transfer |
 | Google Safe Browsing and family mode | Stretch goals; not started | Optional |

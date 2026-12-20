@@ -37,6 +37,7 @@ UI = {
         "experimental": "Экспериментальная аудиомодель",
         "synthetic": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не подтверждает личность.",
         "human": "{name}: больше похоже на живой голос (синтез {score:.0%}). Это не гарантия: современные ИИ-голоса модель часто пропускает. Личность это не подтверждает.",
+        "human_open": "{name}: признаков ИИ-голоса не найдено (синтез {score:.0%}). Это не гарантия: модель может ошибиться, особенно на новых ИИ-голосах. Личность это не подтверждает.",
         "not_sure": "{name}: не уверена, живой это голос или синтез (синтез {score:.0%}). Проверьте собеседника другим способом, например перезвоните по известному номеру.",
         "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
         "unavailable": "Проверка голоса недоступна; проверено только содержание.",
@@ -63,6 +64,7 @@ UI = {
         "experimental": "Тәжірибелік аудио модель",
         "synthetic": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл жіберушінің кім екенін растамайды.",
         "human": "{name}: тірі дауысқа көбірек ұқсайды (синтез {score:.0%}). Бұл кепілдік емес: модель заманауи ЖИ дауыстарын жиі байқамайды. Бұл жіберушінің кім екенін растамайды.",
+        "human_open": "{name}: ЖИ дауысының белгілері табылмады (синтез {score:.0%}). Бұл кепілдік емес: модель қателесуі мүмкін, әсіресе жаңа ЖИ дауыстарында. Бұл жіберушінің кім екенін растамайды.",
         "not_sure": "{name}: тірі дауыс па, әлде синтез бе, сенімді емес (синтез {score:.0%}). Адамды басқа жолмен тексеріңіз, мысалы, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
         "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
         "unavailable": "Дауысты тексеру қолжетімсіз; тек мазмұны тексерілді.",
@@ -89,6 +91,7 @@ UI = {
         "experimental": "Experimental audio model",
         "synthetic": "{name}: synthetic-like signal (score {score:.0%}). This does not verify identity.",
         "human": "{name}: more human-like signal (score {score:.0%} synthetic). This is no guarantee: the model often misses modern AI voices. This does not verify identity.",
+        "human_open": "{name}: no signs of an AI voice found (score {score:.0%} synthetic). This is no guarantee: the model can be wrong, especially about new AI voices. This does not verify identity.",
         "not_sure": "{name}: not sure whether this voice is human or synthetic (score {score:.0%} synthetic). Check the person another way, for example call back on a number you already know.",
         "uncertain": "{name}: uncertain (no clear speech signal).",
         "unavailable": "Voice check: unavailable; transcript content was checked only.",
@@ -150,8 +153,11 @@ def message_text(message: dict[str, object]) -> str:
 def voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
     label = voice_signal.get("label")
     score = voice_signal.get("score")
-    name = ui["voice_model"] if voice_signal.get("model") == "team-wavlm-logreg" else ui["experimental"]
+    model = voice_signal.get("model")
+    name = ui["voice_model"] if model in {"team-wavlm-logreg", "tropa-voice-mini"} else ui["experimental"]
     key = {"possible_synthetic": "synthetic", "more_likely_bona_fide": "human", "not_sure": "not_sure"}.get(str(label))
+    if key == "human" and model == "tropa-voice-mini":
+        key = "human_open"
     if key and isinstance(score, (float, int)):
         return ui[key].format(name=name, score=score)
     return ui["uncertain"].format(name=name) if label == "uncertain" else ui["unavailable"]
@@ -184,15 +190,18 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
 
 
 def create_voice_detector():
-    """VOICE_DETECTOR=team (default, our trained model) or lcnn (third-party research baseline)."""
-    choice = os.getenv("VOICE_DETECTOR", "team").strip().casefold() or "team"
+    """VOICE_DETECTOR=open (default, tropa-voice-mini), team (our trained head) or lcnn (research baseline)."""
+    choice = os.getenv("VOICE_DETECTOR", "open").strip().casefold() or "open"
+    if choice == "open":
+        from .open_voice_model import OpenVoiceDetector
+        return OpenVoiceDetector()
     if choice == "team":
         from .voice_model import TeamVoiceDetector
         return TeamVoiceDetector()
     if choice == "lcnn":
         from .voice_detector import VoiceAuthenticityDetector
         return VoiceAuthenticityDetector()
-    raise RuntimeError("VOICE_DETECTOR must be 'team' or 'lcnn'")
+    raise RuntimeError("VOICE_DETECTOR must be 'open', 'team' or 'lcnn'")
 
 
 class TelegramError(RuntimeError):
@@ -225,7 +234,7 @@ class TelegramBot:
         self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
-        # On by default since the team model is the default detector; VOICE_DETECTOR_ENABLED=0 turns it off.
+        # On by default; VOICE_DETECTOR_ENABLED=0 turns it off.
         self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() not in {"0", "false", "no"}
         self.api = f"https://api.telegram.org/bot{token}"
         # Text needs only network calls, so several run at once. Speech models use every CPU core:
@@ -516,4 +525,12 @@ def run_from_environment() -> None:
     if hasattr(transcriber, "_load"):
         print("Loading the local Whisper model (first run downloads it)...")
         transcriber._load()
+    if bot.voice_detection_enabled:
+        bot.voice_detector = create_voice_detector()
+        if hasattr(bot.voice_detector, "load"):
+            print("Loading the voice model (first run downloads 1.3 GB)...")
+            try:
+                bot.voice_detector.load()
+            except Exception as exc:  # text and transcription still work; replies say the voice was not checked
+                print(f"The voice check is unavailable ({type(exc).__name__}: {exc})")
     bot.run()
