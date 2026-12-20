@@ -35,8 +35,9 @@ UI = {
         "signals": "Признаки",
         "voice_model": "Модель голоса",
         "experimental": "Экспериментальная аудиомодель",
-        "synthetic": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не подтверждает личность.",
+        "synthetic": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не доказательство: живую речь с шумом или издалека модель часто принимает за синтез. Личность это не подтверждает.",
         "human": "{name}: больше похоже на живой голос (синтез {score:.0%}). Это не гарантия: современные ИИ-голоса модель часто пропускает. Личность это не подтверждает.",
+        "synthetic_open": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не доказательство: модель может ошибиться. Личность это не подтверждает.",
         "human_open": "{name}: признаков ИИ-голоса не найдено (синтез {score:.0%}). Это не гарантия: модель может ошибиться, особенно на новых ИИ-голосах. Личность это не подтверждает.",
         "not_sure": "{name}: не уверена, живой это голос или синтез (синтез {score:.0%}). Проверьте собеседника другим способом, например перезвоните по известному номеру.",
         "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
@@ -62,8 +63,9 @@ UI = {
         "signals": "Белгілер",
         "voice_model": "Дауыс моделі",
         "experimental": "Тәжірибелік аудио модель",
-        "synthetic": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл жіберушінің кім екенін растамайды.",
+        "synthetic": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл дәлел емес: модель шулы немесе алыстан жазылған тірі дауысты жиі синтез деп қабылдайды. Бұл жіберушінің кім екенін растамайды.",
         "human": "{name}: тірі дауысқа көбірек ұқсайды (синтез {score:.0%}). Бұл кепілдік емес: модель заманауи ЖИ дауыстарын жиі байқамайды. Бұл жіберушінің кім екенін растамайды.",
+        "synthetic_open": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл дәлел емес: модель қателесуі мүмкін. Бұл жіберушінің кім екенін растамайды.",
         "human_open": "{name}: ЖИ дауысының белгілері табылмады (синтез {score:.0%}). Бұл кепілдік емес: модель қателесуі мүмкін, әсіресе жаңа ЖИ дауыстарында. Бұл жіберушінің кім екенін растамайды.",
         "not_sure": "{name}: тірі дауыс па, әлде синтез бе, сенімді емес (синтез {score:.0%}). Адамды басқа жолмен тексеріңіз, мысалы, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
         "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
@@ -89,8 +91,9 @@ UI = {
         "signals": "Signals",
         "voice_model": "Voice model",
         "experimental": "Experimental audio model",
-        "synthetic": "{name}: synthetic-like signal (score {score:.0%}). This does not verify identity.",
+        "synthetic": "{name}: synthetic-like signal (score {score:.0%}). This is not proof: the model often mistakes noisy or distant recordings of real people for synthetic speech. This does not verify identity.",
         "human": "{name}: more human-like signal (score {score:.0%} synthetic). This is no guarantee: the model often misses modern AI voices. This does not verify identity.",
+        "synthetic_open": "{name}: synthetic-like signal (score {score:.0%}). This is not proof: the model can be wrong. This does not verify identity.",
         "human_open": "{name}: no signs of an AI voice found (score {score:.0%} synthetic). This is no guarantee: the model can be wrong, especially about new AI voices. This does not verify identity.",
         "not_sure": "{name}: not sure whether this voice is human or synthetic (score {score:.0%} synthetic). Check the person another way, for example call back on a number you already know.",
         "uncertain": "{name}: uncertain (no clear speech signal).",
@@ -156,8 +159,8 @@ def voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
     model = voice_signal.get("model")
     name = ui["voice_model"] if model in {"team-wavlm-logreg", "tropa-voice-mini"} else ui["experimental"]
     key = {"possible_synthetic": "synthetic", "more_likely_bona_fide": "human", "not_sure": "not_sure"}.get(str(label))
-    if key == "human" and model == "tropa-voice-mini":
-        key = "human_open"
+    if key in {"synthetic", "human"} and model == "tropa-voice-mini":
+        key += "_open"  # it is wrong far less often than the other models, so its caveats differ
     if key and isinstance(score, (float, int)):
         return ui[key].format(name=name, score=score)
     return ui["uncertain"].format(name=name) if label == "uncertain" else ui["unavailable"]

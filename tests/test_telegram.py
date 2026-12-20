@@ -131,6 +131,20 @@ class TelegramPrivacyTests(unittest.TestCase):
             human = format_result(result, "hi", {"label": "more_likely_bona_fide", "score": 0.1, "model": "team-wavlm-logreg"}, language=language)
             self.assertIn(caveat, human)
 
+    def test_synthetic_answer_warns_about_false_alarms(self):
+        result = Analysis("Suspicious", 0.6, (), "advice")
+        for language, caveat in (("ru", "Это не доказательство"), ("kk", "Бұл дәлел емес"), ("en", "This is not proof")):
+            reply = format_result(result, "hi", {"label": "possible_synthetic", "score": 0.6, "model": "team-wavlm-logreg"}, language=language)
+            self.assertIn(caveat, reply)
+
+    def test_noise_caveat_is_shown_only_for_the_team_model(self):
+        result = Analysis("Suspicious", 0.6, (), "advice")
+        for language, proof, noise in (("ru", "Это не доказательство", "с шумом"), ("kk", "Бұл дәлел емес", "шулы"), ("en", "This is not proof", "noisy")):
+            for model, shown in (("team-wavlm-logreg", True), ("tropa-voice-mini", False)):
+                reply = format_result(result, "hi", {"label": "possible_synthetic", "score": 0.9, "model": model}, language=language)
+                self.assertIn(proof, reply)
+                self.assertEqual(noise in reply, shown)
+
     def test_start_uses_telegram_interface_language(self):
         bot = self.bot()
         bot._handle({"message": {"chat": {"id": 7, "type": "private"}, "from": {"language_code": "kk"}, "text": "/start"}})
