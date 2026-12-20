@@ -27,6 +27,13 @@ The example defaults to OpenRouter's free-model router. Create an API key in you
 
 The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat. `AI_TRANSCRIPTION_MODEL` is only needed when `TRANSCRIPTION_BACKEND=api`.
 
+See what is ready on this machine and what is still missing (offline; it downloads nothing and never prints your keys):
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m voiceshield check
+```
+
 Analyze a message with the local baseline:
 
 ```powershell
