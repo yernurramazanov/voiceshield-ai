@@ -53,7 +53,9 @@ Start the Telegram bot after setting `TELEGRAM_BOT_TOKEN`, `AI_API_KEY`, and `AI
 python -m voiceshield bot
 ```
 
-While a message is being checked, the bot shows a short "⏳ checking" note and then replaces it with the verdict. If the AI provider fails (daily free quota used up, network error, or a reply that is not valid JSON), the bot gives the rules verdict and says that only the rules were used, instead of no verdict. If the connection to Telegram drops, the bot retries with growing pauses (3 s up to 60 s) and keeps running.
+While a message is being checked, the bot shows a short "⏳ checking" note and then replaces it with the verdict. If the AI provider fails (daily free quota used up, network error, or a reply that is not valid JSON), the bot gives the rules verdict and says that only the rules were used, instead of no verdict. If the connection to Telegram drops, the bot retries with growing pauses (3 s up to 60 s) and keeps running; a rejected token stops it with an explanation.
+
+Text messages are answered in parallel. Recordings are processed one at a time in their own queue, because the speech models use the whole CPU, so text never waits for them. One chat can have up to 5 messages in work. Ctrl-C finishes the messages already received.
 
 `demo/README.md` has a ready script and synthetic messages for recording a demo video.
 
