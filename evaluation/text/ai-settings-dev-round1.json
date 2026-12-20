@@ -1,0 +1,47 @@
+{
+ "messages": 17,
+ "planned": 75,
+ "by_label": {
+  "Safe": 4,
+  "Suspicious": 4,
+  "Scam": 9
+ },
+ "current": {
+  "safe_warned": 1,
+  "safe_warned_by_language": {
+   "ru": 1,
+   "kk": 0,
+   "en": 0
+  },
+  "safe_warned_ai_alone": 1,
+  "scam_warned_ai_alone": 9,
+  "suspicious_warned_ai_alone": 4,
+  "exact_label": 14,
+  "no_usable_answer": 0,
+  "median_seconds": 14.1,
+  "models": [
+   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+   "nvidia/nemotron-3.5-lightning:free",
+   "nvidia/nemotron-3.5-super-vl:free",
+   "recursive/flint-v1.1:free",
+   "z-ai/glm-5.3:free"
+  ]
+ },
+ "proposed": {
+  "safe_warned": 1,
+  "safe_warned_by_language": {
+   "ru": 1,
+   "kk": 0,
+   "en": 0
+  },
+  "safe_warned_ai_alone": 1,
+  "scam_warned_ai_alone": 9,
+  "suspicious_warned_ai_alone": 2,
+  "exact_label": 14,
+  "no_usable_answer": 0,
+  "median_seconds": 6.1,
+  "models": [
+   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+  ]
+ }
+}
