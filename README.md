@@ -2,6 +2,8 @@
 
 VoiceShield checks a suspicious message before you act on it. The local MVP accepts text, Telegram voice messages, videos and round video notes; it transcribes the sound locally, checks the voice for signs of speech synthesis with an open model, and analyzes the content for scam patterns. It combines a transparent multilingual baseline with an LLM review and returns a verdict, evidence, and a safe next step.
 
+**Demo:** [video, 2.5 minutes](https://github.com/yernurramazanov/voiceshield-ai/releases/download/v1.0/voiceshield-demo.mp4), recorded in Telegram on 2026-12-20, with captions in Russian and English. It shows text, voice, an AI voice and a video note, and one false alarm.
+
 ## Current scope
 
 - Text analysis in Russian, Kazakh, and English.
@@ -13,7 +15,7 @@ VoiceShield checks a suspicious message before you act on it. The local MVP acce
 - Voice messages are transcribed locally with Whisper (faster-whisper, CPU) by default, so audio does not leave the machine; an OpenAI-compatible transcription API is an option.
 - Voice authenticity check, on by default, with the open model tropa-voice-mini, which the team did not train. The team's own model (WavLM encoder + logistic regression) and a borrowed LCNN can be chosen instead (`VOICE_DETECTOR`). The score is a warning signal, not proof of identity.
 
-**Known limits.** With Claude Haiku 5.5, the bot flagged 13 of 105 safe test messages (12%) and missed none of the 120 scams; with the free models it flagged 24 (23%), above all in Kazakh; the rules alone flag 7 but miss 6 scams. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
+**Known limits.** With Claude Haiku 5.5, the bot flagged 13 of 105 safe test messages (12%) and missed none of the 120 scams; with the free models it flagged 24 (23%), above all in Kazakh; the rules alone flag 7 but miss 6 scams. The AI cannot lower a warning by the rules, so a friendly message with money, a link and the word "urgent" can be called Scam, as the demo shows. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
 
 ## Run locally
 
