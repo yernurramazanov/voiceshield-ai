@@ -32,3 +32,5 @@
 {"setting": "proposed", "id": "dev-en-safe-006", "ai": "Safe", "confidence": 0.96, "label": "Safe", "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "seconds": 3.1}
 {"setting": "current", "id": "dev-ru-scam-015", "ai": "Scam", "confidence": 0.95, "label": "Scam", "model": "nvidia/nemotron-3.5-lightning:free", "seconds": 87.3}
 {"setting": "proposed", "id": "dev-ru-scam-015", "ai": "Scam", "confidence": 0.96, "label": "Scam", "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "seconds": 4.4}
+{"setting": "round2", "id": "dev-en-safe-005", "ai": "Safe", "confidence": 0.99, "label": "Safe", "model": "nvidia/nemotron-3.5-super-vl:free", "seconds": 5.9}
+{"setting": "round2", "id": "dev-kk-scam-020", "ai": "Scam", "confidence": 0.97, "label": "Scam", "model": "nvidia/nemotron-3.5-super-vl:free", "seconds": 15.9}
