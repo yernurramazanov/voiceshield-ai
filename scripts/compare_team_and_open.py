@@ -20,6 +20,10 @@ Rule, written before any clip was scored by the open model:
   The team model suffices alone if, in EACH of the three groups, it flags at most 2 points more real clips and
   catches at most 2 points fewer synthetic clips than the open model. Otherwise the open model keeps deciding.
 Also reported, without a rule: how often the models contradict each other, and two ways to combine them.
+
+Added later: `vote`, the 51/49 vote of src/voiceshield/voice_vote.py on the same scores. Its formula was committed
+before it was computed on these clips and has no tuned numbers. Condition: over all clips the vote flags no more
+real clips and catches no fewer synthetic ones than the team model alone. The open model alone is shown next to it.
 """
 
 from __future__ import annotations
@@ -141,6 +145,14 @@ def report(output: Path | None, partial: bool) -> None:
     flagged["both_must_agree"] = {k: flagged["team"][k] and flagged["open"][k] for k in keys}
     flagged["either_is_enough"] = {k: flagged["team"][k] or flagged["open"][k] for k in keys}
 
+    from voiceshield.open_voice_model import NOT_SURE_FROM, THRESHOLD
+    from voiceshield.voice_model import SECOND_OPINION_HEAD
+    from voiceshield.voice_vote import common_scale, label_for, vote
+
+    head = json.loads(SECOND_OPINION_HEAD.read_text(encoding="utf-8"))
+    votes = {k: vote(common_scale(scores["team"][k][1], head["not_sure_from"], head["threshold"]), common_scale(scores["open"][k][1], NOT_SURE_FROM, THRESHOLD)) for k in keys}
+    flagged["vote"] = {k: label_for(v) == "possible_synthetic" for k, v in votes.items()}
+
     def rate(values):
         values = list(values)
         return round(sum(values) / len(values), 4) if values else None
@@ -165,6 +177,14 @@ def report(output: Path | None, partial: bool) -> None:
         entry["by_language"] = {x: {m: {"false_alarms": rate(flagged[m][k] for k in real if k.split("/")[2] == x), "detected": rate(flagged[m][k] for k in synthetic if k.split("/")[2] == x)} for m in scores} for x in ("ru", "kk", "en")}
         entry["team_suffices"] = entry["team"]["false_alarms"] <= entry["open"]["false_alarms"] + MARGIN and entry["team"]["detected"] >= entry["open"]["detected"] - MARGIN
         result["groups"][group] = entry
+    totals = {}
+    for label in ("real", "synthetic"):
+        part = [k for k in keys if k.split("/")[1] == label]
+        answers = {m: Counter(scores[m][k][0] for k in part) for m in scores} | {"vote": Counter(label_for(votes[k]) for k in part)}
+        totals[label] = {"clips": len(part), **{m: dict(c) for m, c in answers.items()}}
+    result["all_clips"] = totals
+    count = lambda label, m: totals[label][m].get("possible_synthetic", 0)  # noqa: E731
+    result["vote_condition_met"] = count("real", "vote") <= count("real", "team") and count("synthetic", "vote") >= count("synthetic", "team")
     result["team_suffices_alone"] = all(g["team_suffices"] for g in result["groups"].values())
     sources = defaultdict(list)
     for k in keys:
