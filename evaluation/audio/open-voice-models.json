@@ -1,0 +1,519 @@
+{
+ "clips_scored_by_all": 1019,
+ "clips_too_quiet_or_short": 33,
+ "models": {
+  "current": {
+   "threshold": 0.4497,
+   "not_sure_from": 0.29,
+   "median_seconds_8s_clip": 1.04,
+   "dev": {
+    "real_clips": 147,
+    "synthetic_clips": 338,
+    "eer": 0.4351,
+    "false_alarms": 0.6054,
+    "detected": 0.7781,
+    "synthetic_called_human": 0.074,
+    "real_not_sure": 0.1088,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.6418,
+      "detected": 0.9587
+     },
+     "kk": {
+      "false_alarms": 0.95,
+      "detected": null
+     },
+     "en": {
+      "false_alarms": 0.2,
+      "detected": 0.45
+     }
+    },
+    "flagged_by_source": {
+     "real/en/common-voice": {
+      "clips": 40,
+      "flagged": 0.2
+     },
+     "real/kk/ksc2-broadcast": {
+      "clips": 40,
+      "flagged": 0.95
+     },
+     "real/ru/OpenSTT": {
+      "clips": 27,
+      "flagged": 1.0
+     },
+     "real/ru/common-voice": {
+      "clips": 40,
+      "flagged": 0.4
+     },
+     "synthetic/en/kokoro": {
+      "clips": 40,
+      "flagged": 0.35
+     },
+     "synthetic/en/luvvoice": {
+      "clips": 40,
+      "flagged": 0.575
+     },
+     "synthetic/en/polly": {
+      "clips": 40,
+      "flagged": 0.425
+     },
+     "synthetic/ru/coquiTTS": {
+      "clips": 40,
+      "flagged": 0.925
+     },
+     "synthetic/ru/edge_tts": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/grad_tts": {
+      "clips": 40,
+      "flagged": 0.975
+     },
+     "synthetic/ru/piperTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/sberTTS": {
+      "clips": 40,
+      "flagged": 0.9
+     },
+     "synthetic/ru/voskTTS": {
+      "clips": 18,
+      "flagged": 0.9444
+     }
+    }
+   },
+   "test": {
+    "real_clips": 167,
+    "synthetic_clips": 367,
+    "eer": 0.3538,
+    "false_alarms": 0.479,
+    "detected": 0.7275,
+    "synthetic_called_human": 0.1226,
+    "real_not_sure": 0.2036,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.3125,
+      "detected": 0.8937
+     },
+     "kk": {
+      "false_alarms": 0.6,
+      "detected": 1.0
+     },
+     "en": {
+      "false_alarms": 0.519,
+      "detected": 0.35
+     }
+    },
+    "flagged_by_source": {
+     "real/en/common-voice": {
+      "clips": 39,
+      "flagged": 0.2051
+     },
+     "real/en/youtube": {
+      "clips": 40,
+      "flagged": 0.825
+     },
+     "real/kk/ksc2-conversation": {
+      "clips": 40,
+      "flagged": 0.6
+     },
+     "real/ru/common-voice": {
+      "clips": 40,
+      "flagged": 0.2
+     },
+     "real/ru/golos-farfield": {
+      "clips": 8,
+      "flagged": 0.875
+     },
+     "synthetic/en/elevenlabs": {
+      "clips": 40,
+      "flagged": 0.275
+     },
+     "synthetic/en/hume": {
+      "clips": 40,
+      "flagged": 0.25
+     },
+     "synthetic/en/speechify": {
+      "clips": 40,
+      "flagged": 0.525
+     },
+     "synthetic/kk/mms-kaz": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/11labs": {
+      "clips": 40,
+      "flagged": 0.625
+     },
+     "synthetic/ru/espeech_podcaster": {
+      "clips": 39,
+      "flagged": 1.0
+     },
+     "synthetic/ru/mishaf5TTS": {
+      "clips": 40,
+      "flagged": 0.85
+     },
+     "synthetic/ru/sileroTTS": {
+      "clips": 8,
+      "flagged": 0.875
+     },
+     "synthetic/ru/vkTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/xtts_ru_ipa": {
+      "clips": 40,
+      "flagged": 1.0
+     }
+    }
+   }
+  },
+  "nii": {
+   "threshold": 0.4249,
+   "not_sure_from": 0.25,
+   "median_seconds_8s_clip": 1.43,
+   "dev": {
+    "real_clips": 147,
+    "synthetic_clips": 338,
+    "eer": 0.0553,
+    "false_alarms": 0.0272,
+    "detected": 0.8846,
+    "synthetic_called_human": 0.0355,
+    "real_not_sure": 0.0952,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.0299,
+      "detected": 0.9358
+     },
+     "kk": {
+      "false_alarms": 0.05,
+      "detected": null
+     },
+     "en": {
+      "false_alarms": 0.0,
+      "detected": 0.7917
+     }
+    },
+    "flagged_by_source": {
+     "real/en/common-voice": {
+      "clips": 40,
+      "flagged": 0.0
+     },
+     "real/kk/ksc2-broadcast": {
+      "clips": 40,
+      "flagged": 0.05
+     },
+     "real/ru/OpenSTT": {
+      "clips": 27,
+      "flagged": 0.0
+     },
+     "real/ru/common-voice": {
+      "clips": 40,
+      "flagged": 0.05
+     },
+     "synthetic/en/kokoro": {
+      "clips": 40,
+      "flagged": 0.675
+     },
+     "synthetic/en/luvvoice": {
+      "clips": 40,
+      "flagged": 0.925
+     },
+     "synthetic/en/polly": {
+      "clips": 40,
+      "flagged": 0.775
+     },
+     "synthetic/ru/coquiTTS": {
+      "clips": 40,
+      "flagged": 0.975
+     },
+     "synthetic/ru/edge_tts": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/grad_tts": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/piperTTS": {
+      "clips": 40,
+      "flagged": 0.675
+     },
+     "synthetic/ru/sberTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/voskTTS": {
+      "clips": 18,
+      "flagged": 1.0
+     }
+    }
+   },
+   "test": {
+    "real_clips": 167,
+    "synthetic_clips": 367,
+    "eer": 0.1084,
+    "false_alarms": 0.1078,
+    "detected": 0.8883,
+    "synthetic_called_human": 0.0381,
+    "real_not_sure": 0.1138,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.125,
+      "detected": 0.9517
+     },
+     "kk": {
+      "false_alarms": 0.05,
+      "detected": 1.0
+     },
+     "en": {
+      "false_alarms": 0.1266,
+      "detected": 0.7417
+     }
+    },
+    "flagged_by_source": {
+     "real/en/common-voice": {
+      "clips": 39,
+      "flagged": 0.1282
+     },
+     "real/en/youtube": {
+      "clips": 40,
+      "flagged": 0.125
+     },
+     "real/kk/ksc2-conversation": {
+      "clips": 40,
+      "flagged": 0.05
+     },
+     "real/ru/common-voice": {
+      "clips": 40,
+      "flagged": 0.025
+     },
+     "real/ru/golos-farfield": {
+      "clips": 8,
+      "flagged": 0.625
+     },
+     "synthetic/en/elevenlabs": {
+      "clips": 40,
+      "flagged": 0.45
+     },
+     "synthetic/en/hume": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/en/speechify": {
+      "clips": 40,
+      "flagged": 0.775
+     },
+     "synthetic/kk/mms-kaz": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/11labs": {
+      "clips": 40,
+      "flagged": 0.825
+     },
+     "synthetic/ru/espeech_podcaster": {
+      "clips": 39,
+      "flagged": 0.9231
+     },
+     "synthetic/ru/mishaf5TTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/sileroTTS": {
+      "clips": 8,
+      "flagged": 1.0
+     },
+     "synthetic/ru/vkTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/xtts_ru_ipa": {
+      "clips": 40,
+      "flagged": 1.0
+     }
+    }
+   },
+   "rule": {
+    "eer_lower_and_detection_higher": true,
+    "false_alarms_no_higher": true,
+    "detection_no_lower_in_each_language": true,
+    "at_most_6_seconds": true
+   }
+  },
+  "open": {
+   "threshold": 0.6721,
+   "not_sure_from": 0.11,
+   "median_seconds_8s_clip": 4.87,
+   "dev": {
+    "real_clips": 147,
+    "synthetic_clips": 338,
+    "eer": 0.0348,
+    "false_alarms": 0.0136,
+    "detected": 0.9467,
+    "synthetic_called_human": 0.0059,
+    "real_not_sure": 0.0884,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.0,
+      "detected": 0.922
+     },
+     "kk": {
+      "false_alarms": 0.05,
+      "detected": null
+     },
+     "en": {
+      "false_alarms": 0.0,
+      "detected": 0.9917
+     }
+    },
+    "flagged_by_source": {
+     "real/en/common-voice": {
+      "clips": 40,
+      "flagged": 0.0
+     },
+     "real/kk/ksc2-broadcast": {
+      "clips": 40,
+      "flagged": 0.05
+     },
+     "real/ru/OpenSTT": {
+      "clips": 27,
+      "flagged": 0.0
+     },
+     "real/ru/common-voice": {
+      "clips": 40,
+      "flagged": 0.0
+     },
+     "synthetic/en/kokoro": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/en/luvvoice": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/en/polly": {
+      "clips": 40,
+      "flagged": 0.975
+     },
+     "synthetic/ru/coquiTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/edge_tts": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/grad_tts": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/piperTTS": {
+      "clips": 40,
+      "flagged": 0.575
+     },
+     "synthetic/ru/sberTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/voskTTS": {
+      "clips": 18,
+      "flagged": 1.0
+     }
+    }
+   },
+   "test": {
+    "real_clips": 167,
+    "synthetic_clips": 367,
+    "eer": 0.0185,
+    "false_alarms": 0.024,
+    "detected": 0.9837,
+    "synthetic_called_human": 0.0082,
+    "real_not_sure": 0.1257,
+    "by_language": {
+     "ru": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     },
+     "kk": {
+      "false_alarms": 0.0,
+      "detected": 1.0
+     },
+     "en": {
+      "false_alarms": 0.0506,
+      "detected": 0.95
+     }
+    },
+    "flagged_by_source": {
+     "real/en/common-voice": {
+      "clips": 39,
+      "flagged": 0.0256
+     },
+     "real/en/youtube": {
+      "clips": 40,
+      "flagged": 0.075
+     },
+     "real/kk/ksc2-conversation": {
+      "clips": 40,
+      "flagged": 0.0
+     },
+     "real/ru/common-voice": {
+      "clips": 40,
+      "flagged": 0.0
+     },
+     "real/ru/golos-farfield": {
+      "clips": 8,
+      "flagged": 0.0
+     },
+     "synthetic/en/elevenlabs": {
+      "clips": 40,
+      "flagged": 0.85
+     },
+     "synthetic/en/hume": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/en/speechify": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/kk/mms-kaz": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/11labs": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/espeech_podcaster": {
+      "clips": 39,
+      "flagged": 1.0
+     },
+     "synthetic/ru/mishaf5TTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/sileroTTS": {
+      "clips": 8,
+      "flagged": 1.0
+     },
+     "synthetic/ru/vkTTS": {
+      "clips": 40,
+      "flagged": 1.0
+     },
+     "synthetic/ru/xtts_ru_ipa": {
+      "clips": 40,
+      "flagged": 1.0
+     }
+    }
+   },
+   "rule": {
+    "eer_lower_and_detection_higher": true,
+    "false_alarms_no_higher": true,
+    "detection_no_lower_in_each_language": true,
+    "at_most_6_seconds": true
+   }
+  }
+ }
+}

@@ -24,6 +24,9 @@ class SetupCheckTests(unittest.TestCase):
                 for name in ("models--Systran--faster-whisper-small", "models--Systran--faster-whisper-base", "models--microsoft--wavlm-base-plus"):
                     (root / name).mkdir()
                     (root / name / "refs").mkdir()
+                weights = root / "models--wasitaigeneratedcom--ai-voice-detector-small" / "snapshots" / "revision" / "model.safetensors"
+                weights.parent.mkdir(parents=True)
+                weights.touch()
             with patch.dict(os.environ, env, clear=True), patch.object(check, "load_local_env"), \
                     patch.object(check.shutil, "which", return_value="ffmpeg" if ffmpeg else None), \
                     patch.object(check, "find_spec", return_value=object() if packages else None), \
@@ -37,6 +40,11 @@ class SetupCheckTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Ready", text)
         self.assertNotIn("note", text)
+
+    def test_team_model_can_still_be_chosen(self):
+        code, text = self.report({**SECRETS, "VOICE_DETECTOR": "team"}, models=True)
+        self.assertEqual(code, 0)
+        self.assertIn("WavLM encoder", text)
 
     def test_empty_machine_lists_what_is_missing(self):
         code, text = self.report({}, ffmpeg=False, packages=False)
@@ -63,7 +71,7 @@ class SetupCheckTests(unittest.TestCase):
         self.assertIn("turned off", text)
         code, text = self.report({**SECRETS, "VOICE_DETECTOR": "other", "TRANSCRIPTION_BACKEND": "other"})
         self.assertEqual(code, 1)
-        self.assertIn("must be 'team' or 'lcnn'", text)
+        self.assertIn("must be 'open', 'team' or 'lcnn'", text)
 
 
 if __name__ == "__main__":
