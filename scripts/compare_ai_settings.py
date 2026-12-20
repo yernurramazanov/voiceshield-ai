@@ -3,9 +3,12 @@
   python scripts/compare_ai_settings.py run --batch 40      # needs AI_API_KEY; repeat on later days
   python scripts/compare_ai_settings.py report --output evaluation/text/ai-settings-dev.json
 
+`--proposal` picks the proposal; the default is the newest one.
+
 Settings:
   current   the free router, which picks any free model, with the prompt in voiceshield/ai.py
   proposed  three named free models, tried in order, with PROPOSED_PROMPT
+  round2    the two larger models first and one more sentence in the prompt (see below)
 
 The prompt follows evaluation/LABELING.md and quotes no dataset message. The models were chosen for answer time
 and for being offered now, but the per-model errors on the test set were already published, so the choice is
@@ -20,6 +23,12 @@ Rule, committed before the first request. Adopt the proposal only if, on all 75 
      (the rules were tuned on these messages, so AI + rules would hide a loss);
   3. the median answer time is no longer, and no more messages are left without a usable answer.
 If it passes, the 300-message test set is run once and reported whatever the result.
+
+Round 1 (`proposed`) was stopped after 17 messages, because it was unlikely to pass condition 2: its AI alone called 2 of
+4 Suspicious messages Safe (a link, a request to call a number), the current setting none. The small model that
+answered every time also called one harmless message Scam, as it did in the current setting.
+Round 2 keeps the messages and the rule, and was written before its first request, but after seeing those 17 messages.
+Verdicts of the current setting are reused, so the two settings are then not asked at the same time of day.
 
 A message without a usable AI answer counts as the rules verdict, as in the bot.
 """
@@ -54,6 +63,11 @@ Words about money, cards, codes, banks or urgency are not warning signs by thems
 
 Return only a JSON object with: label (Safe, Suspicious, or Scam), confidence (number 0 to 1), reasons (array of at most 3 short strings in the same language as the message), next_step (one short safe action in that language)."""
 
+ROUND2_MODELS = "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+ROUND2_PROMPT = PROPOSED_PROMPT.replace(
+    "\n- Safe:", " A link to open or an unfamiliar number to call makes a message at least Suspicious, however ordinary the rest sounds.\n- Safe:")
+PROPOSALS = {"proposed": (PROPOSED_MODELS, PROPOSED_PROMPT), "round2": (ROUND2_MODELS, ROUND2_PROMPT)}
+
 
 def sample() -> list[dict]:
     def order(row):
@@ -68,9 +82,12 @@ def sample() -> list[dict]:
 
 
 def client_for(setting: str) -> OpenAICompatibleClient:
-    client = OpenAICompatibleClient(model="openrouter/free" if setting == "current" else PROPOSED_MODELS)
-    if setting == "proposed":
-        client.system_prompt = PROPOSED_PROMPT
+    if setting in PROPOSALS:
+        models, prompt = PROPOSALS[setting]
+        client = OpenAICompatibleClient(model=models)
+        client.system_prompt = prompt
+    else:
+        client = OpenAICompatibleClient(model="openrouter/free")
     ask = client._ask
     client.requests = 0
 
@@ -87,8 +104,8 @@ def load() -> dict[tuple[str, str], dict]:
     return {(row["setting"], row["id"]): row for row in map(json.loads, lines)}
 
 
-def run(batch: int) -> int:
-    clients = {setting: client_for(setting) for setting in ("current", "proposed")}
+def run(batch: int, proposal: str) -> int:
+    clients = {setting: client_for(setting) for setting in ("current", proposal)}
     done = load()
     for row in sample():
         for setting, client in clients.items():
@@ -123,16 +140,16 @@ def summary(rows: list[dict], verdicts: dict[str, dict]) -> dict:
             "median_seconds": statistics.median(verdicts[r["id"]]["seconds"] for r in rows), "models": sorted({verdicts[r["id"]]["model"] for r in rows} - {None})}
 
 
-def build_report() -> dict:
+def build_report(proposal: str) -> dict:
     """Only messages that both settings have answered are compared."""
     done, everything = load(), sample()
-    rows = [r for r in everything if all((s, r["id"]) in done for s in ("current", "proposed"))]
+    rows = [r for r in everything if all((s, r["id"]) in done for s in ("current", proposal))]
     counts = {label: sum(r["label"] == label for r in rows) for label in ("Safe", "Suspicious", "Scam")}
     result: dict = {"messages": len(rows), "planned": len(everything), "by_label": counts}
     if not rows:
         return result
-    old, new = (summary(rows, {r["id"]: done[(s, r["id"])] for r in rows}) for s in ("current", "proposed"))
-    result |= {"current": old, "proposed": new}
+    old, new = (summary(rows, {r["id"]: done[(s, r["id"])] for r in rows}) for s in ("current", proposal))
+    result |= {"current": old, proposal: new}
     if len(rows) == len(everything):  # no verdict on the rule before the planned sample is complete
         result["rule"] = {
             "fewer_false_alarms": new["safe_warned"] <= old["safe_warned"] - 3
@@ -148,11 +165,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("run", "report"))
     parser.add_argument("--batch", type=int, default=40, help="stop after about this many requests (the free quota is shared with the bot)")
+    parser.add_argument("--proposal", choices=tuple(PROPOSALS), default="round2")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.command == "run":
-        return run(args.batch)
-    text = json.dumps(build_report(), ensure_ascii=False, indent=1)
+        return run(args.batch, args.proposal)
+    text = json.dumps(build_report(args.proposal), ensure_ascii=False, indent=1)
     print(text)
     if args.output:
         args.output.write_text(text + "\n", encoding="utf-8")
