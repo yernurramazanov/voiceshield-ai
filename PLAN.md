@@ -17,7 +17,7 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 | Proposal item | Current state | Next evidence needed |
 | --- | --- | --- |
 | Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Run once with a real bot token and record a short demo |
-| LLM scam-content check | Implemented; 300-message run completed 2026-12-20: accuracy 0.830 vs 0.760 for rules, no missed scam, 22.9% false alarms | Fewer false alarms, above all in Kazakh; a fixed model instead of the free router |
+| LLM scam-content check | Implemented. 300 messages, 2026-12-20: Claude Haiku 5.5 (the team's bot) accuracy 0.917, 16.2% false alarms; free router 0.830, 22.9%; rules 0.760. Neither AI setting missed a scam | Fewer false alarms in Russian; real messages |
 | Voice authenticity model | Open model tropa-voice-mini is the default (not trained by the team): EER 0.019 on everyday recordings and modern TTS, where the team head has 0.354. The team head (0.047 on its own test) stays available with `VOICE_DETECTOR=team` | Real phone calls and modern Kazakh AI voices |
 | About 300 labeled RU/KK/EN messages | 300-message frozen held-out set; current rules: accuracy 0.760, macro F1 0.746 (last clean held-out run: 0.677) | Human check of the Gemini-written labels, especially Kazakh |
 | About 15-second response target | Voice path median 11.2 s, 90% within 15 s (no LLM call, no Telegram transfer) | Measure once with the LLM and real Telegram transfer |
@@ -37,7 +37,7 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Run the complete test suite in the available Python environment.
 - [x] Run the development-pilot baseline and record its initial metrics and limitations.
 - [x] Run the initial AI evaluation; record provider, returned model IDs, date, metrics, and errors.
-- [ ] Run a controlled AI evaluation on the larger frozen held-out set with a fixed model or a clearly defined routing policy. (Started and stopped on 2026-12-20 because of the free quota; see `DECISIONS.md`.)
+- [x] Run a controlled AI evaluation on the larger frozen held-out set with a fixed model or a clearly defined routing policy (Claude Haiku 5.5, 2026-12-20; `evaluation/text/claude-test-report.json`).
 - [x] Train/fine-tune or select a permitted voice authenticity model and evaluate it on a separate split (team WavLM + logistic-regression head; test EER 0.047, `evaluation/audio/team-model-report.json`).
 - [x] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model (LCNN test EER 0.158). On 2026-12-20 an open model replaced the team's as the default, see `DECISIONS.md`.
 - [x] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.

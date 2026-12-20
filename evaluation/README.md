@@ -140,6 +140,26 @@ All 300 verdicts are saved. The AI mode is the LLM plus the rules: a stronger ru
 - 2026-12-19: 298 of 300 done, 50 new requests, no stop.
 - 2026-12-20: 300 of 300 done, 2 new requests, no stop.
 
+## Claude models for the text check (2026-12-20)
+
+The free router was compared with Claude, using the stricter prompt from `scripts/compare_ai_settings.py`. The rule was committed before the first Claude request (`scripts/claude_text_check.py`). On 75 dev messages Claude Haiku 5.5 and Claude Opus 5.5 both qualified; Haiku had one more exact label (73 against 72) and was run once on the test set.
+
+| Test set (300) | Rules only | Free router + rules | Claude Haiku 5.5 + rules |
+| --- | --- | --- | --- |
+| Accuracy | 0.760 | 0.830 | 0.917 |
+| Macro F1 | 0.746 | 0.806 | 0.907 |
+| Scams without any warning | 6 of 120 | 0 of 120 | 0 of 120 |
+| Safe messages flagged | 7 of 105 | 24 of 105 | 17 of 105 |
+| Safe flagged, ru / kk / en | 1 / 5 / 1 | 5 / 16 / 3 | 7 / 7 / 3 |
+| Suspicious messages called Safe | 24 of 75 | 11 of 75 | 7 of 75 |
+| Median / p95 time | 2.6 / 3.8 ms | 11.0 / 88 s | 2.1 / 4.2 s |
+
+- **The rule failed on one of its conditions.** False alarms had to be no higher in any language, and in Russian they rose from 5 to 7 of 42. All other conditions passed. Using Claude in the bot would therefore be a decision against the rule and must be recorded as one.
+- Model and prompt changed together, so the gain cannot be assigned to either. The two runs were made on different days.
+- The stricter prompt was written after the router's per-model errors on this test set were published. The sets are synthetic, with labels written by an LLM.
+- The comparison was run by a Claude agent. All answers are saved in `text/claude-*-predictions.jsonl`.
+- Estimated cost: $0.57 for all 450 requests; about $0.0002 per message with Haiku.
+
 ## Earlier AI notes
 
 `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.

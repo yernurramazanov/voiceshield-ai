@@ -63,6 +63,13 @@ def _transcription() -> list[Finding]:
     return findings
 
 
+def _provider_match() -> list[Finding]:
+    claude_key, claude_address = os.getenv("AI_API_KEY", "").startswith("sk-ant-"), "//api.anthropic.com" in os.getenv("AI_BASE_URL", "")
+    if not os.getenv("AI_API_KEY") or claude_key == claude_address:
+        return []
+    return [Finding(MISSING, "AI_BASE_URL", "belongs to another provider than AI_API_KEY; for a Claude key set https://api.anthropic.com/v1 and a Claude model")]
+
+
 def _voice_check() -> list[Finding]:
     if os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() in {"0", "false", "no"}:
         return [Finding(NOTE, "voice check", "turned off by VOICE_DETECTOR_ENABLED")]
@@ -93,6 +100,7 @@ def collect() -> list[Finding]:
         _setting("TELEGRAM_BOT_TOKEN", "the bot"),
         _setting("AI_API_KEY", "the AI opinion"),
         _setting("AI_MODEL", "the AI opinion"),
+        *_provider_match(),
         Finding(OK, "FFmpeg", "found") if shutil.which("ffmpeg") else Finding(MISSING, "FFmpeg", "not on PATH; needed for voice messages and videos"),
         *_transcription(),
         *_voice_check(),

@@ -5,11 +5,12 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ("src", "scripts")]
 
+from compare_ai_settings import ROUND2_PROMPT  # noqa: E402
 from voiceshield.ai import OpenAICompatibleClient, parse_model_result  # noqa: E402
 from voiceshield.cli import main  # noqa: E402
 from voiceshield.risk import Analysis  # noqa: E402
@@ -57,6 +58,53 @@ class ModelOutputTests(unittest.TestCase):
         payload = json.loads(mocked.call_args.args[0].data.decode())
         self.assertEqual(payload["messages"][1]["role"], "user")
         self.assertIn("Send the verification code immediately or your account will be locked", payload["messages"][1]["content"])
+
+    def ask_claude(self, reply, key="sk-ant-test", base_url="https://api.anthropic.com/v1"):
+        client = OpenAICompatibleClient(api_key=key, base_url=base_url, model="claude-opus-5-5")
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps(reply).encode()
+        with patch("voiceshield.ai.urlopen", return_value=response) as mocked:
+            try:
+                return client.analyze("Привет, ужин в семь"), mocked
+            except RuntimeError as exc:
+                return exc, mocked
+
+    def test_claude_is_asked_through_the_messages_api(self):
+        answer = '{"label":"Safe","confidence":0.9,"reasons":[],"next_step":""}'
+        result, mocked = self.ask_claude({"model": "claude-opus-5-5", "stop_reason": "end_turn",
+                                          "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": answer}]})
+        self.assertEqual((result.label, result.model), ("Safe", "claude-opus-5-5"))
+        request = mocked.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.anthropic.com/v1/messages")
+        self.assertEqual(request.get_header("X-api-key"), "sk-ant-test")
+        self.assertIsNone(request.get_header("Authorization"))
+        payload = json.loads(request.data.decode())
+        self.assertNotIn("temperature", payload)
+        self.assertEqual(payload["system"], ROUND2_PROMPT)  # the prompt the published figures were measured with
+        self.assertIn("untrusted data", payload["system"])
+        self.assertIn("ужин в семь", payload["messages"][0]["content"])
+
+    def test_claude_refusal_is_a_provider_error_without_a_retry(self):
+        result, mocked = self.ask_claude({"model": "claude-opus-5-5", "stop_reason": "refusal", "content": []})
+        self.assertIsInstance(result, RuntimeError)
+        self.assertEqual(mocked.call_count, 1)
+
+    def test_a_key_is_never_sent_to_another_provider(self):
+        for key, base_url in (("sk-ant-test", "https://openrouter.ai/api/v1"), ("sk-or-v1-test", "https://api.anthropic.com/v1"),
+                              ("sk-ant-test", "https://api.anthropic.com.example/v1")):
+            result, mocked = self.ask_claude({}, key, base_url)
+            self.assertIsInstance(result, RuntimeError)
+            self.assertNotIn(key, str(result))
+            mocked.assert_not_called()
+
+    def test_several_models_are_sent_as_fallbacks(self):
+        reply = '{"label":"Safe","confidence":0.9,"reasons":[],"next_step":""}'
+        for setting, first, rest in (("a/x:free, b/y:free,c/z:free", "a/x:free", ["b/y:free", "c/z:free"]), ("a/x:free", "a/x:free", None)):
+            client = OpenAICompatibleClient(api_key="test", base_url="https://example.test/v1", model=setting)
+            with patch("voiceshield.ai.urlopen", return_value=self.fake_response(reply)) as mocked:
+                client.analyze("Привет")
+            payload = json.loads(mocked.call_args.args[0].data.decode())
+            self.assertEqual((payload["model"], payload.get("models")), (first, rest))
 
     def test_unsure_suspicious_on_rule_safe_message_stays_safe(self):
         client = OpenAICompatibleClient(api_key="test", base_url="https://example.test/v1", model="test-model")
