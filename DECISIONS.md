@@ -218,3 +218,9 @@
 - The user decided to switch the bot to Claude Haiku 5.5 after seeing the result above. **This overrides the adoption rule**, which did not allow Russian false alarms to rise (5 to 7 of 42).
 - Reasons: 7 fewer false alarms in total, 9 fewer in Kazakh, no scam missed, 4 fewer Suspicious messages called Safe, a median answer in 2 s instead of 11 s, and no limit of 50 requests a day.
 - With a Claude address the client uses the stricter prompt that was measured. Other providers keep the earlier prompt, and `.env.example` keeps the free router, so the project still runs without paying.
+
+## 2026-12-20 — Claude is told which language to answer in
+
+- With the measured prompt Claude explained 13 of 60 Russian and Kazakh dev messages in English, and many Kazakh ones in Russian. The client now names the language it recognized in the message.
+- Checked again on the dev and test messages: every explanation is in the message's language and the verdicts are no worse overall (test: 13 of 105 Safe messages flagged, 17 before; 8 of 75 Suspicious ones called Safe, 7 before). See `evaluation/README.md`.
+- When a recording cannot be transcribed, the bot's window now says why (no words, or a fault), never what was in it.

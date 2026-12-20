@@ -397,7 +397,9 @@ class TelegramBot:
             # what could be checked: the caption, the voice score, or both.
             if not caption and (voice_signal is None or voice_signal.get("score") is None):
                 raise
-            print(f"Recording could not be transcribed ({type(exc).__name__}).")
+            # The transcriber's own messages are fixed texts, so they tell silence from a fault without any content.
+            reason = exc if type(exc) is RuntimeError else type(exc).__name__
+            print(f"Recording could not be transcribed ({reason}).")
         if not transcript and not caption:
             return format_voice_only(voice_signal, language)
         # The caption and the speech are one message: judge them together.

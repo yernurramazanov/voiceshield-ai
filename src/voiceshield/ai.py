@@ -30,6 +30,9 @@ Words about money, cards, codes, banks or urgency are not warning signs by thems
 
 Return only a JSON object with: label (Safe, Suspicious, or Scam), confidence (number 0 to 1), reasons (array of at most 3 short strings in the same language as the message), next_step (one short safe action in that language)."""
 
+# Claude often explained Russian and Kazakh messages in English or Russian, so the language is named.
+_LANGUAGE_NAMES = {"ru": "Russian", "kk": "Kazakh", "en": "English"}
+
 # Claude is called through Anthropic's own Messages API, which holds the answer to this schema.
 _ANTHROPIC_HOST, _ANTHROPIC_VERSION = "api.anthropic.com", "2026-10-21"
 _RESULT_SCHEMA = {
@@ -176,7 +179,7 @@ class OpenAICompatibleClient:
             payload = {
                 "model": self.model,
                 "max_tokens": 4000,  # includes the model's thinking
-                "system": self.system_prompt,
+                "system": f"{self.system_prompt}\n\nWrite every reason and the next_step in {_LANGUAGE_NAMES[_language(text)]}, whatever the label.",
                 "messages": [{"role": "user", "content": message}],
                 "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": _RESULT_SCHEMA}},
             }

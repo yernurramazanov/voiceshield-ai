@@ -1,0 +1,30 @@
+{
+ "claude-haiku-5-5": {
+  "messages": 300,
+  "accuracy": 0.927,
+  "safe_warned": "13/105",
+  "safe_warned_by_language": {
+   "ru": "4/42",
+   "kk": "7/42",
+   "en": "2/21"
+  },
+  "accuracy_by_language": {
+   "ru": 0.933,
+   "kk": 0.9,
+   "en": 0.967
+  },
+  "scam_warned": "120/120",
+  "scam_warned_ai_alone": "120/120",
+  "suspicious_warned": "67/75",
+  "suspicious_warned_ai_alone": "65/75",
+  "explained_in_another_language": {
+   "ru": 0,
+   "kk": 0,
+   "en": 0
+  },
+  "no_usable_answer": 0,
+  "median_seconds": 2.2,
+  "slowest_seconds": 7.0,
+  "cost_usd": 0.067
+ }
+}

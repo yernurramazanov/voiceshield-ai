@@ -13,7 +13,7 @@ VoiceShield checks a suspicious message before you act on it. The local MVP acce
 - Voice messages are transcribed locally with Whisper (faster-whisper, CPU) by default, so audio does not leave the machine; an OpenAI-compatible transcription API is an option.
 - Voice authenticity check, on by default, with the open model tropa-voice-mini, which the team did not train. The team's own model (WavLM encoder + logistic regression) and a borrowed LCNN can be chosen instead (`VOICE_DETECTOR`). The score is a warning signal, not proof of identity.
 
-**Known limits.** With Claude Haiku 5.5, the bot flagged 17 of 105 safe test messages (16%) and missed none of the 120 scams; with the free models it flagged 24 (23%), above all in Kazakh; the rules alone flag 7 but miss 6 scams. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
+**Known limits.** With Claude Haiku 5.5, the bot flagged 13 of 105 safe test messages (12%) and missed none of the 120 scams; with the free models it flagged 24 (23%), above all in Kazakh; the rules alone flag 7 but miss 6 scams. No real phone calls and only one older Kazakh AI voice were tested. The Kazakh wording still needs a native-speaker check.
 
 ## Run locally
 
@@ -127,7 +127,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. The run is complete: with the AI, accuracy is 0.830 (rules 0.760) and no scam goes without a warning (rules 95%), but 22.9% of safe messages are flagged (rules 6.7%). Details and limits are in `evaluation/README.md`, together with the later run with Claude Haiku 5.5 (accuracy 0.917, 16.2% of safe messages flagged).
+The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. The run is complete: with the AI, accuracy is 0.830 (rules 0.760) and no scam goes without a warning (rules 95%), but 22.9% of safe messages are flagged (rules 6.7%). Details and limits are in `evaluation/README.md`, together with the later run with Claude Haiku 5.5 (accuracy 0.927, 12.4% of safe messages flagged).
 
 ### Optional audio-model evaluation
 

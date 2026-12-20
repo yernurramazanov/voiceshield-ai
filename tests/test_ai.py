@@ -80,7 +80,8 @@ class ModelOutputTests(unittest.TestCase):
         self.assertIsNone(request.get_header("Authorization"))
         payload = json.loads(request.data.decode())
         self.assertNotIn("temperature", payload)
-        self.assertEqual(payload["system"], ROUND2_PROMPT)  # the prompt the published figures were measured with
+        self.assertTrue(payload["system"].startswith(ROUND2_PROMPT))  # the prompt the published figures were measured with
+        self.assertTrue(payload["system"].endswith("next_step in Russian, whatever the label."))
         self.assertIn("untrusted data", payload["system"])
         self.assertIn("ужин в семь", payload["messages"][0]["content"])
 
