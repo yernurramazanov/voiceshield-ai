@@ -296,3 +296,5 @@
 {"id": "test-kk-safe-030", "label": "Safe", "model": "nvidia/nemotron-3.5-super-vl:free", "seconds": 16.003}
 {"id": "test-kk-suspicious-007", "label": "Suspicious", "model": "nvidia/nemotron-3.5-lightning:free", "seconds": 16.46}
 {"id": "test-ru-scam-033", "label": "Scam", "model": "nvidia/nemotron-3.5-super-vl:free", "seconds": 13.909}
+{"id": "test-en-safe-006", "label": "Suspicious", "model": "liquid/lfm-3-1.7b:free", "seconds": 3.652}
+{"id": "test-kk-safe-018", "label": "Safe", "model": "nvidia/nemotron-3.5-lightning:free", "seconds": 20.097}

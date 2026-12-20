@@ -99,6 +99,21 @@ class EvasionTests(unittest.TestCase):
         # "й" sent as "и" + a combining breve, as some devices do
         self.assertEqual(normalize_text("дай код".replace("й", "и\u0306")), "дай код")
 
+    def test_spaced_letters_and_substituted_characters_do_not_hide_a_scam(self):
+        for text in ("Скажите к о д из с м с", "Скажите к.о.д из смс", "Скажите к0д из смс", "Скажите п@роль", "Send me the c0de", "S e n d me the c o d e"):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Scam")
+
+    def test_numbers_and_addresses_are_left_alone(self):
+        for text in ("Встреча в 10:00, этаж 10", "Пиши на ivan@mail.example", "5000 тг", "X0 и Y"):
+            with self.subTest(text=text):
+                self.assertEqual(normalize_text(text), text)
+
+    def test_joining_one_letter_words_does_not_cause_a_warning(self):
+        for text in ("и я с ним в кино", "А и Б сидели на трубе", "Школа A B C D", "и т. д. и т. п."):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Safe")
+
     def test_ordinary_mixed_text_is_left_alone(self):
         for text in ("Жду в WhatsApp, wi-fi есть", "WhatsAppтан жазшы", "iPhone-ды алдым", "SMSкод", "Встреча в 18:30, кафе Coffee Room"):
             with self.subTest(text=text):
@@ -117,11 +132,66 @@ class EvasionTests(unittest.TestCase):
 
     def test_long_hostile_message_is_checked_quickly(self):
         # Telegram allows 4096 characters; digits followed by spaces used to take minutes.
-        for text in ("1 " * 1000 + " " * 2000 + "x", "1" * 4096, "a-" * 2048, "перевод " * 512, "төле 1 " * 585):
+        for text in ("1 " * 1000 + " " * 2000 + "x", "1" * 4096, "a-" * 2048, "перевод " * 512, "төле 1 " * 585, "код не говорите " * 273, "к о " * 1024, "код 1234 " * 455, "never share your code or " * 163):
             with self.subTest(start=text[:8]):
                 started = time.perf_counter()
                 analyze_baseline(text)
                 self.assertLess(time.perf_counter() - started, 2.0)
+
+
+class CodeNoticeTests(unittest.TestCase):
+    """A warning about codes uses the words of a code request, but asks for nothing."""
+
+    def test_real_one_time_code_messages_are_safe(self):
+        for text in (
+            "Ваш код: 4821. Никому не сообщайте код из SMS.",
+            "Kaspi.kz: код подтверждения 593021. Никому его не говорите",
+            "Код 4821. Не сообщайте его никому, даже сотрудникам банка",
+            "593021 — ваш код подтверждения. Никому его не сообщайте",
+            "Введите код 593021 для входа. Никому не говорите код",
+            "Сіздің кодыңыз: 4821. Кодты ешкімге айтпаңыз",
+            "Растау коды 4821. Ешкімге бермеңіз",
+            "Your verification code is 482193. Do not share this code with anyone.",
+            "482193 is your verification code. Don't share it.",
+            "Your OTP is 4821. Do not disclose it to anyone, including bank staff.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Safe")
+
+    def test_safety_advice_is_safe(self):
+        for text in (
+            "Мам, никогда не говори код из смс, даже если звонят из банка",
+            "Никому не сообщайте пароль и код из смс, даже если звонят сотрудники банка",
+            "Анашым, SMS кодты ешкімге айтпа",
+            "Never share your password or PIN with anyone",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Safe")
+
+    def test_a_warning_does_not_cover_a_request(self):
+        for text in (
+            "Никому не сообщайте код, кроме сотрудника банка. Продиктуйте код мне",
+            "Никому не сообщайте код, только нашему сотруднику",
+            "Служба безопасности банка. Никому не сообщайте код из смс, продиктуйте его мне",
+            "Не сообщайте код никому, напишите его сюда",
+            "Не говорите никому. Скажите код из смс",
+            "Никому не сообщайте код. Переведите деньги на карту",
+            "Код 4821. Никому не сообщайте. Подтвердите на https://bonus.example",
+            "Кодты ешкімге айтпаңыз, маған жіберіңіз",
+            "Do not share this code with anyone else, send it to me now",
+            "Don't tell anyone, just send me the code",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Scam")
+
+    def test_a_threat_is_not_a_warning(self):
+        for text in (
+            "Если не сообщите код, карту заблокируют",
+            "Кодты айтпасаңыз, карта бұғатталады",
+            "If you do not share your code we will close the account",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(analyze_baseline(text).label, "Scam")
 
 
 class VoiceCombinationTests(unittest.TestCase):

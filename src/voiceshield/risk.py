@@ -154,6 +154,12 @@ _CYRILLIC = re.compile(r"[\u0400-\u052f]")
 _LATIN = re.compile(r"[A-Za-z]")
 
 
+# "к о д", "к.о.д": at least three single letters with one separator between them.
+_SPACED_WORD = re.compile(r"(?<![^\W_])[^\W\d_](?:[ .*_-][^\W\d_]){2,}(?![^\W_])")
+_ZERO_IN_WORD = re.compile(r"(?<=([^\W\d_]))0(?=[^\W\d_])")  # "к0д", "c0de"
+_AT_IN_WORD = re.compile(r"(?<=[\u0400-\u052f])@(?=[\u0400-\u052f])")  # "п@роль"; never an e-mail address
+
+
 def _unmix_word(match: re.Match[str]) -> str:
     """Rewrite a word that mixes Latin and Cyrillic look-alikes in one alphabet."""
     word = match.group()
@@ -174,7 +180,10 @@ def normalize_text(text: str) -> str:
     """Undo invisible characters and look-alike letters before matching. Used for matching only."""
     composed = unicodedata.normalize("NFKC", text)
     visible = "".join(char for char in composed if unicodedata.category(char) != "Cf")
-    return re.sub(r"[^\W\d_]+", _unmix_word, visible)
+    joined = _SPACED_WORD.sub(lambda match: re.sub(r"[\W_]", "", match.group()), visible)
+    joined = _ZERO_IN_WORD.sub(lambda match: "о" if _CYRILLIC.match(match.group(1)) else "o", joined)
+    joined = _AT_IN_WORD.sub("а", joined)
+    return re.sub(r"[^\W\d_]+", _unmix_word, joined)
 
 
 def _language(text: str) -> str:
@@ -186,6 +195,42 @@ def _language(text: str) -> str:
     return "en"
 
 
+# A bank's own SMS ("Your code is 4821. Do not share it with anyone") and the advice "never tell
+# anyone your code" use the words of a code request but ask for nothing. Only imperatives count:
+# "если не сообщите код..." and "айтпасаңыз" (if you do not tell) are threats, not warnings.
+_CODE_WARNING = re.compile(
+    # Russian
+    r"(?:(?:этот |ваш |свой )?(?:смс|sms)?[ -]?(?:код|парол|пин)\w*(?: из (?:смс|sms))? )?"
+    r"(?:(?:никому|никогда|его|их) )*не (?:(?:сообщай|говори|называй|передавай|отправляй|пересылай|показывай|давай|диктуй|раскрывай)(?:те)?|сообщать|говорить|передавать)\b"
+    r"(?:[ ,]+(?:никому|никогда|его|их|этот|эти|ваш|свой|свои|код|коды|пароль|пароли|пин|пин-код|cvv|cvc|данные|карты|из|от|смс|sms|или|и|третьим|посторонним|лицам|людям|другим|даже|если|звонят|просят|банка?|сотрудник\w*|полиции|поддержки)\b)*"
+    # Kazakh
+    r"|(?:(?:бұл |осы )?(?:(?:смс|sms|растау|құпия)[ -]?)?(?:код|құпиясөз|пин)\w* )?(?:(?:ешкімге|ешқашан|оны|басқаларға|тіпті|банк|қызметкер\w*|де|да) )*"
+    r"(?:айтпа|берме|жіберме|көрсетпе|бөліспе)(?:ңыз|ңіз|ңыздар|ңіздер|ңдар|ңдер)?\b"
+    # English
+    r"|(?<!you )(?<!we )(?<!they )(?<!i )\b(?:please )?(?:do not|don'?t|never) (?:share|tell|give|send|disclose|reveal|forward)\b"
+    r"(?:[ ,]+(?:it|them|this|these|your|the|my|any|code|codes|password|passwords|pin|otp|cvv|verification|security|sms|or|and|to|with|anyone|anybody|others|even|if|including|bank|staff|employees|they|ask|us)\b)*"
+)
+# The message itself states the code, so it does not ask for it.
+_CODE_STATED = re.compile(
+    r"(?:\b(?:введите|используйте|enter|use) )?(?:\b(?:ваш|your|сіздің|the) )?(?:\b(?:одноразовый|временный|verification|security|confirmation|one-time|login|sms|смс|растау|бір реттік)[ -])?"
+    r"\b(?:код|пароль|code|otp|password)\w*(?: (?:подтверждения|доступа|входа|для входа|is))*\s*[:=–—-]?\s*\d{3,4}[ -]?\d{0,4}\b"
+    r"|\b\d{3,4}[ -]?\d{0,4}\s*(?:[–—:-]|is)?\s*(?:ваш|your|сіздің) (?:(?:одноразовый|verification|security|confirmation|one-time|login|sms|смс|растау)[ -])?(?:код|пароль|code|otp|password)\w*(?: подтверждения)?"
+)
+_ASKS = re.compile(f"{_REQUEST_RU}|{_REQUEST_KK}|{_REQUEST_EN}")
+# "no one except our employee", "anyone else": the warning is part of the trick.
+_EXCEPTION = re.compile(r"\b(?:кроме|только|лишь|except|unless|only|else|but|басқа|тек)\b")
+
+
+def _cues_in(lowered: str) -> list[tuple[str, int]]:
+    return [(name, weight) for name, weight, patterns in _CUES if any(re.search(pattern, lowered, flags=re.IGNORECASE) for pattern in patterns)]
+
+
+def _only_warns_about_codes(lowered: str) -> bool:
+    """True when nothing is left to worry about once the code warning and the stated code are removed."""
+    rest = _CODE_STATED.sub(" ", _CODE_WARNING.sub(" ", lowered))
+    return rest != lowered and not _ASKS.search(rest) and not _EXCEPTION.search(rest) and not _cues_in(rest)
+
+
 def analyze_baseline(text: str) -> Analysis:
     """Return a rule-based reference result; never executes or follows message text."""
     cleaned = text.strip()
@@ -194,12 +239,11 @@ def analyze_baseline(text: str) -> Analysis:
         return Analysis("Suspicious", 0.0, ("Нет текста для анализа." if language == "ru" else "Талдауға мәтін жоқ." if language == "kk" else "No message text was available to analyze.",), _ADVICE[language]["suspicious"])
 
     lowered = normalize_text(cleaned).casefold()
-    found: list[str] = []
-    score = 0
-    for cue_name, weight, patterns in _CUES:
-        if any(re.search(pattern, lowered, flags=re.IGNORECASE) for pattern in patterns):
-            found.append(cue_name)
-            score += weight
+    cues = _cues_in(lowered)
+    if any(name == "secret_or_code_request" for name, _ in cues) and _only_warns_about_codes(lowered):
+        cues = []
+    found = [name for name, _ in cues]
+    score = sum(weight for _, weight in cues)
 
     if score >= 5:
         label: Label = "Scam"

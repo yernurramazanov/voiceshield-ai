@@ -105,6 +105,11 @@ class ModelOutputTests(unittest.TestCase):
 class ProviderFailureTests(unittest.TestCase):
     """The evaluation run and the bot fallback rely on every provider failure being a RuntimeError."""
 
+    def setUp(self):
+        pause = patch("voiceshield.ai.time.sleep")
+        self.sleep = pause.start()
+        self.addCleanup(pause.stop)
+
     class Response:
         def __init__(self, body):
             self.body = body
@@ -140,6 +145,37 @@ class ProviderFailureTests(unittest.TestCase):
                     with self.assertRaises(RuntimeError) as caught:
                         call()
                     self.assertNotIn("secret message", str(caught.exception))
+
+    def ask(self, *outcomes):
+        """Return (verdict label or error text, number of requests) for a sequence of provider outcomes."""
+        client = OpenAICompatibleClient(api_key="test", base_url="https://example.test/v1", model="test-model")
+        with patch("voiceshield.ai.urlopen", side_effect=outcomes) as mocked:
+            try:
+                return client.analyze("hello").label, mocked.call_count
+            except RuntimeError as exc:
+                return str(exc), mocked.call_count
+
+    def answer(self, content='{"label":"Scam","confidence":0.9}'):
+        return self.Response(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+
+    @staticmethod
+    def http(code):
+        return HTTPError("https://example.test", code, "error", {}, None)
+
+    def test_one_temporary_failure_is_hidden_by_a_second_attempt(self):
+        for first in (self.http(502), RemoteDisconnected("closed"), self.Response(b"<html>"), self.answer("Sorry, I cannot help."), self.answer('{"label":"Fake"}')):
+            with self.subTest(first=type(first).__name__):
+                self.assertEqual(self.ask(first, self.answer()), ("Scam", 2))
+
+    def test_there_is_no_third_attempt(self):
+        self.assertEqual(self.ask(self.http(502), self.http(503), self.answer()), ("AI provider returned HTTP 503", 2))
+
+    def test_quota_key_and_timeout_failures_are_not_repeated(self):
+        # A repeat would waste the daily quota or make the user wait another 35 seconds.
+        for failure in (self.http(429), self.http(401), TimeoutError(), URLError("no such host")):
+            with self.subTest(failure=repr(failure)):
+                self.assertEqual(self.ask(failure, self.answer())[1], 1)
+        self.sleep.assert_not_called()
 
 
 class CommandLineTests(unittest.TestCase):

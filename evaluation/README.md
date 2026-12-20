@@ -94,11 +94,42 @@ For a defense, show the commands in a terminal rooted at the repository and open
 | None | 60 | 60 |
 | Look-alike letters | 47 (4 called Scam) | 60 (57 called Scam) |
 | Invisible characters | 21 (0 called Scam) | 60 (59 called Scam) |
+| Every word as separate letters | 22 (0 called Scam) | 50 (32 called Scam) |
 
-- One of 45 Safe messages is flagged in every case, as before. All published dev, test and pilot metrics are unchanged.
-- Not covered: spaced-out letters ("к о д"), digits for letters ("к0д"), and words written entirely in the other alphabet.
+- Safe messages flagged, out of 45: one in every case, except two when every word is spelled out. All published dev, test and pilot metrics are unchanged.
+- "к0д" and "п@роль" are read as "код" and "пароль". Not covered: other digits used as letters, and words written entirely in the other alphabet.
 
-## AI evaluation on the 300-message test set — in progress
+## Warnings about codes (2026-12-20)
+
+- None of the three text sets contains a real one-time-code message, so the metrics did not show that the rules called every one of them Scam ("Your code is 4821. Do not share it with anyone"). The AI cannot lower a rules verdict, so the bot did the same.
+- The rules now recognize a warning about codes. They drop the code-request signal only if nothing else is left once the warning and the stated code are removed: no request, no exception such as "except our employee", and no other cue.
+- No verdict changed on the 492 messages of the three sets. The wording of the notices in `tests/test_risk.py` was written by the agent, so it shows intended behavior and is not an independent score. Adding real, anonymized bank SMS to a new dev set would measure it properly.
+
+## AI evaluation on the 300-message test set (completed 2026-12-20)
+
+All 300 verdicts are saved. The AI mode is the LLM plus the rules: a stronger rules verdict always wins. Both columns use the same 300 messages. Full output: `text/ai-test-report.json`.
+
+| Metric | Rules only | AI + rules |
+| --- | --- | --- |
+| Accuracy | 0.760 | 0.830 |
+| Macro F1 | 0.746 | 0.806 |
+| Scam warning rate (Scam → Suspicious or Scam) | 0.950 | 1.000 |
+| Exact Scam recall | 0.667 | 1.000 |
+| False-alarm rate (Safe → any warning) | 0.067 | 0.229 |
+
+| AI + rules by language | Accuracy | Macro F1 | False-alarm rate |
+| --- | --- | --- | --- |
+| en (60) | 0.917 | 0.906 | 0.143 |
+| ru (120) | 0.892 | 0.878 | 0.119 |
+| kk (120) | 0.725 | 0.680 | 0.381 |
+
+- **The AI misses no scam in this set, but it warns about 24 of 105 Safe messages; the rules warn about 7.** In Kazakh it flags 38% of Safe messages and is slightly less accurate than the rules alone (0.725 against 0.742).
+- **One small model causes much of this.** `liquid/lfm-3-1.7b:free` answered 29 messages with accuracy 0.52 and flagged 10 of its 14 Safe ones. The other ten models together flagged 14 of 91 (15%). Each model saw different messages, so this is a hint, not a ranking.
+- **Waiting time.** Median 11.0 s, p95 88 s, slowest 304 s per message; 48 of 300 answers took longer than 35 s. The client's 35-second timeout limits each network wait, not the whole answer.
+- **Limits.** This is a routed result from 11 free models over 12 days, not a benchmark of one model. The set is synthetic, its labels come from an LLM, and the v3 rules were corrected after seeing test results. A model chosen from these figures must be checked on other messages.
+
+### How it was run
+
 
 - Run in daily batches with saved verdicts (`text/ai-test-predictions.jsonl`, synthetic test ids and labels only). Requests go in a fixed hashed order, so each partial run mixes languages and labels.
 - 2026-12-09: 49 of 300 done; the free route answered HTTP 429 (daily quota). 8 different free models answered. Partial numbers are not reported as results until the run is complete.
@@ -107,10 +138,11 @@ For a defense, show the commands in a terminal rooted at the repository and open
 - 2026-12-16: 198 of 300 done, 50 new requests, no stop.
 - 2026-12-17: 248 of 300 done, 50 new requests, no stop.
 - 2026-12-19: 298 of 300 done, 50 new requests, no stop.
+- 2026-12-20: 300 of 300 done, 2 new requests, no stop.
 
 ## Earlier AI notes
 
-The AI evaluation on the frozen held-out set is still pending: it needs one request per message (300), more than the free OpenRouter daily quota, so it needs either a paid/fixed-model key or a run split across days with `--limit`. `.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.
+`.env.example` is preconfigured for OpenRouter's OpenAI-compatible free-model router; add your own key to the local `.env`. The router can select a different free model for each request. The evaluation report records the actual model IDs returned, but scores may vary as routing and available free models change. Current OpenRouter docs list a 50-request/day limit for free variants, so the full 42-message comparison should be run once per day at most; check the provider's current quota before running.
 
 ```powershell
 $env:PYTHONPATH = "src"
@@ -119,4 +151,4 @@ python scripts/evaluate.py --mode ai
 
 To compare both runs directly on the same dataset, use `--mode compare` (one model request per example). First try `--limit 2` to confirm the key and endpoint; successful and failed attempts may count toward the daily limit.
 
-Record provider, exact model ID, date, full output, and errors. Compare against the baseline on the same frozen test set. The proposal's target of about 300 labeled messages and the voice detector metrics remain outstanding.
+Record provider, exact model ID, date, full output, and errors. Compare against the baseline on the same frozen test set.

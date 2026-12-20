@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
+import threading
 import time
 from dataclasses import replace
+from functools import partial
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -18,6 +21,9 @@ from .transcription import Transcriber, create_transcriber
 
 
 MAX_TEXT_CHARS = 6000
+TEXT_WORKERS = 4
+MAX_PENDING = 40  # messages being handled or queued; beyond this, Telegram keeps the rest for us
+MAX_PENDING_PER_CHAT = 5  # one chat cannot fill the queue for everyone
 
 # Fixed reply text per language. The reply follows the language of the analysed message;
 # /start and errors follow the user's Telegram interface language (not stored).
@@ -31,6 +37,7 @@ UI = {
         "experimental": "Экспериментальная аудиомодель",
         "synthetic": "{name}: похоже на синтезированный голос (синтез {score:.0%}). Это не доказательство: живую речь с шумом или издалека модель часто принимает за синтез. Личность это не подтверждает.",
         "human": "{name}: больше похоже на живой голос (синтез {score:.0%}). Это не гарантия: современные ИИ-голоса модель часто пропускает. Личность это не подтверждает.",
+        "human_open": "{name}: признаков ИИ-голоса не найдено (синтез {score:.0%}). Это не гарантия: модель может ошибиться, особенно на новых ИИ-голосах. Личность это не подтверждает.",
         "not_sure": "{name}: не уверена, живой это голос или синтез (синтез {score:.0%}). Проверьте собеседника другим способом, например перезвоните по известному номеру.",
         "uncertain": "{name}: не удалось оценить (нет чёткой речи).",
         "unavailable": "Проверка голоса недоступна; проверено только содержание.",
@@ -44,6 +51,8 @@ UI = {
         "no_speech": "Разобрать речь не удалось, поэтому содержание записи не проверено.",
         "voice_only": "VoiceShield: вердикта нет",
         "ai_unavailable": "ИИ-анализ сейчас недоступен, поэтому сообщение проверено только по правилам.",
+        "too_large": "Файл слишком большой для проверки (предел {limit} МБ). Вердикт не вынесен. Пришлите более короткую запись.",
+        "busy": "Слишком много сообщений сразу. Дождитесь ответов на предыдущие и пришлите остальные ещё раз.",
         "error": "Не удалось проверить сообщение. Попробуйте позже; вердикт не вынесен.",
     },
     "kk": {
@@ -55,6 +64,7 @@ UI = {
         "experimental": "Тәжірибелік аудио модель",
         "synthetic": "{name}: дауыс синтезделгенге ұқсайды (синтез {score:.0%}). Бұл дәлел емес: модель шулы немесе алыстан жазылған тірі дауысты жиі синтез деп қабылдайды. Бұл жіберушінің кім екенін растамайды.",
         "human": "{name}: тірі дауысқа көбірек ұқсайды (синтез {score:.0%}). Бұл кепілдік емес: модель заманауи ЖИ дауыстарын жиі байқамайды. Бұл жіберушінің кім екенін растамайды.",
+        "human_open": "{name}: ЖИ дауысының белгілері табылмады (синтез {score:.0%}). Бұл кепілдік емес: модель қателесуі мүмкін, әсіресе жаңа ЖИ дауыстарында. Бұл жіберушінің кім екенін растамайды.",
         "not_sure": "{name}: тірі дауыс па, әлде синтез бе, сенімді емес (синтез {score:.0%}). Адамды басқа жолмен тексеріңіз, мысалы, өзіңізге белгілі нөмірге қоңырау шалыңыз.",
         "uncertain": "{name}: бағалау мүмкін болмады (анық сөз жоқ).",
         "unavailable": "Дауысты тексеру қолжетімсіз; тек мазмұны тексерілді.",
@@ -68,6 +78,8 @@ UI = {
         "no_speech": "Сөзді тану мүмкін болмады, сондықтан жазбаның мазмұны тексерілген жоқ.",
         "voice_only": "VoiceShield: қорытынды жоқ",
         "ai_unavailable": "ЖИ-талдау қазір қолжетімсіз, сондықтан хабарлама тек ережелер бойынша тексерілді.",
+        "too_large": "Файл тексеру үшін тым үлкен (шегі {limit} МБ). Қорытынды шығарылған жоқ. Қысқарақ жазба жіберіңіз.",
+        "busy": "Бірден тым көп хабарлама келді. Алдыңғыларына жауап күтіп, қалғандарын қайта жіберіңіз.",
         "error": "Хабарламаны тексеру мүмкін болмады. Кейінірек қайталап көріңіз; қорытынды шығарылған жоқ.",
     },
     "en": {
@@ -79,6 +91,7 @@ UI = {
         "experimental": "Experimental audio model",
         "synthetic": "{name}: synthetic-like signal (score {score:.0%}). This is not proof: the model often mistakes noisy or distant recordings of real people for synthetic speech. This does not verify identity.",
         "human": "{name}: more human-like signal (score {score:.0%} synthetic). This is no guarantee: the model often misses modern AI voices. This does not verify identity.",
+        "human_open": "{name}: no signs of an AI voice found (score {score:.0%} synthetic). This is no guarantee: the model can be wrong, especially about new AI voices. This does not verify identity.",
         "not_sure": "{name}: not sure whether this voice is human or synthetic (score {score:.0%} synthetic). Check the person another way, for example call back on a number you already know.",
         "uncertain": "{name}: uncertain (no clear speech signal).",
         "unavailable": "Voice check: unavailable; transcript content was checked only.",
@@ -92,6 +105,8 @@ UI = {
         "no_speech": "The speech could not be recognized, so the content of the recording was not checked.",
         "voice_only": "VoiceShield: no verdict",
         "ai_unavailable": "AI analysis is unavailable right now, so the message was checked with the rules only.",
+        "too_large": "The file is too large to check (limit {limit} MB). No verdict was produced. Please send a shorter recording.",
+        "busy": "Too many messages at once. Wait for the answers to the earlier ones, then send the rest again.",
         "error": "I could not analyze that message. Please try again later; no verdict was produced.",
     },
 }
@@ -103,6 +118,12 @@ def interface_language(message: object) -> str:
     code = str(sender.get("language_code") or "") if isinstance(sender, dict) else ""
     code = code.split("-")[0].casefold()
     return code if code in UI else "ru"
+
+
+def _chat_id(update: dict[str, object]) -> object:
+    message = update.get("message")
+    chat = message.get("chat") if isinstance(message, dict) else None
+    return chat.get("id") if isinstance(chat, dict) else None
 
 
 def polling_backoff(failures: int) -> float:
@@ -132,8 +153,11 @@ def message_text(message: dict[str, object]) -> str:
 def voice_line(ui: dict, voice_signal: dict[str, object]) -> str:
     label = voice_signal.get("label")
     score = voice_signal.get("score")
-    name = ui["voice_model"] if voice_signal.get("model") == "team-wavlm-logreg" else ui["experimental"]
+    model = voice_signal.get("model")
+    name = ui["voice_model"] if model in {"team-wavlm-logreg", "tropa-voice-mini"} else ui["experimental"]
     key = {"possible_synthetic": "synthetic", "more_likely_bona_fide": "human", "not_sure": "not_sure"}.get(str(label))
+    if key == "human" and model == "tropa-voice-mini":
+        key = "human_open"
     if key and isinstance(score, (float, int)):
         return ui[key].format(name=name, score=score)
     return ui["uncertain"].format(name=name) if label == "uncertain" else ui["unavailable"]
@@ -166,15 +190,39 @@ def format_result(result: Analysis, transcript: str | None = None, voice_signal:
 
 
 def create_voice_detector():
-    """VOICE_DETECTOR=team (default, our trained model) or lcnn (third-party research baseline)."""
-    choice = os.getenv("VOICE_DETECTOR", "team").strip().casefold() or "team"
+    """VOICE_DETECTOR=open (default, tropa-voice-mini), team (our trained head) or lcnn (research baseline)."""
+    choice = os.getenv("VOICE_DETECTOR", "open").strip().casefold() or "open"
+    if choice == "open":
+        from .open_voice_model import OpenVoiceDetector
+        return OpenVoiceDetector()
     if choice == "team":
         from .voice_model import TeamVoiceDetector
         return TeamVoiceDetector()
     if choice == "lcnn":
         from .voice_detector import VoiceAuthenticityDetector
         return VoiceAuthenticityDetector()
-    raise RuntimeError("VOICE_DETECTOR must be 'team' or 'lcnn'")
+    raise RuntimeError("VOICE_DETECTOR must be 'open', 'team' or 'lcnn'")
+
+
+class TelegramError(RuntimeError):
+    """A failed Bot API call. ``code`` is the HTTP status, if Telegram answered at all."""
+
+    def __init__(self, message: str, code: int | None = None, retry_after: float = 0.0):
+        super().__init__(message)
+        self.code = code
+        self.retry_after = retry_after
+
+
+class MediaTooLarge(RuntimeError):
+    """The recording exceeds the size limit, so trying again later cannot help."""
+
+
+def _retry_after(error: HTTPError) -> float:
+    """Seconds Telegram asks to wait after "too many requests"."""
+    try:
+        return float(json.loads(error.read().decode("utf-8"))["parameters"]["retry_after"])
+    except Exception:
+        return 1.0
 
 
 class TelegramBot:
@@ -186,9 +234,17 @@ class TelegramBot:
         self._transcriber = transcriber
         self.max_audio_bytes = max_audio_bytes
         self.voice_detector = voice_detector
-        # On by default since the team model is the default detector; VOICE_DETECTOR_ENABLED=0 turns it off.
+        # On by default; VOICE_DETECTOR_ENABLED=0 turns it off.
         self.voice_detection_enabled = voice_detector is not None or os.getenv("VOICE_DETECTOR_ENABLED", "1").strip().casefold() not in {"0", "false", "no"}
         self.api = f"https://api.telegram.org/bot{token}"
+        # Text needs only network calls, so several run at once. Speech models use every CPU core:
+        # one recording at a time, in its own queue, so text never waits for it.
+        self._text_pool = ThreadPoolExecutor(TEXT_WORKERS, thread_name_prefix="text")
+        self._voice_pool = ThreadPoolExecutor(1, thread_name_prefix="voice")
+        self._slots = threading.BoundedSemaphore(MAX_PENDING)
+        self._lock = threading.Lock()
+        self._pending: dict[object, int] = {}  # chat id -> messages in work; removed when done
+        self._warned: set[object] = set()  # chats told to wait, until their queue is empty
 
     @property
     def transcriber(self) -> Transcriber:
@@ -197,15 +253,26 @@ class TelegramBot:
         return self._transcriber
 
     def _telegram(self, method: str, params: dict[str, object] | None = None, timeout: float = 40.0) -> object:
+        try:
+            return self._call(method, params, timeout)
+        except TelegramError as exc:
+            if exc.code != 429 or method == "getUpdates":  # polling has its own growing pause
+                raise
+            time.sleep(min(30.0, max(1.0, exc.retry_after)))
+            return self._call(method, params, timeout)
+
+    def _call(self, method: str, params: dict[str, object] | None, timeout: float) -> object:
         body = urlencode(params or {}).encode("utf-8")
         request = Request(f"{self.api}/{method}", data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
         try:
             with urlopen(request, timeout=timeout) as response:
                 result = json.loads(response.read().decode("utf-8"))
-        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise RuntimeError(f"Telegram {method} request failed ({type(exc).__name__})") from None
+        except HTTPError as exc:
+            raise TelegramError(f"Telegram {method} returned HTTP {exc.code}", exc.code, _retry_after(exc) if exc.code == 429 else 0.0) from None
+        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise TelegramError(f"Telegram {method} request failed ({type(exc).__name__})") from None
         if not result.get("ok"):
-            raise RuntimeError(f"Telegram {method} returned an error")
+            raise TelegramError(f"Telegram {method} returned an error")
         return result.get("result")
 
     def _download_voice(self, file_id: str) -> bytes:
@@ -215,7 +282,7 @@ class TelegramBot:
         if not file_path or not isinstance(file_path, str):
             raise RuntimeError("Telegram did not return a voice file path")
         if file_size and int(file_size) > self.max_audio_bytes:
-            raise RuntimeError("Voice message exceeds the configured size limit")
+            raise MediaTooLarge("Voice message exceeds the configured size limit")
         request = Request(f"https://api.telegram.org/file/bot{self.token}/{file_path}")
         try:
             with urlopen(request, timeout=40.0) as response:
@@ -223,7 +290,7 @@ class TelegramBot:
         except (HTTPError, URLError, TimeoutError) as exc:
             raise RuntimeError(f"Telegram file download failed ({type(exc).__name__})") from None
         if len(data) > self.max_audio_bytes:
-            raise RuntimeError("Voice message exceeds the configured size limit")
+            raise MediaTooLarge("Voice message exceeds the configured size limit")
         return data
 
     def _reply(self, chat_id: object, text: str) -> None:
@@ -248,7 +315,8 @@ class TelegramBot:
                 pass
         self._reply(chat_id, text)
 
-    def _handle(self, update: dict[str, object]) -> None:
+    def _handle(self, update: dict[str, object], defer=None) -> None:
+        """Answer one update. ``defer`` takes the slow part of a recording so it can run in the voice queue."""
         message = update.get("message")
         if not isinstance(message, dict):
             return
@@ -270,7 +338,9 @@ class TelegramBot:
         if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
             language = interface_language(message)
             progress = self._progress(chat_id, UI[language]["checking_voice"])
-            self._finish(chat_id, progress, language, lambda: self._analyze_voice(str(voice["file_id"]), text, language))
+            size = voice.get("file_size")
+            job = partial(self._finish, chat_id, progress, language, lambda: self._analyze_voice(str(voice["file_id"]), text, language, size if isinstance(size, int) else 0))
+            (defer or (lambda work: work()))(job)
             return
         if text:
             language = _language(text)
@@ -288,7 +358,7 @@ class TelegramBot:
             if progress is None:
                 raise  # the polling loop sends the error reply
             print(f"Could not process one update ({type(exc).__name__}).")
-            reply = UI[language]["error"]
+            reply = UI[language]["too_large"].format(limit=self.max_audio_bytes // 1_000_000) if isinstance(exc, MediaTooLarge) else UI[language]["error"]
         self._deliver(chat_id, reply, progress)
 
     def _analyze_text(self, text: str) -> Analysis:
@@ -307,9 +377,11 @@ class TelegramBot:
         except Exception:
             return {"label": "unavailable", "score": None}
 
-    def _analyze_voice(self, file_id: str, caption: str = "", language: str = "ru") -> str:
+    def _analyze_voice(self, file_id: str, caption: str = "", language: str = "ru", size: int = 0) -> str:
         voice_signal, transcript = None, ""
         try:
+            if size > self.max_audio_bytes:  # Telegram told us the size, so do not even ask for the file
+                raise MediaTooLarge("Voice message exceeds the configured size limit")
             audio = self._download_voice(file_id)
             if self.voice_detection_enabled:
                 voice_signal = self._voice_signal(audio)
@@ -330,10 +402,90 @@ class TelegramBot:
         result = combine_with_voice(self._analyze_text(content), voice_signal, content)
         return format_result(result, transcript, voice_signal, language=_language(content), notes=() if transcript else ("no_speech",))
 
+    def _guarded(self, update: dict[str, object], work) -> None:
+        """Run one piece of work; a failure is answered, never raised, and never logs the message or token."""
+        try:
+            work()
+        except Exception as exc:
+            print(f"Could not process one update ({type(exc).__name__}).")
+            message = update.get("message")
+            chat_id = _chat_id(update)
+            if chat_id is not None:
+                try:
+                    self._reply(chat_id, UI[interface_language(message)]["error"])
+                except Exception:
+                    pass
+
+    def _done(self, chat_id: object) -> None:
+        with self._lock:
+            self._pending[chat_id] -= 1
+            if self._pending[chat_id] <= 0:
+                del self._pending[chat_id]
+                self._warned.discard(chat_id)
+        self._slots.release()
+
+    def _work(self, update: dict[str, object], chat_id: object) -> None:
+        deferred: list = []
+        try:
+            self._guarded(update, lambda: self._handle(update, defer=deferred.append))
+            if deferred:
+                self._voice_pool.submit(self._work_voice, update, chat_id, deferred[0])
+        except BaseException:
+            deferred.clear()
+            raise
+        finally:
+            if not deferred:
+                self._done(chat_id)
+
+    def _work_voice(self, update: dict[str, object], chat_id: object, job) -> None:
+        try:
+            self._guarded(update, job)
+        finally:
+            self._done(chat_id)
+
+    def _dispatch(self, update: dict[str, object]) -> None:
+        """Queue one update. Waits when the bot is full; a chat over its own limit is told to slow down."""
+        chat_id = _chat_id(update)
+        if chat_id is None:
+            return
+        with self._lock:
+            over_limit = self._pending.get(chat_id, 0) >= MAX_PENDING_PER_CHAT
+            tell = over_limit and chat_id not in self._warned
+            if over_limit:
+                self._warned.add(chat_id)
+            else:
+                self._pending[chat_id] = self._pending.get(chat_id, 0) + 1
+        if over_limit:
+            if tell:
+                try:
+                    self._reply(chat_id, UI[interface_language(update.get("message"))]["busy"])
+                except Exception:
+                    pass
+            return
+        while not self._slots.acquire(timeout=1.0):  # a plain acquire() would block Ctrl-C on Windows
+            pass
+        self._text_pool.submit(self._work, update, chat_id)
+
+    def close(self) -> None:
+        """Finish the messages already taken from Telegram; it will not send them again."""
+        self._text_pool.shutdown(wait=True)  # first: text workers may still add to the voice queue
+        self._voice_pool.shutdown(wait=True)
+
     def run(self) -> None:
+        print("VoiceShield bot is running. Submitted content is not logged.")
+        try:
+            self._poll()
+        except KeyboardInterrupt:
+            print("Finishing the messages already received (Ctrl-C again to quit now)...")
+            self.close()
+            print("VoiceShield bot stopped.")
+        except BaseException:
+            self.close()
+            raise
+
+    def _poll(self) -> None:
         offset: int | None = None
         failures = 0
-        print("VoiceShield bot is running. Submitted content is not logged.")
         while True:
             params: dict[str, object] = {"timeout": 25, "allowed_updates": json.dumps(["message"])}
             if offset is not None:
@@ -344,28 +496,18 @@ class TelegramBot:
                     print("Telegram connection restored.")
                 failures = 0
                 for update in updates if isinstance(updates, list) else []:
-                    if not isinstance(update, dict):
-                        continue
-                    offset = int(update.get("update_id", 0)) + 1
-                    try:
-                        self._handle(update)
-                    except Exception as exc:  # keep polling; never print the message or token
-                        print(f"Could not process one update ({type(exc).__name__}).")
-                        message = update.get("message", {})
-                        chat = message.get("chat", {}) if isinstance(message, dict) else {}
-                        if isinstance(chat, dict) and chat.get("id") is not None:
-                            try:
-                                self._reply(chat["id"], UI[interface_language(message)]["error"])
-                            except Exception:
-                                pass
-            except KeyboardInterrupt:
-                print("VoiceShield bot stopped.")
-                return
+                    if isinstance(update, dict):
+                        offset = int(update.get("update_id", 0)) + 1
+                        self._dispatch(update)
             except Exception as exc:
+                code = getattr(exc, "code", None)
+                if code in (401, 404):  # waiting cannot fix a wrong token
+                    raise RuntimeError("Telegram rejected the bot token; check TELEGRAM_BOT_TOKEN in .env") from None
                 # Network drops and sleep/wake are normal; wait longer after each failure (max 60 s) and keep going.
                 failures += 1
                 delay = polling_backoff(failures)
-                print(f"Telegram polling failed ({type(exc).__name__}); retry {failures} in {delay:.0f} s.")
+                reason = "another copy of this bot is already running" if code == 409 else type(exc).__name__
+                print(f"Telegram polling failed ({reason}); retry {failures} in {delay:.0f} s.")
                 time.sleep(delay)
 
 
@@ -374,10 +516,21 @@ def run_from_environment() -> None:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "")
     if not os.getenv("AI_API_KEY") or not os.getenv("AI_MODEL"):
         raise RuntimeError("Set AI_API_KEY and AI_MODEL in .env before starting the bot")
-    max_audio = int(os.getenv("MAX_AUDIO_BYTES", "20000000"))
+    try:
+        max_audio = int(os.getenv("MAX_AUDIO_BYTES", "").strip() or 20_000_000)
+    except ValueError:
+        raise RuntimeError("MAX_AUDIO_BYTES must be a number of bytes") from None
     bot = TelegramBot(token, max_audio_bytes=max_audio)
     transcriber = bot.transcriber
     if hasattr(transcriber, "_load"):
         print("Loading the local Whisper model (first run downloads it)...")
         transcriber._load()
+    if bot.voice_detection_enabled:
+        bot.voice_detector = create_voice_detector()
+        if hasattr(bot.voice_detector, "load"):
+            print("Loading the voice model (first run downloads 1.3 GB)...")
+            try:
+                bot.voice_detector.load()
+            except Exception as exc:  # text and transcription still work; replies say the voice was not checked
+                print(f"The voice check is unavailable ({type(exc).__name__}: {exc})")
     bot.run()

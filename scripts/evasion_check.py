@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +31,12 @@ def zero_width(text: str, language: str) -> str:
     return "".join(char + "\u200b" if char.isalpha() else char for char in text)
 
 
-DISGUISES = {"plain": lambda text, language: text, "look_alikes": look_alikes, "zero_width": zero_width}
+def spaced(text: str, language: str) -> str:
+    """Write every word of three or more letters as separate letters."""
+    return re.sub(r"[^\W\d_]{3,}", lambda match: " ".join(match.group()), text)
+
+
+DISGUISES = {"plain": lambda text, language: text, "look_alikes": look_alikes, "zero_width": zero_width, "spaced": spaced}
 
 
 def main() -> int:

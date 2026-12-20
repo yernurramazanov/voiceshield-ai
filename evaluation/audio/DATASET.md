@@ -36,6 +36,8 @@ Experiment-only sources (2026-12-20; not in the manifest or the bot's model, cac
 
 Piper voices denis, dmitri, irina, issai, libritts_r and kristin were synthesized locally. See `scripts/varied_speech_experiment.py` and `scripts/varied_speech_round2.py`.
 
+Evaluation-only sources (2026-12-20; not in the manifest, nothing trained on them, nothing redistributed), used by `scripts/compare_open_voice_models.py`: [RuASD](https://huggingface.co/datasets/lab260/RuASD) (CC BY-NC 4.0; 12 Russian TTS systems and OpenSTT), [garystafford/deepfake-audio-detection](https://huggingface.co/datasets/garystafford/deepfake-audio-detection) (CC BY 4.0; six commercial English TTS systems and YouTube speech), Common Voice 17 ru/en (CC0), Golos far-field ("other", Sber), KSC2 parts of `meetkai/kazakh-asr-eval` (CC BY 4.0 / CC0 / MIT by part), and Kazakh clips made locally with MMS-TTS (CC BY-NC 4.0).
+
 ## Splits
 
 Speakers, source sentences/recordings and synthetic generators never cross splits (checked by `scripts/audit_audio_manifest.py`). The test split therefore measures detection of **voices and systems the model never saw in training**, with one caveat: Piper voices appear in every split, so the Piper (VITS) architecture is familiar even though the test voices (`ruslan`, `raya`) are not. MMS-TTS, Windows SAPI (dev) and ASVspoof A13–A18 are genuinely new systems; the report breaks results down per generator so the two cases can be told apart.

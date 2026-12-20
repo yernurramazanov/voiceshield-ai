@@ -179,3 +179,21 @@
 - If no words are recognized and there is no caption, the bot gives the voice score and states that there is no verdict. A synthetic score alone does not raise a verdict here, because the voice model is unreliable on noisy recordings.
 - Any ordinary link hidden behind text now makes a message Suspicious, as `LABELING.md` already says for visible links. This will also flag harmless forwarded posts with links.
 - Privacy is unchanged: captions and links are processed like text, sent only to the configured AI provider, and neither stored nor logged.
+
+## 2026-12-20 — An open model becomes the default AI-voice detector
+
+- Trigger: in a live test by the user the bot called an AI-generated clip more likely human. The user asked for an open model to be added instead of waiting for another team head.
+- Compared as released, without training: the team head, NII `wav2vec-small-anti-deepfake` (CC BY-NC-SA 4.0) and `tropa-voice-mini` (Apache-2.0). Thresholds come from real dev clips only. The adoption rule was written before the candidates were scored; it is in `scripts/compare_open_voice_models.py`.
+
+| Model | Test EER | Real clips flagged | Synthetic clips caught |
+|---|---|---|---|
+| Team head | 0.354 | 47.9% | 72.8% |
+| NII wav2vec-small | 0.108 | 10.8% | 88.8% |
+| tropa-voice-mini | 0.019 | 2.4% | 98.4% |
+
+- Both candidates passed the rule; tropa-voice-mini has the lower dev EER (0.035 against 0.055) and was adopted. `VOICE_DETECTOR=team` and `lcnn` remain.
+- **The default detector is now a third-party model. It must not be presented as trained by the team.** The team's own contribution in this part is the WavLM head, its data set and the evaluation.
+- Costs: a 1.3 GB download, about 5 s instead of 1 s per 8 s clip. Audio still stays on the machine.
+- Safety of the file: only safetensors weights and a JSON config are downloaded, from a pinned revision; the weights must match a pinned SHA-256. No code from the model's repository is run. Our network gives the published scores within 0.01 on 10 PyAra clips.
+- Limits: undisclosed training data, so overlap with the test clips cannot be excluded; about 40 clips per source; one older Kazakh TTS system; no real phone calls. The team head's older test set was not scored with the new model.
+- The new Kazakh sentence in the reply was written by the coding agent and needs a native-speaker check.

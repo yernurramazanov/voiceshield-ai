@@ -27,6 +27,13 @@ The example defaults to OpenRouter's free-model router. Create an API key in you
 
 The app reads simple `KEY=VALUE` entries from `.env`; existing process environment values take precedence. Never commit `.env` or paste keys into chat. `AI_TRANSCRIPTION_MODEL` is only needed when `TRANSCRIPTION_BACKEND=api`.
 
+See what is ready on this machine and what is still missing (offline; it downloads nothing and never prints your keys):
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m voiceshield check
+```
+
 Analyze a message with the local baseline:
 
 ```powershell
@@ -40,13 +47,17 @@ Use an LLM for the second opinion:
 python -m voiceshield analyze --ai "Срочно сообщите код из SMS, иначе карту заблокируют"
 ```
 
+A server error, a dropped connection or an unreadable AI answer is retried once; the retry counts toward the daily quota. Quota, key and timeout errors are not retried.
+
 Start the Telegram bot after setting `TELEGRAM_BOT_TOKEN`, `AI_API_KEY`, and `AI_MODEL`:
 
 ```powershell
 python -m voiceshield bot
 ```
 
-While a message is being checked, the bot shows a short "⏳ checking" note and then replaces it with the verdict. If the AI provider fails (daily free quota used up, network error, or a reply that is not valid JSON), the bot gives the rules verdict and says that only the rules were used, instead of no verdict. If the connection to Telegram drops, the bot retries with growing pauses (3 s up to 60 s) and keeps running.
+While a message is being checked, the bot shows a short "⏳ checking" note and then replaces it with the verdict. If the AI provider fails (daily free quota used up, network error, or a reply that is not valid JSON), the bot gives the rules verdict and says that only the rules were used, instead of no verdict. If the connection to Telegram drops, the bot retries with growing pauses (3 s up to 60 s) and keeps running; a rejected token stops it with an explanation.
+
+Text messages are answered in parallel. Recordings are processed one at a time in their own queue, because the speech models use the whole CPU, so text never waits for them. One chat can have up to 5 messages in work. Ctrl-C finishes the messages already received.
 
 `demo/README.md` has a ready script and synthetic messages for recording a demo video.
 
@@ -56,21 +67,33 @@ Voice messages need FFmpeg on `PATH` and the optional dependencies (`python -m p
 
 **Latency** (`python scripts/measure_latency.py`, 30 test clips of 8 s, 8-thread laptop CPU i5-8265U, models preloaded, rules verdict, no Telegram transfer or LLM call): median 8.2 s, p95 10.8 s, slowest 12.1 s per voice message; all 30 finish within the proposal's 15 s target (2026-12-09, with the Kazakh model; before it: median 11.2 s, p95 18.3 s, 90% within target). Transcription is most of it (median 7.3 s), the voice model takes 2.1 s. Report: `evaluation/latency-report.json`.
 
+These figures were measured with the team voice model. The default model needs about 4 s more for an 8 s clip: four clips took 7.5–13 s on an i7-9750H, and the first one after a start 20 s.
+
 **Transcription quality limit.** On 40 held-out test messages read by TTS voices (`scripts/asr_verdict_check.py`, `evaluation/asr-verdict-check.json`), Whisper `small` had a median word error rate of 31% for Russian but about 93% for Kazakh. The rules verdict on the transcript matched the verdict on the original text for 90% of Russian and only 70% of Kazakh messages. `base` was worse (80% / 60%). **Kazakh model (2026-12-08).** Speech detected as Kazakh is now decoded by a Kazakh-tuned Whisper base ([akuzdeuov/whisper-base.kk](https://huggingface.co/akuzdeuov/whisper-base.kk), Apache-2.0). Prepare it once with `python scripts/compare_kazakh_asr.py --prepare --only akuzdeuov-base-kk` (~300 MB into `models/whisper-kk/`, ignored by Git); without it the bot falls back to `small`. On 40 real Kazakh FLEURS test recordings its median word error rate is 0.11 versus 0.77 for `small`, at about 2 s instead of 8 s per clip; on the 20 TTS-read Kazakh messages it is 0.28 versus 0.91 and the rules verdict matches the original for 80% versus 50% (`evaluation/kazakh-asr-comparison.json`, three Kazakh models compared). Kazakh speech that the `base` detector assigns to a related Turkic language (Tatar, Kyrgyz, Azerbaijani, Turkish...) is now also routed to the Kazakh model: on 150 real Kazakh FLEURS test clips 92.7% reach it, up from 86.7%, and no Russian clip was sent to it (`evaluation/kazakh-language-routing.json`). Limits: the rest still go to `small`; the model card names KSC2 as training data, and we cannot rule out that it also saw FLEURS, so the FLEURS figure may be optimistic. Re-run through the bot's own pipeline on the same 40 TTS-read messages (2026-12-09, current rules): the rules verdict on the transcript matches the original for 85% of Kazakh messages (Whisper `small` alone: 55%; median word error rate 0.25 vs 0.89) and 80% of Russian ones, the same as `small` (the 90% above was measured with the earlier rules; `evaluation/asr-verdict-check.json`). Set `TRANSCRIPTION_BACKEND=api` and `AI_TRANSCRIPTION_MODEL` to use a remote transcription endpoint instead.
 
 The bot accepts analysis requests only in private chats. Voice bytes stay in memory; the transcript (not the audio) is sent to the configured LLM API, and the media is not persisted. Telegram itself receives the message and may retain pending bot updates for up to 24 hours; the configured AI provider also processes the content under its own current terms.
 
-### Voice authenticity check (team model)
+### Voice authenticity check
 
 The Telegram bot scores voice clips (and the sound of videos) for signs of synthetic speech before transcription. It needs:
 
 1. Install FFmpeg and make sure `ffmpeg` is available on `PATH`.
 2. Install the optional Python dependencies: `python -m pip install -r requirements-audio.txt`.
-3. Start the bot; the voice check is on by default (`VOICE_DETECTOR_ENABLED=0` turns it off). The default `VOICE_DETECTOR=team` uses our model: a frozen, revision-pinned WavLM Base Plus encoder (downloaded into `models/hf/` on first use) and a logistic-regression head trained by the team (`src/voiceshield/models/voice_head.json`, committed). Clips are scored in up to five 4-second windows.
+3. Start the bot; the voice check is on by default (`VOICE_DETECTOR_ENABLED=0` turns it off). The default `VOICE_DETECTOR=open` uses [tropa-voice-mini](https://huggingface.co/wasitaigeneratedcom/ai-voice-detector-small), an open model by wasitaigenerated.com (Apache-2.0, **not trained by us**); its 1.3 GB file is downloaded once, from a pinned revision with a pinned checksum, when the bot first starts. `VOICE_DETECTOR=team` uses our own smaller model: a frozen, revision-pinned WavLM Base Plus encoder (downloaded into `models/hf/` on first use) and a logistic-regression head trained by the team (`src/voiceshield/models/voice_head.json`, committed), which scores up to five 4-second windows.
 
 A synthetic-voice score can only raise the text verdict (Safe → Suspicious, Suspicious → Scam when the text already shows danger signals), never lower it.
 
-Held-out test split (900 clips; speakers, sentences and generators unseen in training; see `evaluation/audio/DATASET.md`):
+**Why the default changed (2026-12-20).** In a live test the bot called an AI-generated clip more likely human. On 534 clips of everyday recordings and TTS systems that were not used to choose the thresholds:
+
+| Model | EER | Real clips flagged | Synthetic clips caught | Time for 8 s |
+| --- | --- | --- | --- | --- |
+| tropa-voice-mini (default) | 0.019 | 2.4% | 98.4% | 4.9 s |
+| NII wav2vec-small AntiDeepfake | 0.108 | 10.8% | 88.8% | 1.4 s |
+| Team model | 0.354 | 47.9% | 72.8% | 1.0 s |
+
+By language, the default model flags 0% of real Russian, 0% of real Kazakh and 5.1% of real English clips, and catches 100%, 100% and 95%. Russian ElevenLabs clips are all caught, English ones 85%. Limits: about 40 clips per source; the only Kazakh synthetic voice is the older MMS; 8 of the 40 far-field recordings were loud enough to score; the authors do not disclose their training data, so some of these clips may be familiar to the model. On the dev clips it caught only 57.5% of Piper voices. Scores from 0.11 to 0.67 are reported as "not sure" (12.6% of real clips). Report: `evaluation/audio/open-voice-models.json`; rerun with `scripts/compare_open_voice_models.py`.
+
+**Team model on its own test.** Held-out test split (900 clips; speakers, sentences and generators unseen in training; see `evaluation/audio/DATASET.md`):
 
 | Model | Accuracy | EER | Real clips flagged | Synthetic clips caught |
 | --- | --- | --- | --- | --- |
@@ -100,7 +123,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. Status in `evaluation/README.md`.
+The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. The run is complete: with the AI, accuracy is 0.830 (rules 0.760) and no scam goes without a warning (rules 95%), but 22.9% of safe messages are flagged (rules 6.7%). Details and limits are in `evaluation/README.md`.
 
 ### Optional audio-model evaluation
 
