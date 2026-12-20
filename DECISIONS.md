@@ -236,3 +236,11 @@
 
 - The demo is attached to the `v1.0` release and is not stored in Git, to keep the repository small. It shows a face, voices and a first name; the user confirmed that everyone in it agreed to publication. This is material made for the demo, not a message sent to the bot by someone else; the bot still stores nothing.
 - The false alarm in the video was kept and labeled. The rules were not changed for it: they are measured on the frozen test set, and one message is not a reason to tune them.
+
+## 2026-12-20 — Coding agents used, and the switch from Codex to Claude Code
+
+- Recorded late: the switch happened on 2026-12-07, but this file did not say so. The course asks for it. The facts below come from `agent-logs/` and `REFLECTION.md`.
+- Codex was used on 2026-12-07 for the first documentation, the first version of the bot with its tests, the free AI route, the first voice detector and the audio evaluation scripts.
+- Claude Code has been the main coding agent since later on 2026-12-07, starting with local voice transcription. The proposal already named it as the main agent, with Codex and Antigravity for code review.
+- Gemini, through the Antigravity CLI, reviewed the transcription and voice-model code and wrote the 300 test and 150 development messages (7–8 December). It did not write the program code.
+- This changed only who writes the code, not what the bot does. Claude Haiku 5.5 inside the bot is a separate decision (see "The team's bot uses Claude Haiku 5.5, against the rule").
