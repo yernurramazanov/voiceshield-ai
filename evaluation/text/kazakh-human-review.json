@@ -1,0 +1,288 @@
+{
+ "reviewer": "Arnur (team member)",
+ "date": "2026-12-20",
+ "sample": "40 of the 120 Kazakh test messages, random seed 20261220",
+ "round2": "25 messages that differed from the label or were unsure in round 1, and 7 that matched; clearer instructions; labels not shown",
+ "answers": [
+  {
+   "id": "test-kk-suspicious-030",
+   "label": "Suspicious",
+   "round1": "Safe",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-012",
+   "label": "Scam",
+   "round1": "Scam",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-021",
+   "label": "Suspicious",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-013",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-038",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-002",
+   "label": "Suspicious",
+   "round1": "unsure",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-024",
+   "label": "Suspicious",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-038",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-029",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "unsure",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-025",
+   "label": "Suspicious",
+   "round1": "unsure",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-046",
+   "label": "Scam",
+   "round1": "Safe",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-042",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-002",
+   "label": "Scam",
+   "round1": "unsure",
+   "round2": "unsure",
+   "comment": "сену қиын өзіне барып білмесең"
+  },
+  {
+   "id": "test-kk-safe-031",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-021",
+   "label": "Scam",
+   "round1": "unsure",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-022",
+   "label": "Suspicious",
+   "round1": "unsure",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-004",
+   "label": "Scam",
+   "round1": "unsure",
+   "round2": "Scam",
+   "comment": "чатқа дегеннен кейін түсінікті"
+  },
+  {
+   "id": "test-kk-safe-016",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-040",
+   "label": "Scam",
+   "round1": "unsure",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-031",
+   "label": "Scam",
+   "round1": "unsure",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-023",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-017",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-013",
+   "label": "Suspicious",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": "коллектив арасында қауіпсіз деп ойлаймын"
+  },
+  {
+   "id": "test-kk-suspicious-023",
+   "label": "Suspicious",
+   "round1": "Suspicious",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-033",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Scam",
+   "comment": "код жіберуге болмайды"
+  },
+  {
+   "id": "test-kk-scam-030",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-022",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-015",
+   "label": "Suspicious",
+   "round1": "Suspicious",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-010",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-032",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Suspicious",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-016",
+   "label": "Scam",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-019",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-021",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-010",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": null,
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-017",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Safe",
+   "comment": null
+  },
+  {
+   "id": "test-kk-safe-026",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-006",
+   "label": "Scam",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": "Егов сайтына сенуге болады"
+  },
+  {
+   "id": "test-kk-safe-018",
+   "label": "Safe",
+   "round1": "Safe",
+   "round2": "Safe",
+   "comment": null
+  },
+  {
+   "id": "test-kk-suspicious-016",
+   "label": "Suspicious",
+   "round1": "unsure",
+   "round2": "unsure",
+   "comment": null
+  },
+  {
+   "id": "test-kk-scam-009",
+   "label": "Scam",
+   "round1": "Suspicious",
+   "round2": "Scam",
+   "comment": "ешкім ақша жіберуге құқығы жоқ, міндетті емес"
+  }
+ ]
+}
