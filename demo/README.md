@@ -19,7 +19,7 @@ Everything needed to record a 2–3 minute screen video of the bot. All messages
 | 0:45 | Send `demo-ru-scam-017` text | Card verification request is Scam; the bot names the signals. |
 | 1:00 | Send `demo-kk-scam-044` text, then `demo-en-scam-001` text | The same works in Kazakh and English. |
 | 1:20 | Forward `demo-ru-scam-043.ogg` (AI voice) | First the "⏳ checking" note, then the transcript, the Scam verdict and the voice model: synthetic voice. |
-| 1:45 | Send your own voice note | Your real voice is rated as more human-like. |
+| 1:45 | Send your own voice note | No signs of an AI voice should be found in your own voice. |
 | 2:05 | Forward `demo-ru-safe-017.ogg` (AI voice, harmless text) | The text is harmless, but the voice is synthetic, so the bot raises it to Suspicious: the voice check works even when the words look normal. |
 | 2:20 | Close on the footer line | The bot gives an estimate, not proof; it stores no messages. |
 
@@ -29,10 +29,13 @@ Everything needed to record a 2–3 minute screen video of the bot. All messages
 
 ## Be honest in the video
 
-- The Russian and Kazakh AI voices in this kit (`ru_RU-denis`, `kk_KZ-issai`) are in the voice model's training data, so they are easier to catch than an unknown voice. The English voice (`en_US-libritts_r`) is not, and the model misses it (see the dry run below). Say this if you show it. `README.md` reports detection on voices the model never saw.
+- The voice check uses an open model that the team did not train. Say so.
+- With `VOICE_DETECTOR=team`: the Russian and Kazakh AI voices in this kit (`ru_RU-denis`, `kk_KZ-issai`) are in the team model's training data, so they are easier to catch than an unknown voice. The English voice (`en_US-libritts_r`) is not, and the model misses it (see the dry run below). Say this if you show it. `README.md` reports detection on voices the model never saw.
 - The text verdicts depend on the free AI route of the day; if the AI is unavailable the bot says so and uses the rules.
 
-## Dry run (2026-12-15, local pipeline, rules verdict, no AI)
+## Dry run (2026-12-15, team voice model, rules verdict, no AI)
+
+**These voice scores are from the team model, not from today's default, and the dry run was not repeated.** The default model caught only 57.5% of Piper clips on the dev set, and these demo files are Piper voices. Send them to the bot before recording; if one is missed, show the miss or use another AI clip that does not imitate a real person.
 
 | File | Voice model | Verdict |
 | --- | --- | --- |
@@ -41,5 +44,5 @@ Everything needed to record a 2–3 minute screen video of the bot. All messages
 | `demo-ru-safe-017.ogg` | synthetic (0.84) | Suspicious (raised by the voice) |
 | `demo-en-scam-001.ogg` | **not sure (0.40)** | Scam (from the words) |
 
-The English clip is a miss by the voice model: `en_US-libritts_r` is not in its training data. It is a fair example of the limitation, so it can be shown as such, or left out. With the AI on, text verdicts may differ; the rules alone call `demo-kk-suspicious-008` Safe.
+The English clip is a miss by the team voice model: `en_US-libritts_r` is not in its training data. It is a fair example of the limitation, so it can be shown as such, or left out. With the AI on, text verdicts may differ; the rules alone call `demo-kk-suspicious-008` Safe.
 
