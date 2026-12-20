@@ -94,9 +94,16 @@ For a defense, show the commands in a terminal rooted at the repository and open
 | None | 60 | 60 |
 | Look-alike letters | 47 (4 called Scam) | 60 (57 called Scam) |
 | Invisible characters | 21 (0 called Scam) | 60 (59 called Scam) |
+| Every word as separate letters | 22 (0 called Scam) | 50 (32 called Scam) |
 
-- One of 45 Safe messages is flagged in every case, as before. All published dev, test and pilot metrics are unchanged.
-- Not covered: spaced-out letters ("к о д"), digits for letters ("к0д"), and words written entirely in the other alphabet.
+- Safe messages flagged, out of 45: one in every case, except two when every word is spelled out. All published dev, test and pilot metrics are unchanged.
+- "к0д" and "п@роль" are read as "код" and "пароль". Not covered: other digits used as letters, and words written entirely in the other alphabet.
+
+## Warnings about codes (2026-12-20)
+
+- None of the three text sets contains a real one-time-code message, so the metrics did not show that the rules called every one of them Scam ("Your code is 4821. Do not share it with anyone"). The AI cannot lower a rules verdict, so the bot did the same.
+- The rules now recognize a warning about codes. They drop the code-request signal only if nothing else is left once the warning and the stated code are removed: no request, no exception such as "except our employee", and no other cue.
+- No verdict changed on the 492 messages of the three sets. The wording of the notices in `tests/test_risk.py` was written by the agent, so it shows intended behavior and is not an independent score. Adding real, anonymized bank SMS to a new dev set would measure it properly.
 
 ## AI evaluation on the 300-message test set — in progress
 
