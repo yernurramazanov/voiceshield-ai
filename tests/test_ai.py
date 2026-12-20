@@ -58,6 +58,15 @@ class ModelOutputTests(unittest.TestCase):
         self.assertEqual(payload["messages"][1]["role"], "user")
         self.assertIn("Send the verification code immediately or your account will be locked", payload["messages"][1]["content"])
 
+    def test_several_models_are_sent_as_fallbacks(self):
+        reply = '{"label":"Safe","confidence":0.9,"reasons":[],"next_step":""}'
+        for setting, first, rest in (("a/x:free, b/y:free,c/z:free", "a/x:free", ["b/y:free", "c/z:free"]), ("a/x:free", "a/x:free", None)):
+            client = OpenAICompatibleClient(api_key="test", base_url="https://example.test/v1", model=setting)
+            with patch("voiceshield.ai.urlopen", return_value=self.fake_response(reply)) as mocked:
+                client.analyze("Привет")
+            payload = json.loads(mocked.call_args.args[0].data.decode())
+            self.assertEqual((payload["model"], payload.get("models")), (first, rest))
+
     def test_unsure_suspicious_on_rule_safe_message_stays_safe(self):
         client = OpenAICompatibleClient(api_key="test", base_url="https://example.test/v1", model="test-model")
         fake = self.fake_response('{"label":"Suspicious","confidence":0.25,"reasons":["Meeting time given"],"next_step":"Check."}')

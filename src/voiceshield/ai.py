@@ -52,6 +52,24 @@ def parse_model_result(content: str) -> tuple[Label, float, tuple[str, ...], str
     return labels[raw_label], confidence, reasons, next_step
 
 
+def combine_with_rules(text: str, label: Label, confidence: float, reasons: tuple[str, ...], next_step: str, served_model: str) -> Analysis:
+    baseline = analyze_baseline(text)
+    severity = {"Safe": 0, "Suspicious": 1, "Scam": 2}
+    # A weak model's unsure "Suspicious" on a message with no rule signal is a false alarm
+    # (seen in the live demo on "see you tomorrow at 6 at the cafe"); keep the rules' Safe.
+    if label == "Suspicious" and confidence < LOW_CONFIDENCE and baseline.label == "Safe":
+        return Analysis("Safe", baseline.confidence, baseline.reasons, baseline.next_step, source="llm+rules", model=served_model)
+    # Preserve clear, locally explainable danger signals if the model under-calls them.
+    final_label = baseline.label if severity[baseline.label] > severity[label] else label
+    final_reasons = tuple(dict.fromkeys((*reasons, *(baseline.reasons if severity[baseline.label] > severity[label] else ()))))[:4]
+    baseline_overrode = severity[baseline.label] > severity[label]
+    final_confidence = max(confidence, baseline.confidence) if baseline_overrode else confidence
+    final_next_step = baseline.next_step if baseline_overrode else next_step or _ADVICE[_language(text)][label.casefold()]
+    if not final_reasons and final_label == baseline.label:
+        final_reasons = baseline.reasons  # but never "no scam cues found" under a warning from the model
+    return Analysis(final_label, final_confidence, final_reasons, final_next_step, source="llm+rules", model=served_model)
+
+
 class ProviderError(RuntimeError):
     """The provider gave no usable answer. ``temporary``: an immediate second attempt may well succeed."""
 
@@ -86,7 +104,10 @@ class OpenAICompatibleClient:
         load_local_env()
         self.api_key = api_key if api_key is not None else os.getenv("AI_API_KEY", "")
         self.base_url = (base_url if base_url is not None else os.getenv("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
-        self.model = model if model is not None else os.getenv("AI_MODEL", "")
+        names = (model if model is not None else os.getenv("AI_MODEL", "")).split(",")
+        # Several names: OpenRouter tries the next one when a model is down or busy.
+        self.model, *self.fallback_models = [name.strip() for name in names if name.strip()] or [""]
+        self.system_prompt = _SYSTEM_PROMPT
         self.transcription_model = os.getenv("AI_TRANSCRIPTION_MODEL", "")
         self.timeout = timeout
 
@@ -106,17 +127,20 @@ class OpenAICompatibleClient:
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ProviderError(f"Could not parse model result: {exc}", temporary=True) from None
 
-    def analyze(self, text: str) -> Analysis:
+    def opinion(self, text: str) -> tuple[Label, float, tuple[str, ...], str, str]:
+        """The model's own verdict, before the rules are applied."""
         self._require_chat_config()
         payload = {
             "model": self.model,
             "temperature": 0,
             "response_format": {"type": "json_object"},
             "messages": [
-                {"role": "system", "content": _SYSTEM_PROMPT},
+                {"role": "system", "content": self.system_prompt},
                 {"role": "user", "content": json.dumps({"message_to_analyze": text}, ensure_ascii=False)},
             ],
         }
+        if self.fallback_models:
+            payload["models"] = self.fallback_models
         request = Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -124,29 +148,16 @@ class OpenAICompatibleClient:
             method="POST",
         )
         try:
-            label, confidence, reasons, next_step, served_model = self._ask(request)
+            return self._ask(request)
         except ProviderError as exc:
             if not exc.temporary:
                 raise
             # The free router may pick another model the second time, and that one may answer properly.
             time.sleep(RETRY_PAUSE)
-            label, confidence, reasons, next_step, served_model = self._ask(request)
+            return self._ask(request)
 
-        baseline = analyze_baseline(text)
-        severity = {"Safe": 0, "Suspicious": 1, "Scam": 2}
-        # A weak model's unsure "Suspicious" on a message with no rule signal is a false alarm
-        # (seen in the live demo on "see you tomorrow at 6 at the cafe"); keep the rules' Safe.
-        if label == "Suspicious" and confidence < LOW_CONFIDENCE and baseline.label == "Safe":
-            return Analysis("Safe", baseline.confidence, baseline.reasons, baseline.next_step, source="llm+rules", model=served_model)
-        # Preserve clear, locally explainable danger signals if the model under-calls them.
-        final_label = baseline.label if severity[baseline.label] > severity[label] else label
-        final_reasons = tuple(dict.fromkeys((*reasons, *(baseline.reasons if severity[baseline.label] > severity[label] else ()))))[:4]
-        baseline_overrode = severity[baseline.label] > severity[label]
-        final_confidence = max(confidence, baseline.confidence) if baseline_overrode else confidence
-        final_next_step = baseline.next_step if baseline_overrode else next_step or _ADVICE[_language(text)][label.casefold()]
-        if not final_reasons and final_label == baseline.label:
-            final_reasons = baseline.reasons  # but never "no scam cues found" under a warning from the model
-        return Analysis(final_label, final_confidence, final_reasons, final_next_step, source="llm+rules", model=served_model)
+    def analyze(self, text: str) -> Analysis:
+        return combine_with_rules(text, *self.opinion(text))
 
     def transcribe(self, audio: bytes, filename: str, content_type: str = "audio/ogg") -> str:
         if not self.api_key:
