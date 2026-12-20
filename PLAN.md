@@ -42,7 +42,8 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [x] Evaluate the current research prototype on an approved, frozen, speaker-separated test set, then replace it with the team's own model (LCNN test EER 0.158). On 2026-12-20 an open model replaced the team's as the default, see `DECISIONS.md`.
 - [x] Expand and freeze the message test set toward the proposal's ~300 labeled messages; record source, labels, language coverage, and limitations.
 - [x] Measure end-to-end latency against the proposal's 15-second target (median 11.2 s, 90% within 15 s, without LLM/Telegram transfer; `evaluation/latency-report.json`).
-- [ ] Complete the student reflection, add remaining agent session logs, README screenshots/demo video, and verify a clean setup.
+- [x] Complete the student reflection (2026-12-20).
+- [ ] Add remaining agent session logs, README screenshots/demo video, and verify a clean setup.
 - [ ] Create the reviewed `v1.0` commit/tag in the canonical GitHub repository after the above evidence exists.
 
 ## Freeze acceptance checklist
