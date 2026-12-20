@@ -148,7 +148,7 @@ The manifest audit checks that declared speaker, source-recording, and (for synt
 - `PLAN.md`: implementation plan and milestones.
 - `AGENTS.md`: instructions for coding agents.
 - `DECISIONS.md`: scope and design decisions.
-- `agent-logs/`: notes from the real agent sessions (Claude Code, Gemini via Antigravity CLI), one file per session.
+- `agent-logs/`: notes from the real agent sessions (Codex, Claude Code, Gemini via Antigravity CLI), one file per session.
 - `REFLECTION.md`: the team's reflection, with a part by each member.
 - `tests/`: unit tests for the offline behavior.
 - `evaluation/audio/README.md`: local audio-evaluation protocol; the dataset and manifest are team-supplied and stay out of Git.
