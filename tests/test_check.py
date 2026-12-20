@@ -41,6 +41,14 @@ class SetupCheckTests(unittest.TestCase):
         self.assertIn("Ready", text)
         self.assertNotIn("note", text)
 
+    def test_key_of_another_provider_is_reported_without_the_key(self):
+        claude = {**SECRETS, "AI_API_KEY": "sk-ant-secret", "AI_MODEL": "claude-opus-5-5"}
+        code, text = self.report({**claude, "AI_BASE_URL": "https://openrouter.ai/api/v1"}, models=True)
+        self.assertEqual(code, 1)
+        self.assertIn("another provider", text)
+        self.assertNotIn("sk-ant-secret", text)
+        self.assertEqual(self.report({**claude, "AI_BASE_URL": "https://api.anthropic.com/v1"}, models=True)[0], 0)
+
     def test_team_model_can_still_be_chosen(self):
         code, text = self.report({**SECRETS, "VOICE_DETECTOR": "team"}, models=True)
         self.assertEqual(code, 0)
