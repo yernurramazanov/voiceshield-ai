@@ -153,6 +153,19 @@ python scripts/evaluate_audio.py --manifest evaluation/audio/manifest.jsonl --sp
 
 The manifest audit checks that declared speaker, source-recording, and (for synthetic clips) generator groups do not cross splits. The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The team model's frozen-test results are in `evaluation/audio/team-model-report.json`.
 
+## Differences from the proposal
+
+| Proposal | What the project does | Why |
+| --- | --- | --- |
+| A voice-clone detector trained by the team | The team's model (51%) and the open tropa-voice-mini (49%) vote | The team's model alone flagged too many real voices and missed older TTS (`DECISIONS.md`, 2026-12-20 and 2026-12-21) |
+| Fine-tuned WavLM | Frozen WavLM Base Plus with a logistic-regression head | Fast on a laptop CPU, small data set |
+| Common Voice and In-the-Wild for voice training | FLEURS, Golos, KSC2, MLAAD, ASVspoof and others (`evaluation/audio/DATASET.md`) | Licences, speaker separation, Kazakh speech |
+| UCI SMS spam data for text | 300 test and 150 development messages written by an AI, reviewed by the team | Russian and Kazakh scam patterns; no personal data |
+| A web API (FastAPI) | Telegram bot only | Time; Telegram is where the messages arrive |
+| Reply in about 15 s | About 12-13 s for an 8 s voice message on an i5-8265U, before the LLM call | Measured after the speedups of 2026-12-21 |
+
+The proposal names Aibyn for Telegram, API and LLM, Arnur for data and labeling, and Yernur for the voice model, transcription and evaluation. `REFLECTION.md` says who did what in the end.
+
 ## Project files
 
 - `PLAN.md`: implementation plan and milestones.
