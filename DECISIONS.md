@@ -153,3 +153,12 @@
 - "Not sure" does not change the scam verdict; only "synthetic" raises it, as before.
 - GitHub Actions runs the unit tests on Python 3.11 and 3.12 for every pull request and push to `main`. It uses no secrets and downloads no models.
 - The new Kazakh sentences were written by the coding agent and need a native-speaker check.
+
+## 2026-12-20 — Captions, hidden links and recordings without words
+
+- The bot now checks captions of photos, files and videos, and the addresses behind text links. Scam messages are often a picture with a caption, or a "click here" whose address is not visible in the text.
+- A video's caption and speech are judged as one message. If the recording cannot be downloaded or transcribed, the caption is still checked.
+- A caption verdict says that the picture or file itself was not analyzed, so Safe is not read as covering the image. Reading text inside images stays out of scope.
+- If no words are recognized and there is no caption, the bot gives the voice score and states that there is no verdict. A synthetic score alone does not raise a verdict here, because the voice model is unreliable on noisy recordings.
+- Any ordinary link hidden behind text now makes a message Suspicious, as `LABELING.md` already says for visible links. This will also flag harmless forwarded posts with links.
+- Privacy is unchanged: captions and links are processed like text, sent only to the configured AI provider, and neither stored nor logged.
