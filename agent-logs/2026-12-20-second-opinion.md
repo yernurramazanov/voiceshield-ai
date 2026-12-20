@@ -7,4 +7,6 @@ Agent: Claude (Claude Code desktop), working for Yernur, who asked for the team'
 - The agent first told Yernur that this would add about 1 s; measured on this laptop it is 2-3 s.
 - A timing script planned for 80 clips ran longer than two minutes and stopped itself after 46 clips.
 
-Open: score the open model on the same clips (it is not downloaded on this computer), measure the full reply time, and have the Kazakh phrases checked.
+21 December: Yernur asked whether the team model alone would be enough. Both models were scored on the same clips with a rule committed first. The sample was cut from 952 to 200 clips at Yernur's request, before any result was seen. Answer by the rule: no.
+
+Open: measure the full reply time, and have the Kazakh phrases checked.

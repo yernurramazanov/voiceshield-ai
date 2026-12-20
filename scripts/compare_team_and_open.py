@@ -82,7 +82,7 @@ def detector(model: str):
     return result
 
 
-def score(model: str, shard: str) -> None:
+def score(model: str, shard: str, limit: int | None) -> None:
     import torch
 
     index, total = map(int, shard.split("/"))
@@ -92,7 +92,7 @@ def score(model: str, shard: str) -> None:
     saved = json.loads(target.read_text()) if target.exists() else {}
     todo = list(sample().items())
     random.Random(0).shuffle(todo)  # a stopped run still covers every group
-    todo = [item for item in todo[index::total] if item[0] not in saved]
+    todo = [item for item in todo[index::total][:limit] if item[0] not in saved]
     model_detector = detector(model)
     for n, (key, path) in enumerate(todo, 1):
         result = model_detector.analyze_telegram_audio(path.read_bytes())
@@ -107,7 +107,7 @@ def timing() -> None:
 
     files = []
     for path in sample().values():
-        if len(files) == 8:
+        if len(files) == 5:
             break
         if len(decode_to_float32(path.read_bytes(), 30)) >= 7.5 * SAMPLE_RATE:
             files.append(path)
@@ -126,11 +126,13 @@ def timing() -> None:
     print(result)
 
 
-def report(output: Path | None) -> None:
+def report(output: Path | None, partial: bool) -> None:
     from compare_open_voice_models import eer
 
     scores = {model: {k: v for f in SCORES.glob(f"{model}-*.json") for k, v in json.loads(f.read_text()).items()} for model in ("team", "open")}
     wanted = sample()
+    if partial:  # the order is random, so the clips scored so far are a random part of the sample
+        wanted = {k: v for k, v in wanted.items() if all(k in s for s in scores.values())}
     missing = {m: sum(k not in s for k in wanted) for m, s in scores.items()}
     if any(missing.values()):
         raise SystemExit(f"not scored yet: {missing}")
@@ -143,7 +145,7 @@ def report(output: Path | None) -> None:
         values = list(values)
         return round(sum(values) / len(values), 4) if values else None
 
-    result = {"rule_margin": MARGIN, "too_quiet_or_short_for_one_model": len(wanted) - len(keys), "groups": {}, "by_source": {}}
+    result = {"partial": partial, "rule_margin": MARGIN, "too_quiet_or_short_for_one_model": len(wanted) - len(keys), "groups": {}, "by_source": {}}
     timing_file = SCORES / "timing.json"
     if timing_file.exists():
         result["seconds_per_8s_clip"] = json.loads(timing_file.read_text())
@@ -180,10 +182,12 @@ def main() -> int:
     parser.add_argument("command", choices=("count", "time", "score", "report"))
     parser.add_argument("--model", choices=("open", "team"), default="open")
     parser.add_argument("--shard", default="0/1")
+    parser.add_argument("--limit", type=int, help="score only the first clips of this shard")
+    parser.add_argument("--partial", action="store_true", help="report the clips both models have scored so far")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     {"count": lambda: print(Counter("/".join(k.split("/")[:2]) for k in sample())), "time": timing,
-     "score": lambda: score(args.model, args.shard), "report": lambda: report(args.output)}[args.command]()
+     "score": lambda: score(args.model, args.shard, args.limit), "report": lambda: report(args.output, args.partial)}[args.command]()
     return 0
 
 

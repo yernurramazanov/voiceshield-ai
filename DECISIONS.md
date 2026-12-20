@@ -244,6 +244,17 @@
 - Head: the round-2 candidate of `scripts/varied_speech_round2.py`. **Its adoption rule rejected it as the main model** (old-test EER 0.124 against 0.047, 80% of synthetic clips caught against 96%), and that result stands. It is used here in a weaker role because the current team head flags 30-48% of everyday real recordings, which would make a second opinion useless. No new training was done.
 - "Not sure" range: 0.25 to 0.4864, chosen on real clips of dev and dev2 with the rule of `scripts/voice_uncertain_band.py` (`evaluation/audio/second-opinion-band.json`). On the confirm group, real clips: 4.0% synthetic-like, 9.8% not sure; synthetic clips: 96.9% synthetic-like, 3.1% not sure, none human-like.
 - Checked through the bot's own code on 46 confirm clips: features match training, 40 real clips gave no "synthetic-like", 6 synthetic ones were all caught. Cost: about 2-3 s per 8 s clip on an i5-8265U, so a voice reply may exceed the 15 s target on this laptop; the total time with both models was not measured.
-- **Not done yet: both models on the same clips.** How often they disagree is unknown.
+- **Both models on the same clips (21 December): the team model does not suffice alone.** `scripts/compare_team_and_open.py`; the rule was committed before any result: in each of three groups the team model may be at most 2 points worse. It failed in two.
+
+| Group (real / synthetic clips) | Real flagged: team / open | Synthetic caught: team / open |
+|---|---|---|
+| Familiar corpora, modern TTS (43 / 34) | 4 / 0 | 34 / 32 |
+| Unfamiliar recordings, modern TTS (8 / 39) | 0 / 0 | 38 / 37 |
+| Old test set, older TTS (31 / 33) | 2 / 0 | 23 / 32 |
+| All (82 / 106) | 6 / 0 | 95 / 101 |
+
+- Of 10 synthetic clips the team model missed or was unsure about on the old test, 6 are the Piper `ruslan` voice. It called none of the 106 synthetic clips human; the open model called 3 human. The two contradicted each other on 6 of 82 real and 3 of 106 synthetic clips.
+- The planned sample was 952 clips. It was cut to 200 for lack of time, before any result was seen; the order was random, and 12 clips were too quiet or short. With so few clips, differences of one to three clips mean nothing, and there are only 8 unfamiliar real clips.
+- Speed on an i5-8265U, 8 s clip: team 2.3 s, open 9.6 s (4 clips each). With transcription, a voice reply with both models is likely to take longer than 15 s on this laptop.
 - Training data include MLAAD (CC BY-NC 4.0), so this head is for non-commercial use.
 - `VOICE_SECOND_OPINION=0` turns it off; it is also off with `VOICE_DETECTOR=team` or `lcnn`. The code that loads this kind of head is Aibyn's, from the closed pull request 26. The new Kazakh phrases need a native-speaker check.
