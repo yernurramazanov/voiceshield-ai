@@ -23,6 +23,12 @@ class FakeEncoder:
         level = float(np.mean(np.abs(samples)))
         return np.array([[0.0, 0.0, 0.0], [level, 0.0, 0.0]], dtype=np.float32)
 
+    def layer_stats(self, samples):
+        import numpy as np
+
+        means = self.layer_means(samples)
+        return np.stack([means, means + 1.0], axis=1)
+
 
 @unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
 class TeamVoiceDetectorTests(unittest.TestCase):
@@ -87,6 +93,41 @@ class TeamVoiceDetectorTests(unittest.TestCase):
         head = json.loads(DEFAULT_HEAD.read_text(encoding="utf-8"))
         self.assertLess(0.0, head["not_sure_from"])
         self.assertLess(head["not_sure_from"], head["threshold"])
+
+    def mean_std_detector(self, **changes):
+        from voiceshield.voice_model import ENCODER_REVISION, TeamVoiceDetector
+
+        head = {"encoder_revision": ENCODER_REVISION, "layers": [1, 0], "pooling": "mean_std", "threshold": 0.5, "intercept": 0.0,
+                "scaler_mean": [0.0] * 12, "scaler_scale": [1.0] * 12, "coef": [0.0] * 12, **changes}
+        path = Path(tempfile.mkdtemp()) / "head.json"
+        path.write_text(json.dumps(head), encoding="utf-8")
+        return TeamVoiceDetector(path, encoder=FakeEncoder())
+
+    def test_mean_std_head_reads_all_means_before_all_deviations(self):
+        import numpy as np
+
+        detector = self.mean_std_detector()
+        features = np.arange(12.0).reshape(2, 2, 3)  # layer 0: means 0-2, stds 3-5; layer 1: means 6-8, stds 9-11
+        self.assertEqual([float(v) for v in detector._select(features)], [6, 7, 8, 0, 1, 2, 9, 10, 11, 3, 4, 5])
+
+    def test_mean_std_head_scores_a_clip(self):
+        import numpy as np
+
+        coef = [0.0] * 12
+        coef[6] = 10.0  # standard deviation of layer 1: the clip's level + 1
+        result = self.mean_std_detector(coef=coef, intercept=-12.0).analyze_samples(0.2 * np.ones(16_000, dtype=np.float32))
+        self.assertEqual(result["windows"], 1)
+        self.assertGreater(result["score"], 0.0)
+        self.assertLess(result["score"], 1.0)
+
+    def test_unusable_heads_are_refused_instead_of_scoring_wrongly(self):
+        import numpy as np
+
+        for changes in ({"pooling": "max"}, {"coef": [0.0] * 6}):
+            with self.assertRaises(RuntimeError):
+                self.mean_std_detector(**changes)
+        with self.assertRaises(RuntimeError):  # weights for one layer, features from two
+            self.mean_std_detector(**{k: [1.0] * 6 for k in ("coef", "scaler_mean", "scaler_scale")}).probability(np.zeros((2, 2, 3)))
 
     def test_silence_is_uncertain_not_a_verdict(self):
         import numpy as np
