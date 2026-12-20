@@ -121,7 +121,7 @@ python scripts/evaluate.py --mode baseline
 python scripts/evaluate.py --mode compare
 ```
 
-The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. Status in `evaluation/README.md`.
+The AI run requires `AI_API_KEY` and `AI_MODEL`. `compare` runs one AI request per example and reports accuracy, macro precision/recall/F1, per-class metrics, AI-minus-baseline deltas, and actual model IDs used. The AI run on the 300-message test set is split into daily batches because of the free quota: `python scripts/evaluate.py --mode ai --data data/messages_test.jsonl --predictions evaluation/text/ai-test-predictions.jsonl --batch 50` saves each verdict and continues where it stopped; `--batch 0` only reports. The run is complete: with the AI, accuracy is 0.830 (rules 0.760) and no scam goes without a warning (rules 95%), but 22.9% of safe messages are flagged (rules 6.7%). Details and limits are in `evaluation/README.md`.
 
 ### Optional audio-model evaluation
 

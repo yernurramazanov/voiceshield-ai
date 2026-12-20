@@ -17,7 +17,7 @@ Deliver a locally runnable, evaluated messenger-scam warning MVP. The product mu
 | Proposal item | Current state | Next evidence needed |
 | --- | --- | --- |
 | Telegram text and voice intake | Implemented; private chats only; no file writes or content logging (tested) | Run once with a real bot token and record a short demo |
-| LLM scam-content check | Implemented; 42-item pilot comparison recorded | AI run on the 300-message held-out set (needs API quota) |
+| LLM scam-content check | Implemented; 300-message run completed 2026-12-20: accuracy 0.830 vs 0.760 for rules, no missed scam, 22.9% false alarms | Fewer false alarms, above all in Kazakh; a fixed model instead of the free router |
 | Voice authenticity model | Open model tropa-voice-mini is the default (not trained by the team): EER 0.019 on everyday recordings and modern TTS, where the team head has 0.354. The team head (0.047 on its own test) stays available with `VOICE_DETECTOR=team` | Real phone calls and modern Kazakh AI voices |
 | About 300 labeled RU/KK/EN messages | 300-message frozen held-out set; rules baseline accuracy 0.647, macro F1 0.622 | Human check of the Gemini-written labels, especially Kazakh |
 | About 15-second response target | Voice path median 11.2 s, 90% within 15 s (no LLM call, no Telegram transfer) | Measure once with the LLM and real Telegram transfer |
@@ -51,7 +51,7 @@ The proposal assigns Telegram/API/LLM to Aibyn, data collection and labeling to 
 - [ ] Telegram text and voice flow returns verdict, evidence, and action advice.
 - [x] Optional voice-authenticity signal is evaluated on a documented held-out audio set; don't present the research prototype as team-trained.
 - [x] Audio bytes are not persisted by the bot (in-memory download, FFmpeg pipes; `test_handling_messages_writes_no_files_and_logs_no_content`).
-- [ ] AI evaluation compares the model with the rules baseline on a fixed held-out set.
+- [x] AI evaluation compares the model with the rules baseline on a fixed held-out set (routed free models; `evaluation/text/ai-test-report.json`).
 - [x] No keys, tokens, private user messages, or real-person cloned voices are committed (2026-12-08: no `.env` and no API-key/bot-token patterns in any commit; no audio files ever tracked; synthetic clips use off-the-shelf TTS voices (Piper, MMS-TTS, Windows SAPI) and ASVspoof attacks; no real person was cloned, see `evaluation/audio/DATASET.md`).
 - [ ] All required course files, honest agent logs, reflection, and member commits are present.
 - [x] A reviewer can run tests and evaluation using documented commands (fresh clone reproduced the held-out baseline 0.647 / 0.622; the audio evaluation needs the local dataset, which is not committed).
