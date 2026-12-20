@@ -21,6 +21,10 @@ Rule, written before any clip was scored by the open model:
   catches at most 2 points fewer synthetic clips than the open model. Otherwise the open model keeps deciding.
 Also reported, without a rule: how often the models contradict each other, and two ways to combine them.
 
+Added later, for speed: `--model fast` is the open model on the middle 6 s only instead of up to three windows.
+Condition, written before it was scored: the 51/49 vote with it flags at most one more real clip and catches at
+most one fewer synthetic clip than the vote with the full open model. All clips here are at most 8 s long.
+
 Added later: `vote`, the 51/49 vote of src/voiceshield/voice_vote.py on the same scores. Its formula was committed
 before it was computed on these clips and has no tuned numbers. Condition: over all clips the vote flags no more
 real clips and catches no fewer synthetic ones than the team model alone. The open model alone is shown next to it.
@@ -75,9 +79,9 @@ def sample() -> dict[str, Path]:
 
 
 def detector(model: str):
-    if model == "open":
+    if model in {"open", "fast"}:
         from voiceshield.open_voice_model import OpenVoiceDetector
-        result = OpenVoiceDetector()
+        result = OpenVoiceDetector(single_window=model == "fast")
         result.load()
     else:
         from voiceshield.voice_model import VOTE_HEAD, TeamVoiceDetector
@@ -185,6 +189,13 @@ def report(output: Path | None, partial: bool) -> None:
     result["all_clips"] = totals
     count = lambda label, m: totals[label][m].get("possible_synthetic", 0)  # noqa: E731
     result["vote_condition_met"] = count("real", "vote") <= count("real", "team") and count("synthetic", "vote") >= count("synthetic", "team")
+    fast = {k: v for f in SCORES.glob("fast-*.json") for k, v in json.loads(f.read_text()).items()}
+    if all(k in fast and fast[k][1] is not None for k in keys):
+        fast_votes = {k: label_for(vote(common_scale(scores["team"][k][1], head["not_sure_from"], head["threshold"]), common_scale(fast[k][1], NOT_SURE_FROM, THRESHOLD))) for k in keys}
+        for label in totals:
+            part = [k for k in keys if k.split("/")[1] == label]
+            totals[label] |= {"open_one_window": dict(Counter(fast[k][0] for k in part)), "vote_one_window": dict(Counter(fast_votes[k] for k in part))}
+        result["one_window_condition_met"] = count("real", "vote_one_window") <= count("real", "vote") + 1 and count("synthetic", "vote_one_window") >= count("synthetic", "vote") - 1
     result["team_suffices_alone"] = all(g["team_suffices"] for g in result["groups"].values())
     sources = defaultdict(list)
     for k in keys:
@@ -200,7 +211,7 @@ def report(output: Path | None, partial: bool) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("count", "time", "score", "report"))
-    parser.add_argument("--model", choices=("open", "team"), default="open")
+    parser.add_argument("--model", choices=("open", "team", "fast"), default="open")
     parser.add_argument("--shard", default="0/1")
     parser.add_argument("--limit", type=int, help="score only the first clips of this shard")
     parser.add_argument("--partial", action="store_true", help="report the clips both models have scored so far")
