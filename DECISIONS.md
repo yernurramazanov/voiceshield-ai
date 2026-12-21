@@ -289,3 +289,28 @@
   - The open model scores only the middle 6 s. Condition committed before scoring (`2ae0876`): the vote may flag at most one more real clip and catch at most one fewer synthetic clip. Result on the 188 clips: real flagged 0 (same), synthetic caught 103 instead of 104. Met. Alone, the one-window open model caught 98 instead of 101.
   - Tried and dropped: int8 quantization of the open model and 8 threads (under 10% faster). `VOICE_DETECTOR=open` or `team` uses one model.
 - The new Kazakh phrases need a native-speaker check. The demo video of `v1.0` shows the earlier reply.
+
+## 2026-12-21 — Night checks: the vote on new sources, the full comparison, reply time
+
+- **The vote on Aibyn's set** (`scripts/vote_on_open_voice_set.py`, rule in its docstring, committed in `2d5c4a1` before any score). Everyday recordings and TTS systems that the retrained team head never saw (RuASD, YouTube, commercial TTS, Golos far-field, KSC2 conversation). Scored as shipped: team head, open model on one 6 s window, 51/49 vote. 1019 clips scored, 33 too quiet or short.
+
+| Test split (167 real / 367 synthetic) | Real flagged | Synthetic caught | Synthetic called human |
+|---|---|---|---|
+| Vote 51/49 (shipped) | 4 | 359 | 5 |
+| Open model alone | 3 | 360 | 3 |
+| Team model alone | 17 | 340 | 12 |
+
+  - Condition (vote within 2 points of the open model on both): **met**. But on this set the vote is not better than the open model alone, as it looked on the 188 clips; it is one clip worse on each side. The team model alone flags 10% of real clips (10 of 40 YouTube clips) and misses ElevenLabs voices more often.
+  - Dev split (147 / 338): vote 1 real flagged and 335 caught; open 2 and 318; team 16 and 322. The open model's threshold was chosen on this split, so it is shown, not used for the decision.
+- **The full comparison, 952 clips planned** (`scripts/compare_team_and_open.py`, same rules as before; 902 scored by both, 50 too quiet or short). Open model on full windows:
+
+| All clips (390 real / 512 synthetic) | Real flagged | Synthetic caught / not sure / called human |
+|---|---|---|
+| Vote 51/49 | 2 | 498 / 14 / 0 |
+| Vote, open model on one window (shipped) | 2 | 495 / 17 / 0 |
+| Team model alone | 24 | 467 / 37 / 8 |
+| Open model alone | 1 | 481 / 21 / 10 |
+
+  - The vote condition (no worse than the team model alone): **met**. The team model alone: **fails** the 2-point rule in all three groups, as on 188 clips.
+  - **The one-window condition fails on this sample.** It allowed at most one fewer synthetic clip caught; the shipped vote catches 495 instead of 498 (0.6 points), with the same real clips flagged. The rule was written for 188 clips; it is reported as it stands, and the bot is not changed by this check. The team decides whether the 6-7 s saved is worth it.
+- **Reply time, whole voice message** (bot code, the transcript sent to the LLM; 6 clips of 8-9 s, i5-8265U): the local `.env` uses the free OpenRouter route, not Claude, and no Claude key is on this machine, so the time with Claude was not measured. With the free route: 36 s for the first clip (loading), then 15, 78, 19, 33, 18 s. The free route's waiting time dominates; the part before the LLM stays at about 12-13 s.

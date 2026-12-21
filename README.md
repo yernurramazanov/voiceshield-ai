@@ -97,6 +97,8 @@ The Telegram bot scores voice clips (and the sound of videos) for signs of synth
 
 The formula was committed before it was computed on these clips, and the weights were not tuned. This is a small check: differences of a few clips prove nothing, many clips come from the same public collections as our training data, and only 8 real clips are of a kind our model never trained on. Report: `evaluation/audio/team-and-open.json`.
 
+**Larger checks (21 December night).** On 902 clips the vote flagged 2 of 390 real voices and caught 495 of 512 AI voices as shipped (our model alone: 24 and 467). On Aibyn's set of sources our model never saw (test split), the vote flagged 4 of 167 real voices and caught 359 of 367 AI voices, about the same as tropa-voice-mini alone (3 and 360) and better than our model alone (17 and 340). Details and one failed condition: `DECISIONS.md`, `evaluation/audio/vote-on-open-voice-set.json`.
+
 A synthetic-voice result can only raise the text verdict (Safe → Suspicious, Suspicious → Scam when the text already shows danger signals), never lower it.
 
 **Why an open model was added (2026-12-20).** In a live test the bot called an AI-generated clip more likely human. On 534 clips of everyday recordings and TTS systems that were not used to choose the thresholds:
