@@ -314,3 +314,9 @@
   - The vote condition (no worse than the team model alone): **met**. The team model alone: **fails** the 2-point rule in all three groups, as on 188 clips.
   - **The one-window condition fails on this sample.** It allowed at most one fewer synthetic clip caught; the shipped vote catches 495 instead of 498 (0.6 points), with the same real clips flagged. The rule was written for 188 clips; it is reported as it stands, and the bot is not changed by this check. The team decides whether the 6-7 s saved is worth it.
 - **Reply time, whole voice message** (bot code, the transcript sent to the LLM; 6 clips of 8-9 s, i5-8265U): the local `.env` uses the free OpenRouter route, not Claude, and no Claude key is on this machine, so the time with Claude was not measured. With the free route: 36 s for the first clip (loading), then 15, 78, 19, 33, 18 s. The free route's waiting time dominates; the part before the LLM stays at about 12-13 s.
+
+## 2026-12-21 — The one-window open model stays
+
+- The team (Yernur) decided to keep the open model on the middle 6 s, although its condition failed on 902 clips: 495 instead of 498 synthetic clips caught (0.6 points), the same 2 of 390 real clips flagged, and the 3 missed clips answered "not sure", not "human".
+- Why: it saves 6-7 s per voice message and keeps the reply near the 15 s target; the loss is under one point. The failed condition stays recorded as failed; the rule is not rewritten.
+- **Reply time with Claude, measured after Yernur switched the local `.env` to Claude Haiku 5.5** (bot code, 5 clips of 8-9 s after one warm-up, i5-8265U): 13.7, 16.9, 13.0, 16.9, 14.1 s, median 14.1 s; within the 15 s target for most clips. The first message after start took 71 s (models load).
