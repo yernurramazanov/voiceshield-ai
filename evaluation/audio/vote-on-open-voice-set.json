@@ -1,0 +1,442 @@
+{
+  "clips_scored_by_both": 1019,
+  "clips_too_quiet_or_short": 33,
+  "dev": {
+    "real": 147,
+    "synthetic": 338,
+    "team": {
+      "real_flagged": 0.1088,
+      "synthetic_caught": 0.9527,
+      "synthetic_called_human": 0.0089
+    },
+    "open": {
+      "real_flagged": 0.0136,
+      "synthetic_caught": 0.9408,
+      "synthetic_called_human": 0.0148
+    },
+    "vote": {
+      "real_flagged": 0.0068,
+      "synthetic_caught": 0.9911,
+      "synthetic_called_human": 0.0
+    },
+    "by_source": {
+      "real/en/common-voice": {
+        "clips": 40,
+        "team": {
+          "more_likely_bona_fide": 36,
+          "not_sure": 3,
+          "possible_synthetic": 1
+        },
+        "open": {
+          "more_likely_bona_fide": 35,
+          "not_sure": 5
+        },
+        "vote": {
+          "more_likely_bona_fide": 39,
+          "not_sure": 1
+        }
+      },
+      "real/kk/ksc2-broadcast": {
+        "clips": 40,
+        "team": {
+          "not_sure": 7,
+          "more_likely_bona_fide": 28,
+          "possible_synthetic": 5
+        },
+        "open": {
+          "more_likely_bona_fide": 32,
+          "possible_synthetic": 2,
+          "not_sure": 6
+        },
+        "vote": {
+          "not_sure": 9,
+          "more_likely_bona_fide": 30,
+          "possible_synthetic": 1
+        }
+      },
+      "real/ru/OpenSTT": {
+        "clips": 27,
+        "team": {
+          "possible_synthetic": 9,
+          "not_sure": 16,
+          "more_likely_bona_fide": 2
+        },
+        "open": {
+          "more_likely_bona_fide": 27
+        },
+        "vote": {
+          "not_sure": 17,
+          "more_likely_bona_fide": 10
+        }
+      },
+      "real/ru/common-voice": {
+        "clips": 40,
+        "team": {
+          "more_likely_bona_fide": 31,
+          "not_sure": 8,
+          "possible_synthetic": 1
+        },
+        "open": {
+          "more_likely_bona_fide": 38,
+          "not_sure": 2
+        },
+        "vote": {
+          "more_likely_bona_fide": 37,
+          "not_sure": 3
+        }
+      },
+      "synthetic/en/kokoro": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 39,
+          "not_sure": 1
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/en/luvvoice": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 39,
+          "not_sure": 1
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/en/polly": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 37,
+          "not_sure": 3
+        },
+        "open": {
+          "possible_synthetic": 39,
+          "not_sure": 1
+        },
+        "vote": {
+          "possible_synthetic": 39,
+          "not_sure": 1
+        }
+      },
+      "synthetic/ru/coquiTTS": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/edge_tts": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/grad_tts": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 39,
+          "more_likely_bona_fide": 1
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/piperTTS": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 30,
+          "not_sure": 8,
+          "more_likely_bona_fide": 2
+        },
+        "open": {
+          "more_likely_bona_fide": 5,
+          "not_sure": 14,
+          "possible_synthetic": 21
+        },
+        "vote": {
+          "possible_synthetic": 38,
+          "not_sure": 2
+        }
+      },
+      "synthetic/ru/sberTTS": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/voskTTS": {
+        "clips": 18,
+        "team": {
+          "possible_synthetic": 18
+        },
+        "open": {
+          "possible_synthetic": 18
+        },
+        "vote": {
+          "possible_synthetic": 18
+        }
+      }
+    }
+  },
+  "test": {
+    "real": 167,
+    "synthetic": 367,
+    "team": {
+      "real_flagged": 0.1018,
+      "synthetic_caught": 0.9264,
+      "synthetic_called_human": 0.0327
+    },
+    "open": {
+      "real_flagged": 0.018,
+      "synthetic_caught": 0.9809,
+      "synthetic_called_human": 0.0082
+    },
+    "vote": {
+      "real_flagged": 0.024,
+      "synthetic_caught": 0.9782,
+      "synthetic_called_human": 0.0136
+    },
+    "by_source": {
+      "real/en/common-voice": {
+        "clips": 39,
+        "team": {
+          "more_likely_bona_fide": 39
+        },
+        "open": {
+          "more_likely_bona_fide": 28,
+          "not_sure": 11
+        },
+        "vote": {
+          "more_likely_bona_fide": 37,
+          "not_sure": 2
+        }
+      },
+      "real/en/youtube": {
+        "clips": 40,
+        "team": {
+          "more_likely_bona_fide": 17,
+          "possible_synthetic": 10,
+          "not_sure": 13
+        },
+        "open": {
+          "not_sure": 3,
+          "more_likely_bona_fide": 34,
+          "possible_synthetic": 3
+        },
+        "vote": {
+          "more_likely_bona_fide": 26,
+          "not_sure": 11,
+          "possible_synthetic": 3
+        }
+      },
+      "real/kk/ksc2-conversation": {
+        "clips": 40,
+        "team": {
+          "more_likely_bona_fide": 30,
+          "possible_synthetic": 3,
+          "not_sure": 7
+        },
+        "open": {
+          "more_likely_bona_fide": 38,
+          "not_sure": 2
+        },
+        "vote": {
+          "more_likely_bona_fide": 33,
+          "not_sure": 7
+        }
+      },
+      "real/ru/common-voice": {
+        "clips": 40,
+        "team": {
+          "more_likely_bona_fide": 35,
+          "not_sure": 2,
+          "possible_synthetic": 3
+        },
+        "open": {
+          "more_likely_bona_fide": 35,
+          "not_sure": 5
+        },
+        "vote": {
+          "more_likely_bona_fide": 35,
+          "not_sure": 4,
+          "possible_synthetic": 1
+        }
+      },
+      "real/ru/golos-farfield": {
+        "clips": 8,
+        "team": {
+          "possible_synthetic": 1,
+          "more_likely_bona_fide": 7
+        },
+        "open": {
+          "more_likely_bona_fide": 8
+        },
+        "vote": {
+          "not_sure": 1,
+          "more_likely_bona_fide": 7
+        }
+      },
+      "synthetic/en/elevenlabs": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 30,
+          "not_sure": 4,
+          "more_likely_bona_fide": 6
+        },
+        "open": {
+          "possible_synthetic": 34,
+          "more_likely_bona_fide": 3,
+          "not_sure": 3
+        },
+        "vote": {
+          "possible_synthetic": 34,
+          "not_sure": 1,
+          "more_likely_bona_fide": 5
+        }
+      },
+      "synthetic/en/hume": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/en/speechify": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 39,
+          "not_sure": 1
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/kk/mms-kaz": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/11labs": {
+        "clips": 40,
+        "team": {
+          "more_likely_bona_fide": 6,
+          "possible_synthetic": 31,
+          "not_sure": 3
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "not_sure": 2,
+          "possible_synthetic": 38
+        }
+      },
+      "synthetic/ru/espeech_podcaster": {
+        "clips": 39,
+        "team": {
+          "possible_synthetic": 32,
+          "not_sure": 7
+        },
+        "open": {
+          "possible_synthetic": 39
+        },
+        "vote": {
+          "possible_synthetic": 39
+        }
+      },
+      "synthetic/ru/mishaf5TTS": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/sileroTTS": {
+        "clips": 8,
+        "team": {
+          "possible_synthetic": 8
+        },
+        "open": {
+          "possible_synthetic": 8
+        },
+        "vote": {
+          "possible_synthetic": 8
+        }
+      },
+      "synthetic/ru/vkTTS": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 39,
+          "not_sure": 1
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      },
+      "synthetic/ru/xtts_ru_ipa": {
+        "clips": 40,
+        "team": {
+          "possible_synthetic": 40
+        },
+        "open": {
+          "possible_synthetic": 40
+        },
+        "vote": {
+          "possible_synthetic": 40
+        }
+      }
+    }
+  },
+  "condition_met": true
+}

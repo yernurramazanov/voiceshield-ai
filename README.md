@@ -97,6 +97,8 @@ The Telegram bot scores voice clips (and the sound of videos) for signs of synth
 
 The formula was committed before it was computed on these clips, and the weights were not tuned. This is a small check: differences of a few clips prove nothing, many clips come from the same public collections as our training data, and only 8 real clips are of a kind our model never trained on. Report: `evaluation/audio/team-and-open.json`.
 
+**Larger checks (21 December night).** On 902 clips the vote flagged 2 of 390 real voices and caught 495 of 512 AI voices as shipped (our model alone: 24 and 467). On Aibyn's set of sources our model never saw (test split), the vote flagged 4 of 167 real voices and caught 359 of 367 AI voices, about the same as tropa-voice-mini alone (3 and 360) and better than our model alone (17 and 340). Details and one failed condition: `DECISIONS.md`, `evaluation/audio/vote-on-open-voice-set.json`.
+
 A synthetic-voice result can only raise the text verdict (Safe → Suspicious, Suspicious → Scam when the text already shows danger signals), never lower it.
 
 **Why an open model was added (2026-12-20).** In a live test the bot called an AI-generated clip more likely human. On 534 clips of everyday recordings and TTS systems that were not used to choose the thresholds:
@@ -152,6 +154,19 @@ python scripts/evaluate_audio.py --manifest evaluation/audio/manifest.jsonl --sp
 ```
 
 The manifest audit checks that declared speaker, source-recording, and (for synthetic clips) generator groups do not cross splits. The report includes aggregate metrics only and records the pinned model revision. Do not report it as a final score unless the test split is frozen and speakers, source recordings, and synthetic generation conditions are separated from development data. The team model's frozen-test results are in `evaluation/audio/team-model-report.json`.
+
+## Differences from the proposal
+
+| Proposal | What the project does | Why |
+| --- | --- | --- |
+| A voice-clone detector trained by the team | The team's model (51%) and the open tropa-voice-mini (49%) vote | The team's model alone flagged too many real voices and missed older TTS (`DECISIONS.md`, 2026-12-20 and 2026-12-21) |
+| Fine-tuned WavLM | Frozen WavLM Base Plus with a logistic-regression head | Fast on a laptop CPU, small data set |
+| Common Voice and In-the-Wild for voice training | FLEURS, Golos, KSC2, MLAAD, ASVspoof and others (`evaluation/audio/DATASET.md`) | Licences, speaker separation, Kazakh speech |
+| UCI SMS spam data for text | 300 test and 150 development messages written by an AI, reviewed by the team | Russian and Kazakh scam patterns; no personal data |
+| A web API (FastAPI) | Telegram bot only | Time; Telegram is where the messages arrive |
+| Reply in about 15 s | About 12-13 s for an 8 s voice message on an i5-8265U, before the LLM call | Measured after the speedups of 2026-12-21 |
+
+The proposal names Aibyn for Telegram, API and LLM, Arnur for data and labeling, and Yernur for the voice model, transcription and evaluation. `REFLECTION.md` says who did what in the end.
 
 ## Project files
 
