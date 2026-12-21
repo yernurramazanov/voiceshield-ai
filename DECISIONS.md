@@ -319,3 +319,4 @@
 
 - The team (Yernur) decided to keep the open model on the middle 6 s, although its condition failed on 902 clips: 495 instead of 498 synthetic clips caught (0.6 points), the same 2 of 390 real clips flagged, and the 3 missed clips answered "not sure", not "human".
 - Why: it saves 6-7 s per voice message and keeps the reply near the 15 s target; the loss is under one point. The failed condition stays recorded as failed; the rule is not rewritten.
+- **Reply time with Claude, measured after Yernur switched the local `.env` to Claude Haiku 5.5** (bot code, 5 clips of 8-9 s after one warm-up, i5-8265U): 13.7, 16.9, 13.0, 16.9, 14.1 s, median 14.1 s; within the 15 s target for most clips. The first message after start took 71 s (models load).
